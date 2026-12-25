@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 45.19,
+    "balance": 83.69,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -45,9 +45,9 @@
         "sell": 45
       },
       {
-        "name": "Golden Heart #5005",
-        "slug": "goldenheart-5005",
-        "sell": 55
+        "name": "Firework #3333",
+        "slug": "firework-3333",
+        "sell": 35
       }
     ]
   },
