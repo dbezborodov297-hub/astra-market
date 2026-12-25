@@ -107,5 +107,39 @@
     "balance": 2.5,
     "bonus_last": 0,
     "inventory": []
+  },
+  "_giveaways": {
+    "gw1798202697_667": {
+      "id": "gw1798202697_667",
+      "slug": "LuckyLocket-33155",
+      "name": "LuckyLocket #33155",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [
+        "8907438590"
+      ],
+      "participants_names": {
+        "8907438590": "Вarkichn"
+      },
+      "created_at": 1798202697,
+      "ends_at": 1798206297,
+      "finished": false,
+      "winner_ids": []
+    },
+    "gw1798202786_722": {
+      "id": "gw1798202786_722",
+      "slug": "SignetRing-12061",
+      "name": "SignetRing #12061",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [],
+      "participants_names": {},
+      "created_at": 1798202786,
+      "ends_at": 1798206386,
+      "finished": false,
+      "winner_ids": []
+    }
   }
 }
