@@ -28,13 +28,19 @@
         "name": "WinterWreath #3931",
         "slug": "winterwreath-3931",
         "sell": 20
+      },
+      {
+        "name": "HolidayDrink #84346",
+        "slug": "holidaydrink-84346",
+        "sell": 15
       }
     ]
   },
   "_users": {
     "8907438590": "Вarkichn",
     "8873673604": "Wweqww",
-    "8851636989": "Bespredelщik"
+    "8851636989": "Bespredelщik",
+    "7969734487": "kosovaa"
   },
   "_chats": {},
   "7969734487": {
