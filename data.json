@@ -56,35 +56,9 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 408.45,
+    "balance": 673.45,
     "bonus_last": 1798179649.9471207,
-    "inventory": [
-      {
-        "name": "Rare Bird #3754",
-        "slug": "rarebird-3754",
-        "sell": 70
-      },
-      {
-        "name": "Voodoo Doll #16527",
-        "slug": "voodoodoll-16527",
-        "sell": 60
-      },
-      {
-        "name": "Voodoo Doll #7864",
-        "slug": "voodoodoll-7864",
-        "sell": 60
-      },
-      {
-        "name": "Voodoo Doll #16527",
-        "slug": "voodoodoll-16527",
-        "sell": 60
-      },
-      {
-        "name": "HolidayDrink #16314",
-        "slug": "holidaydrink-16314",
-        "sell": 15
-      }
-    ]
+    "inventory": []
   },
   "8873673604": {
     "name": "Wweqww",
