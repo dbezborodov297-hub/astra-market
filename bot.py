@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9046731592:AAGCCowNLupTT5roKnKtR0RhUVUCpPicjsY"
+BOT_TOKEN = "9046731592:AAFHZYs0dZKWlULhfyvVd9RHfBk2wMXpy40"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID (админ для розыгрышей) ⬇⬇⬇
@@ -45,6 +45,22 @@ _dirty = False
 
 giveaways = {}
 _giveaway_tasks = {}
+
+# ─── ЗЕЛЁНЫЕ КНОПКИ (если поддерживается style) ─────────────
+def _btn(kb: InlineKeyboardBuilder, text: str, callback_data: str = None, url: str = None, style: str = None):
+    """Создаёт кнопку; если style поддерживается — применяет его."""
+    kwargs = {"text": text}
+    if callback_data:
+        kwargs["callback_data"] = callback_data
+    if url:
+        kwargs["url"] = url
+    if style:
+        kwargs["style"] = style
+    try:
+        kb.button(**kwargs)
+    except TypeError:
+        kwargs.pop("style", None)
+        kb.button(**kwargs)
 
 
 def news_delay() -> float:
@@ -281,7 +297,7 @@ async def broadcast_news(text: str, photo: str = None, url: str = None,
     kb = None
     if url:
         b = InlineKeyboardBuilder()
-        b.button(text="🎁 Открыть", url=url)
+        _btn(b, "🎁 Открыть", url=url, style="primary")
         kb = b.as_markup()
 
     for uid_str in list(users.keys()):
@@ -364,12 +380,12 @@ def load_giveaways():
 
 def giveaway_kb(gid: str, participants_count: int, is_admin: bool = False):
     kb = InlineKeyboardBuilder()
-    kb.button(text=f"🎉 Участвовать ({participants_count})", callback_data=f"gw_join:{gid}")
+    _btn(kb, f"🎉 Участвовать ({participants_count})", callback_data=f"gw_join:{gid}", style="success")
     if is_admin:
-        kb.button(text="🗑 Удалить", callback_data=f"gw_delete:{gid}")
-        kb.button(text="🗑 Удалить все", callback_data=f"gw_delall:{gid}")
-        kb.button(text="⏱ Изменить время", callback_data=f"gw_time:{gid}")
-        kb.button(text="🏆 Победители", callback_data=f"gw_winners:{gid}")
+        _btn(kb, "🗑 Удалить", callback_data=f"gw_delete:{gid}", style="danger")
+        _btn(kb, "🗑 Удалить все", callback_data=f"gw_delall:{gid}", style="danger")
+        _btn(kb, "⏱ Изменить время", callback_data=f"gw_time:{gid}", style="primary")
+        _btn(kb, "🏆 Победители", callback_data=f"gw_winners:{gid}", style="primary")
     kb.adjust(1)
     return kb.as_markup()
 
@@ -455,7 +471,7 @@ async def _finish_giveaway(gid: str):
 
     try:
         kb = InlineKeyboardBuilder()
-        kb.button(text="🎁 Открыть NFT", url=link)
+        _btn(kb, "🎁 Открыть NFT", url=link, style="primary")
         await send_photo_safe(g["chat_id"], img, text, reply_markup=kb.as_markup())
     except Exception:
         pass
@@ -586,8 +602,7 @@ async def cmd_giveaway(message: Message):
 
     try:
         kb_news = InlineKeyboardBuilder()
-        kb_news.button(text="🎉 Участвовать", callback_data=f"gw_join:{gid}")
-        kb_news.button(text="✍️ Присоединиться командой", callback_data=f"gw_join:{gid}")
+        _btn(kb_news, "🎉 Участвовать", callback_data=f"gw_join:{gid}", style="success")
         kb_news.adjust(1)
         await message.answer(
             f"🆕 <b>Новый розыгрыш NFT!</b>\n"
@@ -967,9 +982,25 @@ def _case_value(item: dict) -> float:
     return float(item.get("sell", 0))
 
 
+def _pvp_multiplier(scars: float) -> float:
+    if scars >= 350:
+        return 6.0
+    if scars >= 200:
+        return 5.0
+    if scars >= 120:
+        return 4.2
+    if scars >= 80:
+        return 3.4
+    if scars >= 50:
+        return 2.8
+    if scars >= 30:
+        return 2.2
+    return 1.0
+
+
 def _pvp_rounds_kb(game_id: str):
     kb = InlineKeyboardBuilder()
-    kb.button(text="▶️ Следующий раунд", callback_data=f"pvp_round:{game_id}")
+    _btn(kb, "▶️ Следующий раунд", callback_data=f"pvp_round:{game_id}", style="success")
     kb.adjust(1)
     return kb.as_markup()
 
@@ -987,12 +1018,19 @@ def _pvp_finish_text(g: dict) -> str:
     winners = [p for p in ordered if abs(p["scars"] - top) < 1e-9]
     bet = g["bet"]
     bank = g["bank"]
+
     if len(winners) == len(players):
         lines.append("🤝 <b>Полная ничья!</b> Все ставки возвращаются.")
-    elif len(winners) == 1:
+        return "\n".join(lines)
+
+    if len(winners) == 1:
         w = winners[0]
+        mult = _pvp_multiplier(w["scars"])
+        payout = round(bank * mult, 2)
         lines.append(f"🏆 Победитель: <b>{w['name']}</b>!")
-        lines.append(f"Забирает банк: <b>{fmt(bank)}⭐</b>")
+        lines.append(f"🩸 Шрамы: <b>{fmt(w['scars'])}⭐</b> → множитель <b>×{fmt(mult)}</b>")
+        lines.append(f"💰 Банк: <b>{fmt(bank)}⭐</b>")
+        lines.append(f"💎 Получает: <b>{fmt(payout)}⭐</b>")
     else:
         share = round(bank / len(winners), 2)
         names = ", ".join(f"<b>{w['name']}</b>" for w in winners)
@@ -1015,10 +1053,14 @@ async def _pvp_settle(g: dict):
         for p in players:
             await change_balance(p["uid"], bet)
         return
+
     if len(winners) == 1:
         w = winners[0]
-        await change_balance(w["uid"], bank)
+        mult = _pvp_multiplier(w["scars"])
+        payout = round(bank * mult, 2)
+        await change_balance(w["uid"], payout)
         return
+
     share = round(bank / len(winners), 2)
     for w in winners:
         await change_balance(w["uid"], share)
@@ -1037,7 +1079,8 @@ async def cmd_pvp(message: Message):
             "• Ответь на сообщение игрока и напиши <code>/pvp 5</code> — ставка 5⭐\n"
             "• <code>/pvp 5 2</code> — ставка 5⭐, кейс 2\n\n"
             "Правила: 5 раундов, каждый открывает кейс. NFT падают в инвентарь. "
-            "Кто наберёт больше «шрамов» — забирает банк."
+            "Победитель по шрамам получает банк × множитель:\n"
+            "30–49 → ×2.2 · 50–79 → ×2.8 · 80–119 → ×3.4 · 120–199 → ×4.2 · 200+ → ×5.0"
         )
         return
 
@@ -1103,9 +1146,9 @@ async def cmd_pvp(message: Message):
     pvp_challenges[cid] = challenge
 
     kb = InlineKeyboardBuilder()
-    kb.button(text=f"✅ Присоединиться · {fmt(bet)}⭐", callback_data=f"pvp_join:{cid}")
-    kb.button(text="❌ Отклонить", callback_data=f"pvp_decline:{cid}")
-    kb.button(text="🚀 Начать дуэль", callback_data=f"pvp_start:{cid}")
+    _btn(kb, f"✅ Присоединиться · {fmt(bet)}⭐", callback_data=f"pvp_join:{cid}", style="success")
+    _btn(kb, "❌ Отклонить", callback_data=f"pvp_decline:{cid}", style="danger")
+    _btn(kb, "🚀 Начать дуэль", callback_data=f"pvp_start:{cid}", style="primary")
     kb.adjust(1)
 
     await message.answer(
@@ -1116,7 +1159,7 @@ async def cmd_pvp(message: Message):
         f"Раундов: <b>{PVP_ROUNDS}</b>\n"
         f"Игроков: до <b>{PVP_MAX_PLAYERS}</b>\n\n"
         f"<b>{target.first_name or 'Игрок'}</b>, присоединяйся!\n"
-        f"Победитель забирает банк. NFT из раундов идут в инвентарь.",
+        f"Победитель забирает банк × множитель от шрамов.",
         reply_markup=kb.as_markup(),
     )
 
@@ -1403,7 +1446,7 @@ def profile_text(profile: dict) -> str:
 def cases_kb():
     kb = InlineKeyboardBuilder()
     for k, c in CASES.items():
-        kb.button(text=f"{c['name']} — {fmt(c['price'])}⭐", callback_data=f"case_open:{k}")
+        _btn(kb, f"{c['name']} — {fmt(c['price'])}⭐", callback_data=f"case_open:{k}", style="primary")
     kb.adjust(1)
     return kb.as_markup()
 
@@ -1412,7 +1455,7 @@ def inv_kb(profile: dict):
     kb = InlineKeyboardBuilder()
     inv = profile.get("inventory", [])
     for i, item in enumerate(inv[:10]):
-        kb.button(text=f"💰 {item['name']} — {fmt(item['sell'])}⭐", callback_data=f"sell_inv:{i}")
+        _btn(kb, f"💰 {item['name']} — {fmt(item['sell'])}⭐", callback_data=f"sell_inv:{i}", style="success")
     kb.adjust(1)
     return kb.as_markup()
 
@@ -1442,30 +1485,30 @@ def mine_grid_kb(g):
     kb = InlineKeyboardBuilder()
     for i in range(size * size):
         if i in opened:
-            kb.button(text="✅", callback_data="noop")
+            _btn(kb, "✅", callback_data="noop", style="success")
         elif finished and lost and grid[i]:
-            kb.button(text="💥", callback_data="noop")
+            _btn(kb, "💥", callback_data="noop", style="danger")
         elif finished:
-            kb.button(text="⬜", callback_data="noop")
+            _btn(kb, "⬜", callback_data="noop")
         else:
-            kb.button(text="🔵", callback_data=f"mine_click:{i}")
+            _btn(kb, "🔵", callback_data=f"mine_click:{i}", style="primary")
     kb.adjust(*([size] * size))
     if g["active"] and g["opened"]:
-        kb.button(text="💰 Забрать", callback_data="mine_cashout")
+        _btn(kb, "💰 Забрать", callback_data="mine_cashout", style="success")
         kb.adjust(*([size] * size), 1)
     return kb.as_markup()
 
 
 def mine_settings_kb(st: dict):
     kb = InlineKeyboardBuilder()
-    kb.button(text=f"💵 Ставка: {fmt(st['bet'])}⭐", callback_data="noop")
-    kb.button(text="➖", callback_data="mine_bet:minus")
-    kb.button(text="➕", callback_data="mine_bet:plus")
-    kb.button(text=f"💣 Мин: {st['mines']}", callback_data="noop")
-    kb.button(text="3", callback_data="mine_mines:3")
-    kb.button(text="5", callback_data="mine_mines:5")
-    kb.button(text="8", callback_data="mine_mines:8")
-    kb.button(text="▶ Начать игру (5×5)", callback_data="mine_start")
+    _btn(kb, f"💵 Ставка: {fmt(st['bet'])}⭐", callback_data="noop")
+    _btn(kb, "➖", callback_data="mine_bet:minus", style="primary")
+    _btn(kb, "➕", callback_data="mine_bet:plus", style="primary")
+    _btn(kb, f"💣 Мин: {st['mines']}", callback_data="noop")
+    _btn(kb, "3", callback_data="mine_mines:3", style="primary")
+    _btn(kb, "5", callback_data="mine_mines:5", style="primary")
+    _btn(kb, "8", callback_data="mine_mines:8", style="primary")
+    _btn(kb, "▶ Начать игру (5×5)", callback_data="mine_start", style="success")
     kb.adjust(3, 3, 1)
     return kb.as_markup()
 
@@ -1566,7 +1609,7 @@ async def cmd_bonus(message: Message):
 async def cmd_play(message: Message):
     await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
     kb = InlineKeyboardBuilder()
-    kb.button(text="🎮 Играть", web_app=WebAppInfo(url=WEBAPP_URL))
+    _btn(kb, "🎮 Играть", url=WEBAPP_URL, style="success")
     await message.answer("🚀 Открываю игру — жми кнопку ниже:", reply_markup=kb.as_markup())
 
 
@@ -1734,8 +1777,8 @@ async def cb_case_open(call: CallbackQuery):
         f'⭐ Баланс: <b>{fmt(bal)}⭐</b>'
     )
     kb = InlineKeyboardBuilder()
-    kb.button(text=f"💰 Продать за {fmt(prize['sell'])}⭐", callback_data=f"sell_inv:{new_idx}")
-    kb.button(text="🎁 Открыть NFT", url=link)
+    _btn(kb, f"💰 Продать за {fmt(prize['sell'])}⭐", callback_data=f"sell_inv:{new_idx}", style="success")
+    _btn(kb, "🎁 Открыть NFT", url=link, style="primary")
     kb.adjust(1, 1)
 
     await send_photo_safe(call.message.chat.id, img, caption, reply_markup=kb.as_markup(), delete_msg=call.message)
