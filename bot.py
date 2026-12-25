@@ -21,7 +21,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9253824362:AAGrbcFxma0Bt_hguB_Nr_gnnheOyX9rWqA"
+BOT_TOKEN = "9253824362:AAHKWJ91wD7sVEH4nJ5O12XFaPIRVVKNO5s"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/?v=2"
@@ -31,7 +31,10 @@ dp = Dispatcher()
 
 DATA_FILE = "data.json"
 BONUS_INTERVAL = 600
-BONUS_AMOUNT = 0.05
+BONUS_AMOUNT = 0.05  # в звёздах
+
+# Курс: 1 ГРАМ ≈ 1,10 ⭐
+GRAM_TO_STAR = 1.10
 
 _data_lock = asyncio.Lock()
 _dirty = False
@@ -268,97 +271,90 @@ async def broadcast_news(text: str, photo: str = None, url: str = None,
     return
 
 
-# ─── КЕЙСЫ ───────────────────────────────────────────────────
+# ─── КЕЙСЫ (в звёздах ⭐) ─────────────────────────────────────
 CASES = {
-    "1": {"name": "Кейс 1", "price": 0.5, "pool": [
-        {"name": "Vice Cream #116662", "type": "nft", "sell": 9, "weight": 2, "slug": "vicecream-116662"},
-        {"name": "Vice Cream #34912", "type": "nft", "sell": 8, "weight": 3, "slug": "vicecream-34912"},
-        {"name": "Vice Cream #116944", "type": "nft", "sell": 8, "weight": 4, "slug": "vicecream-116944"},
-        {"name": "Vice Cream #23722", "type": "nft", "sell": 7, "weight": 5, "slug": "vicecream-23722"},
-        {"name": "Vice Cream #115032", "type": "nft", "sell": 6, "weight": 6, "slug": "vicecream-115032"},
-        {"name": "Vice Cream #86730", "type": "nft", "sell": 5, "weight": 7, "slug": "vicecream-86730"},
-        {"name": "+0,3 ГРАМ", "type": "money", "amount": 0.3, "weight": 120},
-        {"name": "+0,6 ГРАМ", "type": "money", "amount": 0.6, "weight": 100},
-        {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 70},
+    "1": {"name": "Кейс 1", "price": 0.55, "pool": [
+        {"name": "Vice Cream #116662", "type": "nft", "sell": 9.9, "weight": 2, "slug": "vicecream-116662"},
+        {"name": "Vice Cream #34912", "type": "nft", "sell": 8.8, "weight": 3, "slug": "vicecream-34912"},
+        {"name": "Vice Cream #116944", "type": "nft", "sell": 8.8, "weight": 4, "slug": "vicecream-116944"},
+        {"name": "Vice Cream #23722", "type": "nft", "sell": 7.7, "weight": 5, "slug": "vicecream-23722"},
+        {"name": "Vice Cream #115032", "type": "nft", "sell": 6.6, "weight": 6, "slug": "vicecream-115032"},
+        {"name": "Vice Cream #86730", "type": "nft", "sell": 5.5, "weight": 7, "slug": "vicecream-86730"},
+        {"name": "+0,33⭐", "type": "money", "amount": 0.33, "weight": 120},
+        {"name": "+0,66⭐", "type": "money", "amount": 0.66, "weight": 100},
+        {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 70},
     ]},
-    "2": {"name": "Кейс 2", "price": 10, "pool": [
-        {"name": "Lucky Locket #33155", "type": "nft", "sell": 45, "weight": 2, "slug": "luckylocket-33155"},
-        {"name": "Lucky Locket #9309", "type": "nft", "sell": 45, "weight": 3, "slug": "luckylocket-9309"},
-        {"name": "Lucky Locket #18201", "type": "nft", "sell": 45, "weight": 4, "slug": "luckylocket-18201"},
-        {"name": "UFC Strike #7227", "type": "nft", "sell": 35, "weight": 5, "slug": "ufcstrike-7227"},
-        {"name": "UFC Strike #49759", "type": "nft", "sell": 35, "weight": 6, "slug": "ufcstrike-49759"},
-        {"name": "UFC Strike #25876", "type": "nft", "sell": 35, "weight": 7, "slug": "ufcstrike-25876"},
-        {"name": "UFC Strike #54658", "type": "nft", "sell": 35, "weight": 8, "slug": "ufcstrike-54658"},
-        {"name": "Fine Pen #37749", "type": "nft", "sell": 25, "weight": 3, "slug": "finepen-37749"},
-        {"name": "Fine Pen #22177", "type": "nft", "sell": 25, "weight": 4, "slug": "finepen-22177"},
-        {"name": "Fine Pen #39749", "type": "nft", "sell": 25, "weight": 5, "slug": "finepen-39749"},
-        {"name": "Fine Pen #10376", "type": "nft", "sell": 25, "weight": 6, "slug": "finepen-10376"},
-        {"name": "Fine Pen #3963", "type": "nft", "sell": 25, "weight": 7, "slug": "finepen-3963"},
-        {"name": "+3 ГРАМ", "type": "money", "amount": 3, "weight": 120},
-        {"name": "+1,5 ГРАМ", "type": "money", "amount": 1.5, "weight": 110},
-        {"name": "+5,5 ГРАМ", "type": "money", "amount": 5.5, "weight": 80},
-        {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 140},
+    "2": {"name": "Кейс 2", "price": 11.0, "pool": [
+        {"name": "Lucky Locket #33155", "type": "nft", "sell": 49.5, "weight": 2, "slug": "luckylocket-33155"},
+        {"name": "Lucky Locket #9309", "type": "nft", "sell": 49.5, "weight": 3, "slug": "luckylocket-9309"},
+        {"name": "Lucky Locket #18201", "type": "nft", "sell": 49.5, "weight": 4, "slug": "luckylocket-18201"},
+        {"name": "UFC Strike #7227", "type": "nft", "sell": 38.5, "weight": 5, "slug": "ufcstrike-7227"},
+        {"name": "UFC Strike #49759", "type": "nft", "sell": 38.5, "weight": 6, "slug": "ufcstrike-49759"},
+        {"name": "UFC Strike #25876", "type": "nft", "sell": 38.5, "weight": 7, "slug": "ufcstrike-25876"},
+        {"name": "UFC Strike #54658", "type": "nft", "sell": 38.5, "weight": 8, "slug": "ufcstrike-54658"},
+        {"name": "Fine Pen #37749", "type": "nft", "sell": 27.5, "weight": 3, "slug": "finepen-37749"},
+        {"name": "Fine Pen #22177", "type": "nft", "sell": 27.5, "weight": 4, "slug": "finepen-22177"},
+        {"name": "Fine Pen #39749", "type": "nft", "sell": 27.5, "weight": 5, "slug": "finepen-39749"},
+        {"name": "Fine Pen #10376", "type": "nft", "sell": 27.5, "weight": 6, "slug": "finepen-10376"},
+        {"name": "Fine Pen #3963", "type": "nft", "sell": 27.5, "weight": 7, "slug": "finepen-3963"},
+        {"name": "+3,30⭐", "type": "money", "amount": 3.30, "weight": 120},
+        {"name": "+1,65⭐", "type": "money", "amount": 1.65, "weight": 110},
+        {"name": "+6,05⭐", "type": "money", "amount": 6.05, "weight": 80},
+        {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 140},
     ]},
-    "3": {"name": "Кейс 3", "price": 25, "pool": [
-        {"name": "Diamond Ring #17084", "type": "nft", "sell": 80, "weight": 2, "slug": "diamondring-17084"},
-        {"name": "Diamond Ring #26590", "type": "nft", "sell": 80, "weight": 3, "slug": "diamondring-26590"},
-        {"name": "Rare Bird #3754", "type": "nft", "sell": 70, "weight": 4, "slug": "rarebird-3754"},
-        {"name": "Rare Bird #9842", "type": "nft", "sell": 70, "weight": 5, "slug": "rarebird-9842"},
-        {"name": "Voodoo Doll #7864", "type": "nft", "sell": 60, "weight": 6, "slug": "voodoodoll-7864"},
-        {"name": "Voodoo Doll #16527", "type": "nft", "sell": 60, "weight": 7, "slug": "voodoodoll-16527"},
-        {"name": "+5 ГРАМ", "type": "money", "amount": 5, "weight": 130},
-        {"name": "+10 ГРАМ", "type": "money", "amount": 10, "weight": 100},
-        {"name": "+15 ГРАМ", "type": "money", "amount": 15, "weight": 70},
+    "3": {"name": "Кейс 3", "price": 27.5, "pool": [
+        {"name": "Diamond Ring #17084", "type": "nft", "sell": 88.0, "weight": 2, "slug": "diamondring-17084"},
+        {"name": "Diamond Ring #26590", "type": "nft", "sell": 88.0, "weight": 3, "slug": "diamondring-26590"},
+        {"name": "Rare Bird #3754", "type": "nft", "sell": 77.0, "weight": 4, "slug": "rarebird-3754"},
+        {"name": "Rare Bird #9842", "type": "nft", "sell": 77.0, "weight": 5, "slug": "rarebird-9842"},
+        {"name": "Voodoo Doll #7864", "type": "nft", "sell": 66.0, "weight": 6, "slug": "voodoodoll-7864"},
+        {"name": "Voodoo Doll #16527", "type": "nft", "sell": 66.0, "weight": 7, "slug": "voodoodoll-16527"},
+        {"name": "+5,50⭐", "type": "money", "amount": 5.50, "weight": 130},
+        {"name": "+11,0⭐", "type": "money", "amount": 11.0, "weight": 100},
+        {"name": "+16,5⭐", "type": "money", "amount": 16.5, "weight": 70},
     ]},
-    "4": {"name": "Кейс 4 (Зимний)", "price": 2.0, "pool": [
-        {"name": "CandyCane #91530", "type": "nft", "sell": 12, "weight": 2, "slug": "candycane-91530"},
-        {"name": "CandyCane #18422", "type": "nft", "sell": 12, "weight": 3, "slug": "candycane-18422"},
-        {"name": "HolidayDrink #19673", "type": "nft", "sell": 15, "weight": 3, "slug": "holidaydrink-19673"},
-        {"name": "HolidayDrink #84346", "type": "nft", "sell": 15, "weight": 4, "slug": "holidaydrink-84346"},
-        {"name": "HolidayDrink #16314", "type": "nft", "sell": 15, "weight": 5, "slug": "holidaydrink-16314"},
-        {"name": "HangingStar #16265", "type": "nft", "sell": 18, "weight": 3, "slug": "hangingstar-16265"},
-        {"name": "HangingStar #34800", "type": "nft", "sell": 18, "weight": 4, "slug": "hangingstar-34800"},
-        {"name": "WinterWreath #3931", "type": "nft", "sell": 20, "weight": 3, "slug": "winterwreath-3931"},
-        {"name": "WinterWreath #17072", "type": "nft", "sell": 20, "weight": 4, "slug": "winterwreath-17072"},
-        {"name": "WinterWreath #6388", "type": "nft", "sell": 20, "weight": 5, "slug": "winterwreath-6388"},
-        {"name": "+4 ГРАМ", "type": "money", "amount": 4.0, "weight": 100},
-        {"name": "+2 ГРАМ", "type": "money", "amount": 2.0, "weight": 130},
-        {"name": "+0,5 ГРАМ", "type": "money", "amount": 0.5, "weight": 110},
-        {"name": "+2,1 ГРАМ", "type": "money", "amount": 2.1, "weight": 130},
+    "4": {"name": "Кейс 4 (Зимний)", "price": 2.2, "pool": [
+        {"name": "CandyCane #91530", "type": "nft", "sell": 13.2, "weight": 2, "slug": "candycane-91530"},
+        {"name": "CandyCane #18422", "type": "nft", "sell": 13.2, "weight": 3, "slug": "candycane-18422"},
+        {"name": "HolidayDrink #19673", "type": "nft", "sell": 16.5, "weight": 3, "slug": "holidaydrink-19673"},
+        {"name": "HolidayDrink #84346", "type": "nft", "sell": 16.5, "weight": 4, "slug": "holidaydrink-84346"},
+        {"name": "HolidayDrink #16314", "type": "nft", "sell": 16.5, "weight": 5, "slug": "holidaydrink-16314"},
+        {"name": "HangingStar #16265", "type": "nft", "sell": 19.8, "weight": 3, "slug": "hangingstar-16265"},
+        {"name": "HangingStar #34800", "type": "nft", "sell": 19.8, "weight": 4, "slug": "hangingstar-34800"},
+        {"name": "WinterWreath #3931", "type": "nft", "sell": 22.0, "weight": 3, "slug": "winterwreath-3931"},
+        {"name": "WinterWreath #17072", "type": "nft", "sell": 22.0, "weight": 4, "slug": "winterwreath-17072"},
+        {"name": "WinterWreath #6388", "type": "nft", "sell": 22.0, "weight": 5, "slug": "winterwreath-6388"},
+        {"name": "+4,40⭐", "type": "money", "amount": 4.40, "weight": 100},
+        {"name": "+2,20⭐", "type": "money", "amount": 2.20, "weight": 130},
+        {"name": "+0,55⭐", "type": "money", "amount": 0.55, "weight": 110},
+        {"name": "+2,31⭐", "type": "money", "amount": 2.31, "weight": 130},
     ]},
-    "5": {"name": "Кейс 5 (Новые NFT)", "price": 3.5, "pool": [
-        # НОВЫЕ NFT (которых нет в кейсах 1–4)
-        {"name": "Xmas Stocking #10121", "type": "nft", "sell": 22, "weight": 1, "slug": "xmasstocking-10121"},
-        {"name": "Xmas Stocking #20458", "type": "nft", "sell": 22, "weight": 1, "slug": "xmasstocking-20458"},
-        {"name": "Jester Hat #3310", "type": "nft", "sell": 28, "weight": 1, "slug": "jesterhat-3310"},
-        {"name": "Jester Hat #18742", "type": "nft", "sell": 28, "weight": 1, "slug": "jesterhat-18742"},
-        {"name": "Snow Globe #5511", "type": "nft", "sell": 32, "weight": 1, "slug": "snowglobe-5511"},
-        {"name": "Snow Globe #9043", "type": "nft", "sell": 32, "weight": 1, "slug": "snowglobe-9043"},
-        {"name": "Astronaut Helmet #7740", "type": "nft", "sell": 38, "weight": 1, "slug": "astronauthelmet-7740"},
-        {"name": "Astronaut Helmet #14821", "type": "nft", "sell": 38, "weight": 1, "slug": "astronauthelmet-14821"},
-        {"name": "Boxing Gloves #6621", "type": "nft", "sell": 42, "weight": 1, "slug": "boxinggloves-6621"},
-        {"name": "Boxing Gloves #11509", "type": "nft", "sell": 42, "weight": 1, "slug": "boxinggloves-11509"},
-        {"name": "Party Popper #3021", "type": "nft", "sell": 26, "weight": 1, "slug": "partypopper-3021"},
-        {"name": "Party Popper #19304", "type": "nft", "sell": 26, "weight": 1, "slug": "partypopper-19304"},
-        {"name": "Magic Wand #4102", "type": "nft", "sell": 30, "weight": 1, "slug": "magicwand-4102"},
-        {"name": "Magic Wand #16571", "type": "nft", "sell": 30, "weight": 1, "slug": "magicwand-16571"},
-        {"name": "Golden Star #2201", "type": "nft", "sell": 50, "weight": 1, "slug": "goldenstar-2201"},
-        {"name": "Golden Star #12907", "type": "nft", "sell": 50, "weight": 1, "slug": "goldenstar-12907"},
-        {"name": "Ice Cream Cone #8103", "type": "nft", "sell": 24, "weight": 1, "slug": "icecreamcone-8103"},
-        {"name": "Ice Cream Cone #14220", "type": "nft", "sell": 24, "weight": 1, "slug": "icecreamcone-14220"},
-        {"name": "Crown #9001", "type": "nft", "sell": 60, "weight": 1, "slug": "crown-9001"},
-        {"name": "Crown #17777", "type": "nft", "sell": 60, "weight": 1, "slug": "crown-17777"},
-        {"name": "Firework #3333", "type": "nft", "sell": 35, "weight": 1, "slug": "firework-3333"},
-        {"name": "Firework #11112", "type": "nft", "sell": 35, "weight": 1, "slug": "firework-11112"},
-        {"name": "Golden Heart #5005", "type": "nft", "sell": 55, "weight": 1, "slug": "goldenheart-5005"},
-        {"name": "Golden Heart #19991", "type": "nft", "sell": 55, "weight": 1, "slug": "goldenheart-19991"},
-        {"name": "Lucky Clover #7777", "type": "nft", "sell": 40, "weight": 1, "slug": "luckyclover-7777"},
-        # Деньги (высокий вес)
-        {"name": "+0,5 ГРАМ", "type": "money", "amount": 0.5, "weight": 100},
-        {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 80},
-        {"name": "+2 ГРАМ", "type": "money", "amount": 2.0, "weight": 60},
-        {"name": "+3 ГРАМ", "type": "money", "amount": 3.0, "weight": 40},
-        {"name": "+5 ГРАМ", "type": "money", "amount": 5.0, "weight": 20},
+    "5": {"name": "Кейс 5 (Зима)", "price": 4.0, "pool": [
+        {"name": "SnowMittens #12255", "type": "nft", "sell": 26.0, "weight": 1, "slug": "snowmittens-12255"},
+        {"name": "SnowMittens #4735", "type": "nft", "sell": 26.0, "weight": 1, "slug": "snowmittens-4735"},
+        {"name": "SnowGlobe #47327", "type": "nft", "sell": 34.0, "weight": 1, "slug": "snowglobe-47327"},
+        {"name": "SnowGlobe #28159", "type": "nft", "sell": 34.0, "weight": 1, "slug": "snowglobe-28159"},
+        {"name": "SnowGlobe #38029", "type": "nft", "sell": 34.0, "weight": 1, "slug": "snowglobe-38029"},
+        {"name": "GingerCookie #88091", "type": "nft", "sell": 29.0, "weight": 1, "slug": "gingercookie-88091"},
+        {"name": "PartySparkler #9872", "type": "nft", "sell": 24.0, "weight": 1, "slug": "partysparkler-9872"},
+        {"name": "HolidayDrink #21582", "type": "nft", "sell": 18.0, "weight": 1, "slug": "holidaydrink-21582"},
+        {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 90},
+        {"name": "+2,20⭐", "type": "money", "amount": 2.20, "weight": 70},
+        {"name": "+4,40⭐", "type": "money", "amount": 4.40, "weight": 45},
+        {"name": "+8,80⭐", "type": "money", "amount": 8.80, "weight": 20},
+    ]},
+    "6": {"name": "Кейс 6 (Премиум)", "price": 150.0, "pool": [
+        {"name": "SwissWatch #1161", "type": "nft", "sell": 320.0, "weight": 1, "slug": "swisswatch-1161"},
+        {"name": "SwissWatch #16036", "type": "nft", "sell": 320.0, "weight": 1, "slug": "swisswatch-16036"},
+        {"name": "SwissWatch #8647", "type": "nft", "sell": 320.0, "weight": 1, "slug": "swisswatch-8647"},
+        {"name": "LowRider #17988", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-17988"},
+        {"name": "LowRider #15032", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-15032"},
+        {"name": "LowRider #12176", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-12176"},
+        {"name": "LowRider #4880", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-4880"},
+        {"name": "+30⭐", "type": "money", "amount": 30.0, "weight": 80},
+        {"name": "+60⭐", "type": "money", "amount": 60.0, "weight": 55},
+        {"name": "+100⭐", "type": "money", "amount": 100.0, "weight": 30},
+        {"name": "+200⭐", "type": "money", "amount": 200.0, "weight": 12},
     ]},
 }
 
@@ -404,7 +400,7 @@ def _pvp_finish_text(g: dict) -> str:
     medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"]
     for i, p in enumerate(ordered):
         m = medals[i] if i < len(medals) else f"{i+1}."
-        lines.append(f"{m} <b>{p['name']}</b> — {fmt(p['scars'])}")
+        lines.append(f"{m} <b>{p['name']}</b> — {fmt(p['scars'])}⭐")
     lines.append("")
     top = ordered[0]["scars"]
     winners = [p for p in ordered if abs(p["scars"] - top) < 1e-9]
@@ -415,12 +411,12 @@ def _pvp_finish_text(g: dict) -> str:
     elif len(winners) == 1:
         w = winners[0]
         lines.append(f"🏆 Победитель: <b>{w['name']}</b>!")
-        lines.append(f"Забирает банк: <b>{fmt(bank)} ГРАМ</b>")
+        lines.append(f"Забирает банк: <b>{fmt(bank)}⭐</b>")
     else:
         share = round(bank / len(winners), 2)
         names = ", ".join(f"<b>{w['name']}</b>" for w in winners)
         lines.append(f"🤝 Ничья лидеров: {names}")
-        lines.append(f"Банк делится: по <b>{fmt(share)} ГРАМ</b> каждому")
+        lines.append(f"Банк делится: по <b>{fmt(share)}⭐</b> каждому")
     return "\n".join(lines)
 
 
@@ -457,13 +453,13 @@ async def cmd_pvp(message: Message):
         await message.answer(
             "⚔️ <b>PvP-дуэль (2–4 игрока)</b>\n\n"
             "Использование:\n"
-            "• Ответь на сообщение игрока и напиши <code>/pvp 5</code> — ставка 5 ГРАМ\n"
-            "• <code>/pvp 5 2</code> — ставка 5 ГРАМ, кейс 2\n\n"
+            "• Ответь на сообщение игрока и напиши <code>/pvp 5</code> — ставка 5⭐\n"
+            "• <code>/pvp 5 2</code> — ставка 5⭐, кейс 2\n\n"
             "Чтобы позвать нескольких — ответь на сообщение первого и перечисли "
             "остальных через @username: <code>/pvp 5 @user1 @user2</code>\n"
             "или просто создай дуэль и пусть друзья нажмут «Присоединиться».\n\n"
             "Правила: 5 раундов, каждый открывает кейс. NFT падают в инвентарь. "
-            "Кто наберёт больше «шрамов» — забирает банк. При равенстве лидеров банк делится."
+            "Кто наберёт больше «шрамов» — забирает банк."
         )
         return
 
@@ -497,11 +493,11 @@ async def cmd_pvp(message: Message):
     await register_user(target.id, target.first_name or "Игрок")
     bal = await get_balance(uid)
     if bal < bet:
-        await message.answer(f"Недостаточно ГРАМ. Баланс: {fmt(bal)}")
+        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
         return
     tbal = await get_balance(target.id)
     if tbal < bet:
-        await message.answer(f"У соперника недостаточно ГРАМ ({fmt(tbal)})")
+        await message.answer(f"У соперника недостаточно ⭐ ({fmt(tbal)}⭐)")
         return
 
     global _pvp_seq
@@ -518,18 +514,10 @@ async def cmd_pvp(message: Message):
         "chat_id": message.chat.id,
         "max_players": PVP_MAX_PLAYERS,
         "players": {
-            str(uid): {
-                "uid": uid,
-                "name": message.from_user.first_name or "Игрок",
-                "status": "accepted",
-            }
+            str(uid): {"uid": uid, "name": message.from_user.first_name or "Игрок", "status": "accepted"}
         },
         "invited": {
-            str(target.id): {
-                "uid": target.id,
-                "name": target.first_name or "Игрок",
-                "status": "pending",
-            }
+            str(target.id): {"uid": target.id, "name": target.first_name or "Игрок", "status": "pending"}
         },
         "created": time.time(),
         "started": False,
@@ -537,7 +525,7 @@ async def cmd_pvp(message: Message):
     pvp_challenges[cid] = challenge
 
     kb = InlineKeyboardBuilder()
-    kb.button(text=f"✅ Присоединиться · {fmt(bet)} ГРАМ", callback_data=f"pvp_join:{cid}")
+    kb.button(text=f"✅ Присоединиться · {fmt(bet)}⭐", callback_data=f"pvp_join:{cid}")
     kb.button(text="❌ Отклонить", callback_data=f"pvp_decline:{cid}")
     kb.button(text="🚀 Начать дуэль", callback_data=f"pvp_start:{cid}")
     kb.adjust(1)
@@ -546,11 +534,10 @@ async def cmd_pvp(message: Message):
         f"⚔️ <b>Вызов на дуэль!</b>\n\n"
         f"Организатор: <b>{challenge['creator_name']}</b>\n"
         f"Кейс: <b>{c['name']}</b>\n"
-        f"Ставка: <b>{fmt(bet)} ГРАМ</b> с каждого\n"
+        f"Ставка: <b>{fmt(bet)}⭐</b> с каждого\n"
         f"Раундов: <b>{PVP_ROUNDS}</b>\n"
         f"Игроков: до <b>{PVP_MAX_PLAYERS}</b>\n\n"
         f"<b>{target.first_name or 'Игрок'}</b>, присоединяйся!\n"
-        f"Можно звать ещё друзей — пусть нажмут «Присоединиться».\n\n"
         f"Победитель забирает банк. NFT из раундов идут в инвентарь.",
         reply_markup=kb.as_markup(),
     )
@@ -573,7 +560,7 @@ async def cb_pvp_join(call: CallbackQuery):
     bet = ch["bet"]
     bal = await get_balance(uid)
     if bal < bet:
-        await call.answer(f"Недостаточно ГРАМ ({fmt(bal)})", show_alert=True)
+        await call.answer(f"Недостаточно ⭐ ({fmt(bal)}⭐)", show_alert=True)
         return
 
     name = call.from_user.first_name or "Игрок"
@@ -588,7 +575,7 @@ async def cb_pvp_join(call: CallbackQuery):
         await call.message.edit_text(
             f"⚔️ <b>Дуэль собирается</b>\n\n"
             f"Кейс: <b>{CASES[ch['case']]['name']}</b>\n"
-            f"Ставка: <b>{fmt(ch['bet'])} ГРАМ</b>\n"
+            f"Ставка: <b>{fmt(ch['bet'])}⭐</b>\n"
             f"Раундов: <b>{PVP_ROUNDS}</b>\n\n"
             f"👥 Игроки ({len(ch['players'])}/{ch['max_players']}): {names}\n\n"
             f"Ждём ещё игроков или жми «Начать дуэль» (минимум {PVP_MIN_PLAYERS}).",
@@ -617,7 +604,7 @@ async def cb_pvp_decline(call: CallbackQuery):
         await call.message.edit_text(
             f"⚔️ <b>Дуэль собирается</b>\n\n"
             f"Кейс: <b>{CASES[ch['case']]['name']}</b>\n"
-            f"Ставка: <b>{fmt(ch['bet'])} ГРАМ</b>\n\n"
+            f"Ставка: <b>{fmt(ch['bet'])}⭐</b>\n\n"
             f"👥 Игроки ({len(ch['players'])}/{ch['max_players']}): {names}",
             reply_markup=call.message.reply_markup,
         )
@@ -651,7 +638,7 @@ async def cb_pvp_start(call: CallbackQuery):
     for p in players:
         bal = await get_balance(p["uid"])
         if bal < bet:
-            await call.answer(f"У {p['name']} недостаточно ГРАМ", show_alert=True)
+            await call.answer(f"У {p['name']} недостаточно ⭐", show_alert=True)
             return
 
     for p in players:
@@ -680,7 +667,7 @@ async def cb_pvp_start(call: CallbackQuery):
         await call.message.edit_text(
             f"⚔️ <b>Дуэль началась!</b>\n\n"
             f"Кейс: <b>{CASES[g['case']]['name']}</b>\n"
-            f"Банк: <b>{fmt(g['bank'])} ГРАМ</b>\n"
+            f"Банк: <b>{fmt(g['bank'])}⭐</b>\n"
             f"Участники:\n{names}\n\n"
             f"Раунд <b>1 / {PVP_ROUNDS}</b> — жми «Следующий раунд».",
             reply_markup=_pvp_rounds_kb(gid),
@@ -772,15 +759,15 @@ async def cb_pvp_round(call: CallbackQuery):
         if prize["type"] == "nft":
             p["nfts"] = p.get("nfts", 0) + 1
             await add_nft_to_inventory(p["uid"], prize)
-            lines.append(f"👤 <b>{p['name']}</b>: 🎁 {prize['name']} (+{fmt(val)} ГРАМ, NFT в инвентарь)")
+            lines.append(f"👤 <b>{p['name']}</b>: 🎁 {prize['name']} (+{fmt(val)}⭐, NFT в инвентарь)")
         else:
-            lines.append(f"👤 <b>{p['name']}</b>: 💰 {prize['name']} (+{fmt(val)})")
+            lines.append(f"👤 <b>{p['name']}</b>: 💰 {prize['name']} (+{fmt(val)}⭐)")
 
     lines.append("")
     lines.append("🩸 <b>Шрамы:</b>")
     ordered = sorted(g["players"], key=lambda x: x["scars"], reverse=True)
     for p in ordered:
-        lines.append(f"• <b>{p['name']}</b> — {fmt(p['scars'])}")
+        lines.append(f"• <b>{p['name']}</b> — {fmt(p['scars'])}⭐")
 
     g["round"] += 1
 
@@ -817,7 +804,7 @@ def profile_text(profile: dict) -> str:
         f"🎮 <b>Astra Market</b>\n"
         f"━━━━━━━━━━━━━━\n"
         f"👤 <b>{name}</b>\n"
-        f"💎 Баланс: <b>{fmt(bal)} ГРАМ</b>\n"
+        f"⭐ Баланс: <b>{fmt(bal)}⭐</b>\n"
         f"🎒 NFT в инвентаре: <b>{inv}</b>\n"
         f"{bonus_line}\n"
         f"━━━━━━━━━━━━━━\n"
@@ -828,7 +815,7 @@ def profile_text(profile: dict) -> str:
         f"/inv — инвентарь\n"
         f"/top — топ игроков\n"
         f"/bonus — бонус\n"
-        f"/gift — подарить ГРАМ\n"
+        f"/gift — подарить ⭐\n"
         f"/giftnft — подарить NFT\n"
         f"/play — открыть игру"
     )
@@ -837,7 +824,7 @@ def profile_text(profile: dict) -> str:
 def cases_kb():
     kb = InlineKeyboardBuilder()
     for k, c in CASES.items():
-        kb.button(text=f"{c['name']} — {fmt(c['price'])} ГРАМ", callback_data=f"case_open:{k}")
+        kb.button(text=f"{c['name']} — {fmt(c['price'])}⭐", callback_data=f"case_open:{k}")
     kb.adjust(1)
     return kb.as_markup()
 
@@ -846,7 +833,7 @@ def inv_kb(profile: dict):
     kb = InlineKeyboardBuilder()
     inv = profile.get("inventory", [])
     for i, item in enumerate(inv[:10]):
-        kb.button(text=f"💰 {item['name']} — {fmt(item['sell'])} ГРАМ", callback_data=f"sell_inv:{i}")
+        kb.button(text=f"💰 {item['name']} — {fmt(item['sell'])}⭐", callback_data=f"sell_inv:{i}")
     kb.adjust(1)
     return kb.as_markup()
 
@@ -892,7 +879,7 @@ def mine_grid_kb(g):
 
 def mine_settings_kb(st: dict):
     kb = InlineKeyboardBuilder()
-    kb.button(text=f"💵 Ставка: {fmt(st['bet'])} ГРАМ", callback_data="noop")
+    kb.button(text=f"💵 Ставка: {fmt(st['bet'])}⭐", callback_data="noop")
     kb.button(text="➖", callback_data="mine_bet:minus")
     kb.button(text="➕", callback_data="mine_bet:plus")
     kb.button(text=f"💣 Мин: {st['mines']}", callback_data="noop")
@@ -919,7 +906,7 @@ async def cmd_cases(message: Message):
     await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
     bal = await get_balance(message.from_user.id)
     await message.answer(
-        f"🎰 <b>Кейсы</b>\n💎 Баланс: <b>{fmt(bal)} ГРАМ</b>\n\nВыбери кейс:",
+        f"🎰 <b>Кейсы</b>\n⭐ Баланс: <b>{fmt(bal)}⭐</b>\n\nВыбери кейс:",
         reply_markup=cases_kb(),
     )
 
@@ -935,7 +922,7 @@ async def cmd_inv(message: Message):
         return
     lines = ["🎒 <b>Инвентарь</b>\n"]
     for i, item in enumerate(inv[:10]):
-        lines.append(f"{i+1}. <b>{item['name']}</b> — {fmt(item['sell'])} ГРАМ")
+        lines.append(f"{i+1}. <b>{item['name']}</b> — {fmt(item['sell'])}⭐")
     lines.append("\nНажми на подарок ниже, чтобы продать:")
     await message.answer("\n".join(lines), reply_markup=inv_kb(p))
 
@@ -949,9 +936,9 @@ async def cmd_mine(message: Message):
     st = mine_settings[uid]
     bal = await get_balance(uid)
     await message.answer(
-        f"💣 <b>Минное поле 5×5</b>\n💎 Баланс: <b>{fmt(bal)} ГРАМ</b>\n\n"
+        f"💣 <b>Минное поле 5×5</b>\n⭐ Баланс: <b>{fmt(bal)}⭐</b>\n\n"
         "Выбери ставку и количество мин, затем начни игру.\n"
-        "Открывай 🔵, не попади на 💥. Множитель ограничен, чтобы игра была честной.",
+        "Открывай 🔵, не попади на 💥.",
         reply_markup=mine_settings_kb(st),
     )
 
@@ -962,16 +949,17 @@ async def cmd_top(message: Message):
     data = _load_raw()
     items = [(k, v) for k, v in data.items() if isinstance(v, dict) and not k.startswith("_") and "balance" in v]
     if not items:
-        text = "🏆 <b>Таблица лидеров</b>\n\nПока пусто — сыграй и попади в топ!"
+        text = "🏆 <b>Таблица лидеров</b>\n\n<blockquote>Пока пусто — сыграй и попади в топ!</blockquote>"
     else:
         items.sort(key=lambda kv: kv[1].get("balance", 0), reverse=True)
         medals = ["🥇", "🥈", "🥉"]
-        lines = ["🏆 <b>Таблица лидеров</b>\n"]
+        lines = ["🏆 <b>Таблица лидеров</b>", "<blockquote>"]
         for i, (u, info) in enumerate(items[:10]):
             name = info.get("name", "Игрок")
             bal = info.get("balance", 0)
             medal = medals[i] if i < 3 else f"{i+1}."
-            lines.append(f"{medal} <b>{name}</b> — {fmt(bal)} ГРАМ")
+            lines.append(f"{medal} <b>{name}</b> — {fmt(bal)}⭐")
+        lines.append("</blockquote>")
         text = "\n".join(lines)
     await message.answer(text)
 
@@ -984,15 +972,15 @@ async def cmd_bonus(message: Message):
     if not bonus_available(p):
         await message.answer(
             f"🎁 Бонус ещё не готов.\nОсталось: <b>{fmt_time(bonus_left(p))}</b>\n"
-            f"💎 Баланс: <b>{fmt(p.get('balance', 2.5))} ГРАМ</b>"
+            f"⭐ Баланс: <b>{fmt(p.get('balance', 2.5))}⭐</b>"
         )
         return
     p["bonus_last"] = time.time()
     p["balance"] = round(float(p.get("balance", 2.5)) + BONUS_AMOUNT, 2)
     await set_profile(uid, p)
     await message.answer(
-        f"🎁 Бонус получен: <b>+{fmt(BONUS_AMOUNT)} ГРАМ</b>\n"
-        f"💎 Баланс: <b>{fmt(p['balance'])} ГРАМ</b>"
+        f"🎁 Бонус получен: <b>+{fmt(BONUS_AMOUNT)}⭐</b>\n"
+        f"⭐ Баланс: <b>{fmt(p['balance'])}⭐</b>"
     )
 
 
@@ -1016,7 +1004,7 @@ async def cmd_help(message: Message):
         "/inv — инвентарь\n"
         "/top — топ игроков\n"
         "/bonus — бонус\n"
-        "/gift — подарить ГРАМ (реплай + /gift 5)\n"
+        "/gift — подарить ⭐ (реплай + /gift 5)\n"
         "/giftnft — подарить NFT (реплай + /giftnft 1)\n"
         "/play — открыть игру\n"
         "/help — помощь"
@@ -1028,7 +1016,7 @@ async def cmd_help(message: Message):
 async def cmd_gift(message: Message):
     args = message.text.split()
     if len(args) < 2:
-        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/gift 5</code> (сумма в ГРАМ)")
+        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/gift 5</code> (сумма в ⭐)")
         return
     try:
         amount = float(args[1].replace(",", "."))
@@ -1050,22 +1038,22 @@ async def cmd_gift(message: Message):
     await register_user(target.id, target.first_name or "Игрок")
     bal = await get_balance(uid)
     if bal < amount:
-        await message.answer(f"Недостаточно ГРАМ. Баланс: {fmt(bal)}")
+        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
         return
     await change_balance(uid, -amount, message.from_user.first_name)
     new_t_bal = await change_balance(target.id, amount, target.first_name)
     await message.answer(
         f"🎁 Подарок отправлен!\n"
         f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
-        f"Сумма: <b>{fmt(amount)} ГРАМ</b>\n"
-        f"Твой баланс: <b>{fmt(await get_balance(uid))} ГРАМ</b>"
+        f"Сумма: <b>{fmt(amount)}⭐</b>\n"
+        f"Твой баланс: <b>{fmt(await get_balance(uid))}⭐</b>"
     )
     try:
         await bot.send_message(
             target.id,
             f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n"
-            f"Сумма: <b>{fmt(amount)} ГРАМ</b>\n"
-            f"Твой баланс: <b>{fmt(new_t_bal)} ГРАМ</b>"
+            f"Сумма: <b>{fmt(amount)}⭐</b>\n"
+            f"Твой баланс: <b>{fmt(new_t_bal)}⭐</b>"
         )
     except Exception:
         pass
@@ -1133,7 +1121,7 @@ async def cb_case_open(call: CallbackQuery):
     uid = call.from_user.id
     bal = await get_balance(uid)
     if bal < c["price"]:
-        await call.answer(f"Недостаточно ГРАМ. Нужно {fmt(c['price'])}", show_alert=True)
+        await call.answer(f"Недостаточно ⭐. Нужно {fmt(c['price'])}⭐", show_alert=True)
         return
 
     player_name = call.from_user.first_name or "Игрок"
@@ -1141,14 +1129,12 @@ async def cb_case_open(call: CallbackQuery):
     await change_balance(uid, -c["price"], player_name)
     prize = pick(c["pool"])
 
-    src_chat = call.message.chat.id if call.message.chat.type in ("group", "supergroup") else None
-
     if prize["type"] == "money":
         bal = await change_balance(uid, prize["amount"], player_name)
         await call.message.edit_text(
             f"🎰 <b>{c['name']}</b>\n\n"
             f"💰 <b>{prize['name']}</b>\nЗачислено на баланс.\n\n"
-            f"💎 Баланс: <b>{fmt(bal)} ГРАМ</b>"
+            f"⭐ Баланс: <b>{fmt(bal)}⭐</b>"
         )
         await call.answer("Крутим...")
         return
@@ -1166,11 +1152,11 @@ async def cb_case_open(call: CallbackQuery):
     caption = (
         f'🎁 <b>{prize["name"]}</b>\n\n'
         f'<a href="{link}">Открыть подарок в Telegram</a>\n'
-        f'В инвентаре · Продажа: <b>{fmt(prize["sell"])} ГРАМ</b>\n\n'
-        f'💎 Баланс: <b>{fmt(bal)} ГРАМ</b>'
+        f'В инвентаре · Продажа: <b>{fmt(prize["sell"])}⭐</b>\n\n'
+        f'⭐ Баланс: <b>{fmt(bal)}⭐</b>'
     )
     kb = InlineKeyboardBuilder()
-    kb.button(text=f"💰 Продать за {fmt(prize['sell'])} ГРАМ", callback_data=f"sell_inv:{new_idx}")
+    kb.button(text=f"💰 Продать за {fmt(prize['sell'])}⭐", callback_data=f"sell_inv:{new_idx}")
     kb.button(text="🎁 Открыть NFT", url=link)
     kb.adjust(1, 1)
 
@@ -1196,12 +1182,12 @@ async def cb_sell_inv(call: CallbackQuery):
         data[str(uid)] = p
         _save_raw(data)
     new_bal = p["balance"]
-    await call.answer(f"+{fmt(item['sell'])} ГРАМ!", show_alert=True)
+    await call.answer(f"+{fmt(item['sell'])}⭐!", show_alert=True)
     await edit_or_photo(
         call, nft_image_url(item["slug"]),
         f"💸 <b>Продано:</b> {item['name']}\n"
-        f"Зачислено: <b>+{fmt(item['sell'])} ГРАМ</b>\n\n"
-        f"💎 Баланс: <b>{fmt(new_bal)} ГРАМ</b>\n"
+        f"Зачислено: <b>+{fmt(item['sell'])}⭐</b>\n\n"
+        f"⭐ Баланс: <b>{fmt(new_bal)}⭐</b>\n"
         f"🎒 Осталось NFT: <b>{len(inv)}</b>"
     )
 
@@ -1241,7 +1227,7 @@ async def cb_mine_start(call: CallbackQuery):
     mines = int(st["mines"])
     bal = await get_balance(uid)
     if bal < bet:
-        await call.answer("Недостаточно ГРАМ", show_alert=True)
+        await call.answer("Недостаточно ⭐", show_alert=True)
         return
     size = 5
     grid = [False] * (size * size)
@@ -1262,7 +1248,7 @@ async def cb_mine_start(call: CallbackQuery):
     g = mine_games[uid]
     await call.message.edit_text(
         f"💣 <b>Минное поле</b>\n"
-        f"Ставка: {fmt(bet)} ГРАМ · Мин: {mines}\n"
+        f"Ставка: {fmt(bet)}⭐ · Мин: {mines}\n"
         f"Открыто: 0 / {size*size - mines}\n"
         f"Множитель за клетку: ×{step} · Максимум ×{max_m}\n\n"
         "Жми 🔵:",
@@ -1287,8 +1273,8 @@ async def cb_mine_click(call: CallbackQuery):
         g["lost"] = True
         bal = await get_balance(uid)
         await call.message.edit_text(
-            f"💥 <b>Мина!</b>\nСтавка {fmt(g['bet'])} ГРАМ потеряна.\n\n"
-            f"💎 Баланс: <b>{fmt(bal)} ГРАМ</b>",
+            f"💥 <b>Мина!</b>\nСтавка {fmt(g['bet'])}⭐ потеряна.\n\n"
+            f"⭐ Баланс: <b>{fmt(bal)}⭐</b>",
             reply_markup=mine_grid_kb(g),
         )
         await call.answer("Мина!")
@@ -1303,16 +1289,16 @@ async def cb_mine_click(call: CallbackQuery):
         g["active"] = False
         bal = await change_balance(uid, g["win"], call.from_user.first_name)
         await call.message.edit_text(
-            f"🎉 <b>Поле пройдено!</b>\nВыигрыш: <b>{fmt(g['win'])} ГРАМ</b>\n\n"
-            f"💎 Баланс: <b>{fmt(bal)} ГРАМ</b>"
+            f"🎉 <b>Поле пройдено!</b>\nВыигрыш: <b>{fmt(g['win'])}⭐</b>\n\n"
+            f"⭐ Баланс: <b>{fmt(bal)}⭐</b>"
         )
         await call.answer("Победа!")
         return
     await call.message.edit_text(
         f"💣 <b>Минное поле</b>\n"
-        f"Ставка: {fmt(g['bet'])} ГРАМ · Мин: {g['mines']}\n"
+        f"Ставка: {fmt(g['bet'])}⭐ · Мин: {g['mines']}\n"
         f"Открыто: {len(g['opened'])} / {safe_total}\n"
-        f"Выигрыш: <b>{fmt(g['win'])} ГРАМ</b> (×{mult})\n\n"
+        f"Выигрыш: <b>{fmt(g['win'])}⭐</b> (×{mult})\n\n"
         "Жми 🔵:",
         reply_markup=mine_grid_kb(g),
     )
@@ -1329,7 +1315,7 @@ async def cb_mine_cashout(call: CallbackQuery):
     g["active"] = False
     bal = await change_balance(uid, g["win"], call.from_user.first_name)
     await call.message.edit_text(
-        f"💰 Забрано <b>{fmt(g['win'])} ГРАМ</b>\n\n💎 Баланс: <b>{fmt(bal)} ГРАМ</b>"
+        f"💰 Забрано <b>{fmt(g['win'])}⭐</b>\n\n⭐ Баланс: <b>{fmt(bal)}⭐</b>"
     )
     await call.answer("Забрано")
 
@@ -1361,7 +1347,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "/inv — инвентарь\n"
                 "/top — топ игроков\n"
                 "/bonus — бонус\n"
-                "/gift — подарить ГРАМ\n"
+                "/gift — подарить ⭐\n"
                 "/giftnft — подарить NFT\n"
                 "/play — открыть игру",
             )
@@ -1384,7 +1370,7 @@ async def on_startup():
         BotCommand(command="inv", description="Инвентарь"),
         BotCommand(command="top", description="Топ игроков"),
         BotCommand(command="bonus", description="Бонус"),
-        BotCommand(command="gift", description="Подарить ГРАМ"),
+        BotCommand(command="gift", description="Подарить ⭐"),
         BotCommand(command="giftnft", description="Подарить NFT"),
         BotCommand(command="play", description="Открыть игру"),
         BotCommand(command="help", description="Помощь"),
