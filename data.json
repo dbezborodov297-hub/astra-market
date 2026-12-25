@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 112.93,
+    "balance": 102.93,
     "bonus_last": 1798207113.4023871,
     "inventory": [
       {
@@ -38,6 +38,11 @@
         "name": "Vice Cream #34912",
         "slug": "vicecream-34912",
         "sell": 8.8
+      },
+      {
+        "name": "Voodoo Doll #16527",
+        "slug": "voodoodoll-16527",
+        "sell": 66.0
       }
     ]
   },
@@ -54,13 +59,13 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 39.15,
+    "balance": 29.15,
     "bonus_last": 1798205815.592796,
     "inventory": []
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 57.65,
+    "balance": 47.65,
     "bonus_last": 1798206483.1399798,
     "inventory": []
   },
@@ -78,7 +83,7 @@
   },
   "8205354321": {
     "name": "Зебра",
-    "balance": 59.24,
+    "balance": 49.24,
     "bonus_last": 0,
     "inventory": []
   },
