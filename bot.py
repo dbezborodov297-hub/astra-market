@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9253824362:AAGTaoH521qsgvf1pkrWS9O0uG6xQUqmW78"
+BOT_TOKEN = "9253824362:AAHVmXFU0Niv8BywtdQKTZZpy0T9HVorE8Y"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID (админ для розыгрышей) ⬇⬇⬇
@@ -43,6 +43,9 @@ GRAM_TO_STAR = 1.10
 
 _data_lock = asyncio.Lock()
 _dirty = False
+
+# ─── ГЛОБАЛЬНЫЕ ДАННЫЕ РОЗЫГРЫШЕЙ ──────────────────────────
+giveaways = {}
 _giveaway_tasks = {}
 
 
@@ -296,17 +299,32 @@ def parse_nft_slug(text: str):
     return slug, name
 
 
-def _giveaways_raw() -> dict:
+def save_giveaways_sync():
+    try:
+        data = _load_raw()
+        data["_giveaways"] = giveaways
+        _save_raw(data)
+    except Exception as e:
+        print("save_giveaways_sync error:", e)
+
+
+def load_giveaways():
+    global giveaways
     data = _load_raw()
     g = data.get("_giveaways")
-    return g if isinstance(g, dict) else {}
-
-
-async def save_giveaways(g: dict):
-    async with _data_lock:
-        data = _load_raw()
-        data["_giveaways"] = g
-        _save_raw(data)
+    if isinstance(g, dict):
+        giveaways = g
+    else:
+        giveaways = {}
+    for gid, item in giveaways.items():
+        if not isinstance(item, dict):
+            continue
+        if not isinstance(item.get("participants"), list):
+            item["participants"] = []
+        if not isinstance(item.get("participants_names"), dict):
+            item["participants_names"] = {}
+        item.setdefault("finished", False)
+        item.setdefault("winner_ids", [])
 
 
 def giveaway_kb(gid: str, participants_count: int):
@@ -326,7 +344,7 @@ def giveaway_text(g: dict, finished: bool = False) -> str:
     if finished:
         wins = g.get("winner_ids", [])
         wins_txt = "\n".join(
-            f"• <b>{g['participants_names'].get(str(w), 'Игрок')}</b>" for w in wins
+            f"• <b>{g.get('participants_names', {}).get(str(w), 'Игрок')}</b>" for w in wins
         ) or "—"
         return (
             f"🏁 <b>Розыгрыш завершён!</b>\n"
@@ -354,16 +372,14 @@ def giveaway_text(g: dict, finished: bool = False) -> str:
 
 
 async def _finish_giveaway(gid: str):
-    gmap = _giveaways_raw()
-    g = gmap.get(gid)
+    g = giveaways.get(gid)
     if not g or g.get("finished"):
         return
     participants = g.get("participants", [])
     if not participants:
         g["finished"] = True
         g["winner_ids"] = []
-        gmap[gid] = g
-        await save_giveaways(gmap)
+        save_giveaways_sync()
         try:
             await bot.send_message(g["chat_id"], "🏁 Розыгрыш завершён, но участников не было.")
         except Exception:
@@ -375,8 +391,7 @@ async def _finish_giveaway(gid: str):
     g["finished"] = True
     g["winner_ids"] = winner_ids
     g["ended_at"] = time.time()
-    gmap[gid] = g
-    await save_giveaways(gmap)
+    save_giveaways_sync()
 
     slug = g["slug"]
     name = g["name"]
@@ -400,14 +415,6 @@ async def _finish_giveaway(gid: str):
         except Exception:
             pass
 
-    news = (
-        f"🏆 <b>Розыгрыш завершён!</b>\n"
-        f"Приз: <a href=\"{link}\">{name}</a>\n"
-        f"Участников: <b>{len(participants)}</b>\n"
-        f"Победителей: <b>{len(winner_ids)}</b>"
-    )
-    asyncio.create_task(broadcast_news(news, photo=img, url=link))
-
 
 async def _giveaway_timer(gid: str, seconds: int):
     try:
@@ -429,9 +436,9 @@ async def _schedule_giveaway(gid: str, ends_at: int):
 
 
 async def _resume_giveaways():
-    gmap = _giveaways_raw()
+    load_giveaways()
     now = int(time.time())
-    for gid, g in gmap.items():
+    for gid, g in giveaways.items():
         if g.get("finished"):
             continue
         ends_at = int(g.get("ends_at", 0))
@@ -483,6 +490,8 @@ async def cmd_giveaway(message: Message):
         await message.answer("Не нашёл ссылку на NFT. Пример: <code>https://t.me/nft/LuckyLocket-33155</code>")
         return
 
+    load_giveaways()
+
     gid = f"gw{int(time.time())}_{random.randint(100,999)}"
     ends_at = int(time.time()) + seconds
     g = {
@@ -499,44 +508,41 @@ async def cmd_giveaway(message: Message):
         "finished": False,
         "winner_ids": [],
     }
-    gmap = _giveaways_raw()
-    gmap[gid] = g
-    await save_giveaways(gmap)
+    giveaways[gid] = g
+    save_giveaways_sync()
     await _schedule_giveaway(gid, ends_at)
 
     img = nft_image_url(slug)
     kb = giveaway_kb(gid, 0)
     await send_photo_safe(message.chat.id, img, giveaway_text(g), reply_markup=kb)
 
-    news = (
-        f"🆕 <b>Новый розыгрыш NFT!</b>\n"
-        f"Приз: <a href=\"{nft_link(slug)}\">{name}</a>\n"
-        f"Победителей: <b>{winners_n}</b>\n"
-        f"Участвуй в чате!"
-    )
-    asyncio.create_task(broadcast_news(news, photo=img, url=nft_link(slug)))
-
 
 @dp.callback_query(F.data.startswith("gw_join:"))
 async def cb_gw_join(call: CallbackQuery):
     gid = call.data.split(":")[1]
-    gmap = _giveaways_raw()
-    g = gmap.get(gid)
-    if not g or g.get("finished"):
+    load_giveaways()
+    g = giveaways.get(gid)
+    if not g:
+        await call.answer("Розыгрыш не найден", show_alert=True)
+        return
+    if g.get("finished"):
         await call.answer("Розыгрыш уже завершён", show_alert=True)
         return
+
     uid = str(call.from_user.id)
     participants = g.get("participants", [])
     if uid in participants:
         await call.answer("Ты уже участвуешь ✅")
         return
+
     participants.append(uid)
     g["participants"] = participants
     names = g.get("participants_names", {})
     names[uid] = call.from_user.first_name or "Игрок"
     g["participants_names"] = names
-    gmap[gid] = g
-    await save_giveaways(gmap)
+    giveaways[gid] = g
+    save_giveaways_sync()
+
     await call.answer("Ты в розыгрыше! 🎉")
     try:
         await call.message.edit_reply_markup(reply_markup=giveaway_kb(gid, len(participants)))
@@ -546,8 +552,8 @@ async def cb_gw_join(call: CallbackQuery):
 
 @dp.message(Command("giveaways"))
 async def cmd_giveaways(message: Message):
-    gmap = _giveaways_raw()
-    active = [g for g in gmap.values() if not g.get("finished")]
+    load_giveaways()
+    active = [g for g in giveaways.values() if not g.get("finished")]
     if not active:
         await message.answer("Активных розыгрышей нет.")
         return
