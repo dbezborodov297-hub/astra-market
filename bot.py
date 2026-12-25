@@ -21,7 +21,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9253824362:AAGxwVPUjHE0ujJyvNy7-qJaJe7E0QD7EVE"
+BOT_TOKEN = "9253824362:AAFUuo_89QqiaRGZgr4Hnxc3znrBjn6wwHw"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/?v=2"
@@ -399,9 +399,10 @@ def pick(pool):
 PVP_ROUNDS = 5
 PVP_MAX_PLAYERS = 4
 PVP_MIN_PLAYERS = 2
+PVP_ROUND_DURATION = random.uniform(10.0, 15.0)
 
-pvp_challenges = {}   # challenge_id -> dict
-pvp_games = {}        # game_id -> dict
+pvp_challenges = {}
+pvp_games = {}
 _pvp_seq = 0
 
 
@@ -455,9 +456,7 @@ async def _pvp_settle(g: dict):
     top = max(p["scars"] for p in players)
     winners = [p for p in players if abs(p["scars"] - top) < 1e-9]
 
-    # ставки уже списаны при старте
     if len(winners) == len(players):
-        # полная ничья — вернуть ставки
         for p in players:
             await change_balance(p["uid"], bet)
         return
@@ -465,7 +464,6 @@ async def _pvp_settle(g: dict):
         w = winners[0]
         await change_balance(w["uid"], bank)
         return
-    # ничья лидеров — делим банк
     share = round(bank / len(winners), 2)
     for w in winners:
         await change_balance(w["uid"], share)
@@ -695,6 +693,7 @@ async def cb_pvp_start(call: CallbackQuery):
         "round": 1,
         "settled": False,
         "chat_id": call.message.chat.id,
+        "animating": False,
     }
     pvp_games[gid] = g
 
@@ -705,12 +704,59 @@ async def cb_pvp_start(call: CallbackQuery):
             f"Кейс: <b>{CASES[g['case']]['name']}</b>\n"
             f"Банк: <b>{fmt(g['bank'])} ГРАМ</b>\n"
             f"Участники:\n{names}\n\n"
-            f"Раунд <b>1 / {PVP_ROUNDS}</b> — жми кнопку.",
+            f"Раунд <b>1 / {PVP_ROUNDS}</b> — жми «Следующий раунд».",
             reply_markup=_pvp_rounds_kb(gid),
         )
     except Exception:
         pass
     await call.answer("Дуэль началась!")
+
+
+async def _pvp_animate_round(game_id: str, game: dict, round_no: int):
+    c = CASES[game["case"]]
+    pool = c["pool"]
+    total = sum(p["weight"] for p in pool)
+
+    chat_id = game["chat_id"]
+    try:
+        msg = await bot.send_message(
+            chat_id,
+            f"🎰 <b>Раунд {round_no} / {PVP_ROUNDS}</b>\n\n"
+            f"Кейс: <b>{c['name']}</b>\n"
+            f"🎡 Крутим рулетку...\n\n"
+            f"<code>▱▱▱▱▱▱▱▱▱▱▱▱▱▱</code> 0%"
+        )
+    except Exception:
+        return
+
+    steps = 12
+    total_delay = PVP_ROUND_DURATION
+    for i in range(steps):
+        progress = int((i + 1) / steps * 100)
+        bar_len = int(progress / 100 * 14)
+        bar = "▰" * bar_len + "▱" * (14 - bar_len)
+        r = random.uniform(0, total)
+        cur = pool[-1]
+        for p in pool:
+            r -= p["weight"]
+            if r <= 0:
+                cur = p
+                break
+        text = (
+            f"🎰 <b>Раунд {round_no} / {PVP_ROUNDS}</b>\n\n"
+            f"Кейс: <b>{c['name']}</b>\n"
+            f"🎡 Крутим рулетку...\n"
+            f"<code>{bar}</code> {progress}%\n\n"
+            f"🎁 <b>{cur['name']}</b>"
+        )
+        try:
+            await msg.edit_text(text)
+        except Exception:
+            pass
+        delay = (total_delay / steps) * (1 + i * 0.15)
+        await asyncio.sleep(delay)
+
+    game["animating"] = False
 
 
 @dp.callback_query(F.data.startswith("pvp_round:"))
@@ -727,10 +773,18 @@ async def cb_pvp_round(call: CallbackQuery):
     if g["round"] > PVP_ROUNDS:
         await call.answer("Все раунды сыграны", show_alert=True)
         return
+    if g.get("animating"):
+        await call.answer("Раунд уже идёт", show_alert=True)
+        return
+
+    g["animating"] = True
+    round_no = g["round"]
+    await call.answer("Крутим...")
+
+    await _pvp_animate_round(gid, g, round_no)
 
     c = CASES[g["case"]]
-    round_no = g["round"]
-    lines = [f"⚔️ <b>Раунд {round_no} / {PVP_ROUNDS}</b>",
+    lines = [f"🎰 <b>Раунд {round_no} / {PVP_ROUNDS}</b> — результат!",
              f"Кейс: <b>{c['name']}</b>", ""]
 
     for p in g["players"]:
@@ -757,18 +811,18 @@ async def cb_pvp_round(call: CallbackQuery):
         lines.append("")
         lines.append(_pvp_finish_text(g))
         try:
-            await call.message.edit_text("\n".join(lines))
-        except Exception:
             await bot.send_message(g["chat_id"], "\n".join(lines))
+        except Exception:
+            pass
         await call.answer("Дуэль завершена!")
         return
 
     lines.append("")
     lines.append(f"Дальше: раунд <b>{g['round']} / {PVP_ROUNDS}</b>")
     try:
-        await call.message.edit_text("\n".join(lines), reply_markup=_pvp_rounds_kb(gid))
-    except Exception:
         await bot.send_message(g["chat_id"], "\n".join(lines), reply_markup=_pvp_rounds_kb(gid))
+    except Exception:
+        pass
     await call.answer()
 
 
