@@ -49,30 +49,9 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 91.1,
+    "balance": 266.1,
     "bonus_last": 0,
-    "inventory": [
-      {
-        "name": "Fine Pen #39749",
-        "slug": "finepen-39749",
-        "sell": 25
-      },
-      {
-        "name": "Lucky Locket #9309",
-        "slug": "luckylocket-9309",
-        "sell": 45
-      },
-      {
-        "name": "Lucky Locket #18201",
-        "slug": "luckylocket-18201",
-        "sell": 45
-      },
-      {
-        "name": "Voodoo Doll #16527",
-        "slug": "voodoodoll-16527",
-        "sell": 60
-      }
-    ]
+    "inventory": []
   },
   "8851636989": {
     "name": "Bespredelщik",
@@ -106,8 +85,8 @@
   },
   "7117203529": {
     "name": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉",
-    "balance": 52.5,
-    "bonus_last": 0,
+    "balance": 52.55,
+    "bonus_last": 1798204270.3290923,
     "inventory": []
   },
   "_giveaways": {
@@ -126,8 +105,9 @@
       },
       "created_at": 1798202697,
       "ends_at": 1798206297,
-      "finished": false,
-      "winner_ids": []
+      "finished": true,
+      "winner_ids": [],
+      "deleted": true
     },
     "gw1798202786_722": {
       "id": "gw1798202786_722",
@@ -145,7 +125,8 @@
       "created_at": 1798202786,
       "ends_at": 1798206386,
       "finished": false,
-      "winner_ids": []
+      "winner_ids": [],
+      "deleted": false
     },
     "gw1798203527_519": {
       "id": "gw1798203527_519",
@@ -163,7 +144,8 @@
       "created_at": 1798203527,
       "ends_at": 1798207127,
       "finished": false,
-      "winner_ids": []
+      "winner_ids": [],
+      "deleted": false
     }
   }
 }
