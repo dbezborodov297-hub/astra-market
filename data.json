@@ -72,7 +72,7 @@
   "_chats": {},
   "7969734487": {
     "name": "kosovaa",
-    "balance": 63.1,
+    "balance": 56.1,
     "bonus_last": 0,
     "inventory": [
       {
@@ -129,9 +129,15 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 268.55,
+    "balance": 203.55,
     "bonus_last": 1798179649.9471207,
-    "inventory": []
+    "inventory": [
+      {
+        "name": "Rare Bird #9842",
+        "slug": "rarebird-9842",
+        "sell": 70
+      }
+    ]
   },
   "8873673604": {
     "name": "Wweqww",
