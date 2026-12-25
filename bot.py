@@ -21,7 +21,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9253824362:AAGh9iEhn-JWkYS4IFGi5Il9szT8FL_0iQA"
+BOT_TOKEN = "9253824362:AAGrbcFxma0Bt_hguB_Nr_gnnheOyX9rWqA"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/?v=2"
@@ -262,179 +262,103 @@ async def edit_or_photo(call: CallbackQuery, photo: str, caption: str, reply_mar
             pass
 
 
-# ─── РАССЫЛКА НОВОСТЕЙ ──────────────────────────────────────
+# ─── РАССЫЛКА НОВОСТЕЙ (ОТКЛЮЧЕНА) ──────────────────────────
 async def broadcast_news(text: str, photo: str = None, url: str = None,
                          exclude_uid: int = None, exclude_chat_id: int = None):
-    data = _load_raw()
-    users = data.get("_users", {})
-    chats = data.get("_chats", {})
-    if not isinstance(users, dict):
-        users = {}
-    if not isinstance(chats, dict):
-        chats = {}
-
-    kb = None
-    if url:
-        b = InlineKeyboardBuilder()
-        b.button(text="🎁 Открыть", url=url)
-        kb = b.as_markup()
-
-    removed_users = []
-    for uid_str in list(users.keys()):
-        try:
-            uid = int(uid_str)
-        except Exception:
-            continue
-        if exclude_uid and uid == exclude_uid:
-            continue
-        try:
-            if photo:
-                await bot.send_photo(uid, photo, caption=text, reply_markup=kb)
-            else:
-                await bot.send_message(uid, text, reply_markup=kb)
-        except (TelegramForbiddenError, TelegramBadRequest):
-            removed_users.append(uid_str)
-        except Exception as e:
-            print("broadcast user err:", e)
-        await asyncio.sleep(news_delay())
-
-    for cid_str in list(chats.keys()):
-        try:
-            cid = int(cid_str)
-        except Exception:
-            continue
-        if exclude_chat_id and cid == exclude_chat_id:
-            continue
-        try:
-            if photo:
-                await bot.send_photo(cid, photo, caption=text, reply_markup=kb)
-            else:
-                await bot.send_message(cid, text, reply_markup=kb)
-        except Exception as e:
-            print("broadcast chat err:", e)
-        await asyncio.sleep(news_delay())
-
-    if removed_users:
-        async with _data_lock:
-            d = _load_raw()
-            u = d.get("_users", {})
-            if isinstance(u, dict):
-                for x in removed_users:
-                    u.pop(x, None)
-                d["_users"] = u
-                _save_raw(d)
+    return
 
 
 # ─── КЕЙСЫ ───────────────────────────────────────────────────
 CASES = {
     "1": {"name": "Кейс 1", "price": 0.5, "pool": [
-        {"name": "Vice Cream #116662", "type": "nft", "sell": 9, "weight": 8, "slug": "vicecream-116662"},
-        {"name": "Vice Cream #34912", "type": "nft", "sell": 8, "weight": 14, "slug": "vicecream-34912"},
-        {"name": "Vice Cream #116944", "type": "nft", "sell": 8, "weight": 18, "slug": "vicecream-116944"},
-        {"name": "Vice Cream #23722", "type": "nft", "sell": 7, "weight": 22, "slug": "vicecream-23722"},
-        {"name": "Vice Cream #115032", "type": "nft", "sell": 6, "weight": 26, "slug": "vicecream-115032"},
-        {"name": "Vice Cream #86730", "type": "nft", "sell": 5, "weight": 30, "slug": "vicecream-86730"},
-        {"name": "+0,3 ГРАМ", "type": "money", "amount": 0.3, "weight": 88},
-        {"name": "+0,6 ГРАМ", "type": "money", "amount": 0.6, "weight": 75},
-        {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 55},
+        {"name": "Vice Cream #116662", "type": "nft", "sell": 9, "weight": 2, "slug": "vicecream-116662"},
+        {"name": "Vice Cream #34912", "type": "nft", "sell": 8, "weight": 3, "slug": "vicecream-34912"},
+        {"name": "Vice Cream #116944", "type": "nft", "sell": 8, "weight": 4, "slug": "vicecream-116944"},
+        {"name": "Vice Cream #23722", "type": "nft", "sell": 7, "weight": 5, "slug": "vicecream-23722"},
+        {"name": "Vice Cream #115032", "type": "nft", "sell": 6, "weight": 6, "slug": "vicecream-115032"},
+        {"name": "Vice Cream #86730", "type": "nft", "sell": 5, "weight": 7, "slug": "vicecream-86730"},
+        {"name": "+0,3 ГРАМ", "type": "money", "amount": 0.3, "weight": 120},
+        {"name": "+0,6 ГРАМ", "type": "money", "amount": 0.6, "weight": 100},
+        {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 70},
     ]},
     "2": {"name": "Кейс 2", "price": 10, "pool": [
-        {"name": "Lucky Locket #33155", "type": "nft", "sell": 45, "weight": 8, "slug": "luckylocket-33155"},
-        {"name": "Lucky Locket #9309", "type": "nft", "sell": 45, "weight": 14, "slug": "luckylocket-9309"},
-        {"name": "Lucky Locket #18201", "type": "nft", "sell": 45, "weight": 18, "slug": "luckylocket-18201"},
-        {"name": "UFC Strike #7227", "type": "nft", "sell": 35, "weight": 22, "slug": "ufcstrike-7227"},
-        {"name": "UFC Strike #49759", "type": "nft", "sell": 35, "weight": 26, "slug": "ufcstrike-49759"},
-        {"name": "UFC Strike #25876", "type": "nft", "sell": 35, "weight": 30, "slug": "ufcstrike-25876"},
-        {"name": "UFC Strike #54658", "type": "nft", "sell": 35, "weight": 10, "slug": "ufcstrike-54658"},
-        {"name": "Fine Pen #37749", "type": "nft", "sell": 25, "weight": 12, "slug": "finepen-37749"},
-        {"name": "Fine Pen #22177", "type": "nft", "sell": 25, "weight": 14, "slug": "finepen-22177"},
-        {"name": "Fine Pen #39749", "type": "nft", "sell": 25, "weight": 16, "slug": "finepen-39749"},
-        {"name": "Fine Pen #10376", "type": "nft", "sell": 25, "weight": 18, "slug": "finepen-10376"},
-        {"name": "Fine Pen #3963", "type": "nft", "sell": 25, "weight": 20, "slug": "finepen-3963"},
-        {"name": "+3 ГРАМ", "type": "money", "amount": 3, "weight": 77},
-        {"name": "+1,5 ГРАМ", "type": "money", "amount": 1.5, "weight": 72},
-        {"name": "+5,5 ГРАМ", "type": "money", "amount": 5.5, "weight": 49},
-        {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 90},
+        {"name": "Lucky Locket #33155", "type": "nft", "sell": 45, "weight": 2, "slug": "luckylocket-33155"},
+        {"name": "Lucky Locket #9309", "type": "nft", "sell": 45, "weight": 3, "slug": "luckylocket-9309"},
+        {"name": "Lucky Locket #18201", "type": "nft", "sell": 45, "weight": 4, "slug": "luckylocket-18201"},
+        {"name": "UFC Strike #7227", "type": "nft", "sell": 35, "weight": 5, "slug": "ufcstrike-7227"},
+        {"name": "UFC Strike #49759", "type": "nft", "sell": 35, "weight": 6, "slug": "ufcstrike-49759"},
+        {"name": "UFC Strike #25876", "type": "nft", "sell": 35, "weight": 7, "slug": "ufcstrike-25876"},
+        {"name": "UFC Strike #54658", "type": "nft", "sell": 35, "weight": 8, "slug": "ufcstrike-54658"},
+        {"name": "Fine Pen #37749", "type": "nft", "sell": 25, "weight": 3, "slug": "finepen-37749"},
+        {"name": "Fine Pen #22177", "type": "nft", "sell": 25, "weight": 4, "slug": "finepen-22177"},
+        {"name": "Fine Pen #39749", "type": "nft", "sell": 25, "weight": 5, "slug": "finepen-39749"},
+        {"name": "Fine Pen #10376", "type": "nft", "sell": 25, "weight": 6, "slug": "finepen-10376"},
+        {"name": "Fine Pen #3963", "type": "nft", "sell": 25, "weight": 7, "slug": "finepen-3963"},
+        {"name": "+3 ГРАМ", "type": "money", "amount": 3, "weight": 120},
+        {"name": "+1,5 ГРАМ", "type": "money", "amount": 1.5, "weight": 110},
+        {"name": "+5,5 ГРАМ", "type": "money", "amount": 5.5, "weight": 80},
+        {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 140},
     ]},
     "3": {"name": "Кейс 3", "price": 25, "pool": [
-        {"name": "Diamond Ring #17084", "type": "nft", "sell": 80, "weight": 8, "slug": "diamondring-17084"},
-        {"name": "Diamond Ring #26590", "type": "nft", "sell": 80, "weight": 14, "slug": "diamondring-26590"},
-        {"name": "Rare Bird #3754", "type": "nft", "sell": 70, "weight": 18, "slug": "rarebird-3754"},
-        {"name": "Rare Bird #9842", "type": "nft", "sell": 70, "weight": 22, "slug": "rarebird-9842"},
-        {"name": "Voodoo Doll #7864", "type": "nft", "sell": 60, "weight": 26, "slug": "voodoodoll-7864"},
-        {"name": "Voodoo Doll #16527", "type": "nft", "sell": 60, "weight": 30, "slug": "voodoodoll-16527"},
-        {"name": "+5 ГРАМ", "type": "money", "amount": 5, "weight": 85},
-        {"name": "+10 ГРАМ", "type": "money", "amount": 10, "weight": 65},
-        {"name": "+15 ГРАМ", "type": "money", "amount": 15, "weight": 45},
+        {"name": "Diamond Ring #17084", "type": "nft", "sell": 80, "weight": 2, "slug": "diamondring-17084"},
+        {"name": "Diamond Ring #26590", "type": "nft", "sell": 80, "weight": 3, "slug": "diamondring-26590"},
+        {"name": "Rare Bird #3754", "type": "nft", "sell": 70, "weight": 4, "slug": "rarebird-3754"},
+        {"name": "Rare Bird #9842", "type": "nft", "sell": 70, "weight": 5, "slug": "rarebird-9842"},
+        {"name": "Voodoo Doll #7864", "type": "nft", "sell": 60, "weight": 6, "slug": "voodoodoll-7864"},
+        {"name": "Voodoo Doll #16527", "type": "nft", "sell": 60, "weight": 7, "slug": "voodoodoll-16527"},
+        {"name": "+5 ГРАМ", "type": "money", "amount": 5, "weight": 130},
+        {"name": "+10 ГРАМ", "type": "money", "amount": 10, "weight": 100},
+        {"name": "+15 ГРАМ", "type": "money", "amount": 15, "weight": 70},
     ]},
     "4": {"name": "Кейс 4 (Зимний)", "price": 2.0, "pool": [
-        {"name": "CandyCane #91530", "type": "nft", "sell": 12, "weight": 5, "slug": "candycane-91530"},
-        {"name": "CandyCane #18422", "type": "nft", "sell": 12, "weight": 6, "slug": "candycane-18422"},
-        {"name": "HolidayDrink #19673", "type": "nft", "sell": 15, "weight": 7, "slug": "holidaydrink-19673"},
-        {"name": "HolidayDrink #84346", "type": "nft", "sell": 15, "weight": 8, "slug": "holidaydrink-84346"},
-        {"name": "HolidayDrink #16314", "type": "nft", "sell": 15, "weight": 9, "slug": "holidaydrink-16314"},
-        {"name": "HangingStar #16265", "type": "nft", "sell": 18, "weight": 6, "slug": "hangingstar-16265"},
-        {"name": "HangingStar #34800", "type": "nft", "sell": 18, "weight": 7, "slug": "hangingstar-34800"},
-        {"name": "WinterWreath #3931", "type": "nft", "sell": 20, "weight": 6, "slug": "winterwreath-3931"},
-        {"name": "WinterWreath #17072", "type": "nft", "sell": 20, "weight": 7, "slug": "winterwreath-17072"},
-        {"name": "WinterWreath #6388", "type": "nft", "sell": 20, "weight": 8, "slug": "winterwreath-6388"},
-        {"name": "+4 ГРАМ", "type": "money", "amount": 4.0, "weight": 66},
-        {"name": "+2 ГРАМ", "type": "money", "amount": 2.0, "weight": 93},
-        {"name": "+0,5 ГРАМ", "type": "money", "amount": 0.5, "weight": 69},
-        {"name": "+2,1 ГРАМ", "type": "money", "amount": 2.1, "weight": 93.4},
-    ]},
-    "5": {"name": "Кейс 5 (Все NFT)", "price": 3.5, "pool": [
-        # Vice Cream
-        {"name": "Vice Cream #116662", "type": "nft", "sell": 9, "weight": 2, "slug": "vicecream-116662"},
-        {"name": "Vice Cream #34912", "type": "nft", "sell": 8, "weight": 2, "slug": "vicecream-34912"},
-        {"name": "Vice Cream #116944", "type": "nft", "sell": 8, "weight": 2, "slug": "vicecream-116944"},
-        {"name": "Vice Cream #23722", "type": "nft", "sell": 7, "weight": 2, "slug": "vicecream-23722"},
-        {"name": "Vice Cream #115032", "type": "nft", "sell": 6, "weight": 2, "slug": "vicecream-115032"},
-        {"name": "Vice Cream #86730", "type": "nft", "sell": 5, "weight": 2, "slug": "vicecream-86730"},
-        # CandyCane
         {"name": "CandyCane #91530", "type": "nft", "sell": 12, "weight": 2, "slug": "candycane-91530"},
-        {"name": "CandyCane #18422", "type": "nft", "sell": 12, "weight": 2, "slug": "candycane-18422"},
-        # HolidayDrink
-        {"name": "HolidayDrink #19673", "type": "nft", "sell": 15, "weight": 2, "slug": "holidaydrink-19673"},
-        {"name": "HolidayDrink #84346", "type": "nft", "sell": 15, "weight": 2, "slug": "holidaydrink-84346"},
-        {"name": "HolidayDrink #16314", "type": "nft", "sell": 15, "weight": 2, "slug": "holidaydrink-16314"},
-        # HangingStar
-        {"name": "HangingStar #16265", "type": "nft", "sell": 18, "weight": 2, "slug": "hangingstar-16265"},
-        {"name": "HangingStar #34800", "type": "nft", "sell": 18, "weight": 2, "slug": "hangingstar-34800"},
-        # WinterWreath
-        {"name": "WinterWreath #3931", "type": "nft", "sell": 20, "weight": 2, "slug": "winterwreath-3931"},
-        {"name": "WinterWreath #17072", "type": "nft", "sell": 20, "weight": 2, "slug": "winterwreath-17072"},
-        {"name": "WinterWreath #6388", "type": "nft", "sell": 20, "weight": 2, "slug": "winterwreath-6388"},
-        # Fine Pen
-        {"name": "Fine Pen #37749", "type": "nft", "sell": 25, "weight": 1, "slug": "finepen-37749"},
-        {"name": "Fine Pen #22177", "type": "nft", "sell": 25, "weight": 1, "slug": "finepen-22177"},
-        {"name": "Fine Pen #39749", "type": "nft", "sell": 25, "weight": 1, "slug": "finepen-39749"},
-        {"name": "Fine Pen #10376", "type": "nft", "sell": 25, "weight": 1, "slug": "finepen-10376"},
-        {"name": "Fine Pen #3963", "type": "nft", "sell": 25, "weight": 1, "slug": "finepen-3963"},
-        # UFC Strike
-        {"name": "UFC Strike #7227", "type": "nft", "sell": 35, "weight": 1, "slug": "ufcstrike-7227"},
-        {"name": "UFC Strike #49759", "type": "nft", "sell": 35, "weight": 1, "slug": "ufcstrike-49759"},
-        {"name": "UFC Strike #25876", "type": "nft", "sell": 35, "weight": 1, "slug": "ufcstrike-25876"},
-        {"name": "UFC Strike #54658", "type": "nft", "sell": 35, "weight": 1, "slug": "ufcstrike-54658"},
-        # Lucky Locket
-        {"name": "Lucky Locket #33155", "type": "nft", "sell": 45, "weight": 1, "slug": "luckylocket-33155"},
-        {"name": "Lucky Locket #9309", "type": "nft", "sell": 45, "weight": 1, "slug": "luckylocket-9309"},
-        {"name": "Lucky Locket #18201", "type": "nft", "sell": 45, "weight": 1, "slug": "luckylocket-18201"},
-        # Diamond Ring
-        {"name": "Diamond Ring #17084", "type": "nft", "sell": 80, "weight": 1, "slug": "diamondring-17084"},
-        {"name": "Diamond Ring #26590", "type": "nft", "sell": 80, "weight": 1, "slug": "diamondring-26590"},
-        # Rare Bird
-        {"name": "Rare Bird #3754", "type": "nft", "sell": 70, "weight": 1, "slug": "rarebird-3754"},
-        {"name": "Rare Bird #9842", "type": "nft", "sell": 70, "weight": 1, "slug": "rarebird-9842"},
-        # Voodoo Doll
-        {"name": "Voodoo Doll #7864", "type": "nft", "sell": 60, "weight": 1, "slug": "voodoodoll-7864"},
-        {"name": "Voodoo Doll #16527", "type": "nft", "sell": 60, "weight": 1, "slug": "voodoodoll-16527"},
+        {"name": "CandyCane #18422", "type": "nft", "sell": 12, "weight": 3, "slug": "candycane-18422"},
+        {"name": "HolidayDrink #19673", "type": "nft", "sell": 15, "weight": 3, "slug": "holidaydrink-19673"},
+        {"name": "HolidayDrink #84346", "type": "nft", "sell": 15, "weight": 4, "slug": "holidaydrink-84346"},
+        {"name": "HolidayDrink #16314", "type": "nft", "sell": 15, "weight": 5, "slug": "holidaydrink-16314"},
+        {"name": "HangingStar #16265", "type": "nft", "sell": 18, "weight": 3, "slug": "hangingstar-16265"},
+        {"name": "HangingStar #34800", "type": "nft", "sell": 18, "weight": 4, "slug": "hangingstar-34800"},
+        {"name": "WinterWreath #3931", "type": "nft", "sell": 20, "weight": 3, "slug": "winterwreath-3931"},
+        {"name": "WinterWreath #17072", "type": "nft", "sell": 20, "weight": 4, "slug": "winterwreath-17072"},
+        {"name": "WinterWreath #6388", "type": "nft", "sell": 20, "weight": 5, "slug": "winterwreath-6388"},
+        {"name": "+4 ГРАМ", "type": "money", "amount": 4.0, "weight": 100},
+        {"name": "+2 ГРАМ", "type": "money", "amount": 2.0, "weight": 130},
+        {"name": "+0,5 ГРАМ", "type": "money", "amount": 0.5, "weight": 110},
+        {"name": "+2,1 ГРАМ", "type": "money", "amount": 2.1, "weight": 130},
+    ]},
+    "5": {"name": "Кейс 5 (Новые NFT)", "price": 3.5, "pool": [
+        # НОВЫЕ NFT (которых нет в кейсах 1–4)
+        {"name": "Xmas Stocking #10121", "type": "nft", "sell": 22, "weight": 1, "slug": "xmasstocking-10121"},
+        {"name": "Xmas Stocking #20458", "type": "nft", "sell": 22, "weight": 1, "slug": "xmasstocking-20458"},
+        {"name": "Jester Hat #3310", "type": "nft", "sell": 28, "weight": 1, "slug": "jesterhat-3310"},
+        {"name": "Jester Hat #18742", "type": "nft", "sell": 28, "weight": 1, "slug": "jesterhat-18742"},
+        {"name": "Snow Globe #5511", "type": "nft", "sell": 32, "weight": 1, "slug": "snowglobe-5511"},
+        {"name": "Snow Globe #9043", "type": "nft", "sell": 32, "weight": 1, "slug": "snowglobe-9043"},
+        {"name": "Astronaut Helmet #7740", "type": "nft", "sell": 38, "weight": 1, "slug": "astronauthelmet-7740"},
+        {"name": "Astronaut Helmet #14821", "type": "nft", "sell": 38, "weight": 1, "slug": "astronauthelmet-14821"},
+        {"name": "Boxing Gloves #6621", "type": "nft", "sell": 42, "weight": 1, "slug": "boxinggloves-6621"},
+        {"name": "Boxing Gloves #11509", "type": "nft", "sell": 42, "weight": 1, "slug": "boxinggloves-11509"},
+        {"name": "Party Popper #3021", "type": "nft", "sell": 26, "weight": 1, "slug": "partypopper-3021"},
+        {"name": "Party Popper #19304", "type": "nft", "sell": 26, "weight": 1, "slug": "partypopper-19304"},
+        {"name": "Magic Wand #4102", "type": "nft", "sell": 30, "weight": 1, "slug": "magicwand-4102"},
+        {"name": "Magic Wand #16571", "type": "nft", "sell": 30, "weight": 1, "slug": "magicwand-16571"},
+        {"name": "Golden Star #2201", "type": "nft", "sell": 50, "weight": 1, "slug": "goldenstar-2201"},
+        {"name": "Golden Star #12907", "type": "nft", "sell": 50, "weight": 1, "slug": "goldenstar-12907"},
+        {"name": "Ice Cream Cone #8103", "type": "nft", "sell": 24, "weight": 1, "slug": "icecreamcone-8103"},
+        {"name": "Ice Cream Cone #14220", "type": "nft", "sell": 24, "weight": 1, "slug": "icecreamcone-14220"},
+        {"name": "Crown #9001", "type": "nft", "sell": 60, "weight": 1, "slug": "crown-9001"},
+        {"name": "Crown #17777", "type": "nft", "sell": 60, "weight": 1, "slug": "crown-17777"},
+        {"name": "Firework #3333", "type": "nft", "sell": 35, "weight": 1, "slug": "firework-3333"},
+        {"name": "Firework #11112", "type": "nft", "sell": 35, "weight": 1, "slug": "firework-11112"},
+        {"name": "Golden Heart #5005", "type": "nft", "sell": 55, "weight": 1, "slug": "goldenheart-5005"},
+        {"name": "Golden Heart #19991", "type": "nft", "sell": 55, "weight": 1, "slug": "goldenheart-19991"},
+        {"name": "Lucky Clover #7777", "type": "nft", "sell": 40, "weight": 1, "slug": "luckyclover-7777"},
         # Деньги (высокий вес)
-        {"name": "+0,5 ГРАМ", "type": "money", "amount": 0.5, "weight": 80},
-        {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 60},
-        {"name": "+2 ГРАМ", "type": "money", "amount": 2.0, "weight": 40},
-        {"name": "+3 ГРАМ", "type": "money", "amount": 3.0, "weight": 25},
-        {"name": "+5 ГРАМ", "type": "money", "amount": 5.0, "weight": 12},
+        {"name": "+0,5 ГРАМ", "type": "money", "amount": 0.5, "weight": 100},
+        {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 80},
+        {"name": "+2 ГРАМ", "type": "money", "amount": 2.0, "weight": 60},
+        {"name": "+3 ГРАМ", "type": "money", "amount": 3.0, "weight": 40},
+        {"name": "+5 ГРАМ", "type": "money", "amount": 5.0, "weight": 20},
     ]},
 }
 
@@ -1227,11 +1151,6 @@ async def cb_case_open(call: CallbackQuery):
             f"💎 Баланс: <b>{fmt(bal)} ГРАМ</b>"
         )
         await call.answer("Крутим...")
-        asyncio.create_task(broadcast_news(
-            f"🎉 Пользователь <b>{player_name}</b> открыл <b>{c['name']}</b> и выиграл <b>{prize['name']}</b>!",
-            exclude_uid=uid,
-            exclude_chat_id=src_chat,
-        ))
         return
 
     p = await get_profile(uid)
@@ -1257,13 +1176,6 @@ async def cb_case_open(call: CallbackQuery):
 
     await send_photo_safe(call.message.chat.id, img, caption, reply_markup=kb.as_markup(), delete_msg=call.message)
     await call.answer("Подарок!")
-    asyncio.create_task(broadcast_news(
-        f"🎉 Пользователь <b>{player_name}</b> открыл <b>{c['name']}</b> и выиграл <b>{prize['name']}</b>!",
-        photo=img,
-        url=link,
-        exclude_uid=uid,
-        exclude_chat_id=src_chat,
-    ))
 
 
 # ─── CALLBACK: ПРОДАЖА NFT ──────────────────────────────────
@@ -1292,10 +1204,6 @@ async def cb_sell_inv(call: CallbackQuery):
         f"💎 Баланс: <b>{fmt(new_bal)} ГРАМ</b>\n"
         f"🎒 Осталось NFT: <b>{len(inv)}</b>"
     )
-    asyncio.create_task(broadcast_news(
-        f"💸 Пользователь <b>{call.from_user.first_name or 'Игрок'}</b> продал <b>{item['name']}</b> за <b>{fmt(item['sell'])} ГРАМ</b>",
-        exclude_uid=uid,
-    ))
 
 
 # ─── CALLBACK: МИННОЕ ПОЛЕ ──────────────────────────────────
@@ -1399,10 +1307,6 @@ async def cb_mine_click(call: CallbackQuery):
             f"💎 Баланс: <b>{fmt(bal)} ГРАМ</b>"
         )
         await call.answer("Победа!")
-        asyncio.create_task(broadcast_news(
-            f"💣 Пользователь <b>{call.from_user.first_name or 'Игрок'}</b> прошёл Минное поле и выиграл <b>{fmt(g['win'])} ГРАМ</b>!",
-            exclude_uid=uid,
-        ))
         return
     await call.message.edit_text(
         f"💣 <b>Минное поле</b>\n"
@@ -1428,11 +1332,6 @@ async def cb_mine_cashout(call: CallbackQuery):
         f"💰 Забрано <b>{fmt(g['win'])} ГРАМ</b>\n\n💎 Баланс: <b>{fmt(bal)} ГРАМ</b>"
     )
     await call.answer("Забрано")
-    if g["win"] >= 1.5:
-        asyncio.create_task(broadcast_news(
-            f"💣 Пользователь <b>{call.from_user.first_name or 'Игрок'}</b> забрал в Минном поле <b>{fmt(g['win'])} ГРАМ</b>!",
-            exclude_uid=uid,
-        ))
 
 
 @dp.callback_query(F.data == "noop")
