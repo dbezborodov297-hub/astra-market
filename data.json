@@ -1,15 +1,9 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 5.55,
+    "balance": 12.35,
     "bonus_last": 1798166358.7815654,
-    "inventory": [
-      {
-        "name": "Vice Cream #23722",
-        "slug": "vicecream-23722",
-        "sell": 7
-      }
-    ]
+    "inventory": []
   },
   "_users": {
     "8907438590": "Вarkichn",
