@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 0.38,
+    "balance": 49.38,
     "bonus_last": 1798170060.1138744,
     "inventory": [
       {
@@ -26,13 +26,18 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 295.75,
+    "balance": 226.95,
     "bonus_last": 1798168375.5222564,
     "inventory": [
       {
         "name": "Vice Cream #23722",
         "slug": "vicecream-23722",
         "sell": 7
+      },
+      {
+        "name": "Fine Pen #39749",
+        "slug": "finepen-39749",
+        "sell": 25
       }
     ]
   }
