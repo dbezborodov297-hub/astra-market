@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 213.06,
+    "balance": 221.06,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -13,11 +13,6 @@
         "name": "HolidayDrink #84346",
         "slug": "holidaydrink-84346",
         "sell": 15
-      },
-      {
-        "name": "Vice Cream #116944",
-        "slug": "vicecream-116944",
-        "sell": 8
       },
       {
         "name": "Vice Cream #86730",
@@ -49,19 +44,29 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 263.2,
+    "balance": 253.8,
     "bonus_last": 0,
     "inventory": []
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 92.2,
+    "balance": 11.2,
     "bonus_last": 1798179649.9471207,
     "inventory": [
       {
         "name": "Rare Bird #9842",
         "slug": "rarebird-9842",
         "sell": 70
+      },
+      {
+        "name": "Rare Bird #9842",
+        "slug": "rarebird-9842",
+        "sell": 77.0
+      },
+      {
+        "name": "Rare Bird #9842",
+        "slug": "rarebird-9842",
+        "sell": 77.0
       }
     ]
   },
