@@ -21,9 +21,9 @@ from aiogram.types import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-# ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН 
-BOT_TOKEN = "9046731592:AAHZHf3C-mp_hZxT1FkCutDgILJPux7je2o"
-# ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН 
+# ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
+BOT_TOKEN = "9046731592:AAGCCowNLupTT5roKnKtR0RhUVUCpPicjsY"
+# ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID (админ для розыгрышей) ⬇⬇⬇
 ADMIN_IDS = {8907438590}
@@ -36,15 +36,13 @@ dp = Dispatcher()
 
 DATA_FILE = "data.json"
 BONUS_INTERVAL = 600
-BONUS_AMOUNT = 0.05  # в звёздах
+BONUS_AMOUNT = 0.05
 
-# Курс: 1 ГРАМ ≈ 1,10 ⭐
 GRAM_TO_STAR = 1.10
 
 _data_lock = asyncio.Lock()
 _dirty = False
 
-# ─── ГЛОБАЛЬНЫЕ ДАННЫЕ РОЗЫГРЫШЕЙ ──────────────────────────
 giveaways = {}
 _giveaway_tasks = {}
 
@@ -53,7 +51,6 @@ def news_delay() -> float:
     return random.uniform(5.0, 6.0)
 
 
-# ─── ТОЛЬКО NFT КАРТИНКИ ────────────────────────────────────
 def nft_image_url(slug: str) -> str:
     return f"https://nft.fragment.com/gift/{slug.lower()}.medium.jpg"
 
@@ -62,7 +59,6 @@ def nft_link(slug: str) -> str:
     return f"https://t.me/nft/{slug}"
 
 
-# ─── ХРАНИЛИЩЕ ──────────────────────────────────────────────
 def _load_raw() -> dict:
     try:
         if os.path.exists(DATA_FILE):
@@ -126,7 +122,6 @@ async def periodic_git_sync():
             print("periodic_git_sync error:", e)
 
 
-# ─── ПРОФИЛЬ ────────────────────────────────────────────────
 def _default_profile(name: str = "Игрок") -> dict:
     return {"name": name, "balance": 2.5, "bonus_last": 0, "inventory": []}
 
@@ -242,7 +237,6 @@ def bonus_left(profile: dict) -> int:
     return max(0, int(left))
 
 
-# ─── БЕЗОПАСНАЯ ОТПРАВКА NFT-ФОТО ───────────────────────────
 async def send_photo_safe(chat_id, photo, caption, reply_markup=None, delete_msg=None):
     if delete_msg is not None:
         try:
@@ -274,7 +268,6 @@ async def edit_or_photo(call: CallbackQuery, photo: str, caption: str, reply_mar
             pass
 
 
-# ─── РАССЫЛКА НОВОСТЕЙ ──────────────────────────────────────
 async def broadcast_news(text: str, photo: str = None, url: str = None,
                          exclude_uid: int = None, exclude_chat_id: int = None):
     data = _load_raw()
@@ -324,11 +317,8 @@ async def broadcast_news(text: str, photo: str = None, url: str = None,
         await asyncio.sleep(0.05)
 
 
-# ─── РОЗЫГРЫШИ NFT ──────────────────────────────────────────
+# ─── РОЗЫГРЫШИ ─────────────────────────────────────────────
 _NFT_LINK_RE = re.compile(r"t\.me/nft/([A-Za-z0-9_\-]+)", re.I)
-
-giveaways = {}
-_giveaway_tasks = {}
 
 
 def parse_nft_slug(text: str):
@@ -377,6 +367,7 @@ def giveaway_kb(gid: str, participants_count: int, is_admin: bool = False):
     kb.button(text=f"🎉 Участвовать ({participants_count})", callback_data=f"gw_join:{gid}")
     if is_admin:
         kb.button(text="🗑 Удалить", callback_data=f"gw_delete:{gid}")
+        kb.button(text="🗑 Удалить все", callback_data=f"gw_delall:{gid}")
         kb.button(text="⏱ Изменить время", callback_data=f"gw_time:{gid}")
         kb.button(text="🏆 Победители", callback_data=f"gw_winners:{gid}")
     kb.adjust(1)
@@ -416,7 +407,7 @@ def giveaway_text(g: dict, finished: bool = False) -> str:
         f"🏆 Победителей: <b>{winners_n}</b>\n"
         f"⏳ До конца: <b>{timer}</b>\n"
         f"━━━━━━━━━━━━━━\n"
-        f"Жми «🎉 Участвовать», чтобы принять участие!"
+        f"Жми «🎉 Участвовать» или пиши /join"
     )
 
 
@@ -534,6 +525,7 @@ async def cmd_giveaway(message: Message):
             "<b>Админ-команды:</b>\n"
             "/giveaways — активные розыгрыши\n"
             "/delgiveaway &lt;id&gt; — удалить розыгрыш\n"
+            "/delallgiveaways — удалить все розыгрыши\n"
             "/gw_time &lt;id&gt; &lt;секунды&gt; — изменить время\n"
             "/gw_winners &lt;id&gt; &lt;число&gt; — изменить число победителей"
         )
@@ -595,13 +587,14 @@ async def cmd_giveaway(message: Message):
     try:
         kb_news = InlineKeyboardBuilder()
         kb_news.button(text="🎉 Участвовать", callback_data=f"gw_join:{gid}")
+        kb_news.button(text="✍️ Присоединиться командой", callback_data=f"gw_join:{gid}")
         kb_news.adjust(1)
         await message.answer(
             f"🆕 <b>Новый розыгрыш NFT!</b>\n"
             f"Приз: <a href=\"{nft_link(slug)}\">{name}</a>\n"
             f"Победителей: <b>{winners_n}</b>\n"
             f"⏳ До конца: <b>{seconds // 60} мин</b>\n\n"
-            f"Участвуй — жми кнопку ниже!",
+            f"Жми кнопку или пиши <code>/join</code>!",
             reply_markup=kb_news.as_markup(),
         )
     except Exception:
@@ -611,7 +604,7 @@ async def cmd_giveaway(message: Message):
         f"🆕 <b>Новый розыгрыш NFT!</b>\n"
         f"Приз: <a href=\"{nft_link(slug)}\">{name}</a>\n"
         f"Победителей: <b>{winners_n}</b>\n"
-        f"Участвуй в чате!"
+        f"Участвуй командой /join или кнопкой в чате!"
     )
     asyncio.create_task(broadcast_news(news, photo=img, url=nft_link(slug)))
 
@@ -671,15 +664,31 @@ async def cb_gw_delete(call: CallbackQuery):
         pass
 
 
+@dp.callback_query(F.data.startswith("gw_delall:"))
+async def cb_gw_delall(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
+        return
+    load_giveaways()
+    active_ids = [
+        gid for gid, g in giveaways.items()
+        if not g.get("finished") and not g.get("deleted")
+    ]
+    if not active_ids:
+        await call.answer("Нет активных розыгрышей", show_alert=True)
+        return
+    for gid in active_ids:
+        await _delete_giveaway(gid, by_admin=True)
+    await call.answer(f"Удалено {len(active_ids)} розыгрышей")
+
+
 @dp.callback_query(F.data.startswith("gw_time:"))
 async def cb_gw_time(call: CallbackQuery):
     if call.from_user.id not in ADMIN_IDS:
         await call.answer("Только для админа", show_alert=True)
         return
     gid = call.data.split(":")[1]
-    await call.answer(
-        f"Изменить время: /gw_time {gid} <секунды>", show_alert=True
-    )
+    await call.answer(f"Изменить время: /gw_time {gid} <секунды>", show_alert=True)
 
 
 @dp.callback_query(F.data.startswith("gw_winners:"))
@@ -688,9 +697,7 @@ async def cb_gw_winners(call: CallbackQuery):
         await call.answer("Только для админа", show_alert=True)
         return
     gid = call.data.split(":")[1]
-    await call.answer(
-        f"Изменить победителей: /gw_winners {gid} <число>", show_alert=True
-    )
+    await call.answer(f"Изменить победителей: /gw_winners {gid} <число>", show_alert=True)
 
 
 @dp.message(Command("delgiveaway"))
@@ -710,6 +717,24 @@ async def cmd_delgiveaway(message: Message):
         return
     await _delete_giveaway(gid, by_admin=True)
     await message.answer(f"🗑 Розыгрыш <b>{g['name']}</b> удалён.")
+
+
+@dp.message(Command("delallgiveaways"))
+async def cmd_delallgiveaways(message: Message):
+    if message.from_user.id not in ADMIN_IDS:
+        await message.answer("Эта команда только для админа.")
+        return
+    load_giveaways()
+    active_ids = [
+        gid for gid, g in giveaways.items()
+        if not g.get("finished") and not g.get("deleted")
+    ]
+    if not active_ids:
+        await message.answer("Активных розыгрышей нет.")
+        return
+    for gid in active_ids:
+        await _delete_giveaway(gid, by_admin=True)
+    await message.answer(f"🗑 Удалено розыгрышей: <b>{len(active_ids)}</b>.")
 
 
 @dp.message(Command("gw_time"))
@@ -765,6 +790,49 @@ async def cmd_gw_winners(message: Message):
     await message.answer(f"🏆 Число победителей: {g['winners']}.")
 
 
+@dp.message(Command("join"))
+async def cmd_join(message: Message):
+    load_giveaways()
+    active = [
+        gid for gid, g in giveaways.items()
+        if not g.get("finished") and not g.get("deleted")
+    ]
+    if not active:
+        await message.answer("Нет активных розыгрышей.")
+        return
+
+    args = message.text.split()
+    gid = None
+    if len(args) >= 2:
+        gid = args[1].strip()
+        if gid not in active:
+            await message.answer("Розыгрыш с таким ID не найден или уже завершён.")
+            return
+    else:
+        gid = active[-1]
+
+    g = giveaways[gid]
+    uid = str(message.from_user.id)
+    parts = g.get("participants", [])
+    if uid in parts:
+        await message.answer(f"Ты уже участвуешь в <b>{g['name']}</b> ✅")
+        return
+
+    parts.append(uid)
+    g["participants"] = parts
+    names = g.get("participants_names", {})
+    names[uid] = message.from_user.first_name or "Игрок"
+    g["participants_names"] = names
+    giveaways[gid] = g
+    save_giveaways_sync()
+
+    await message.answer(
+        f"🎉 Ты в розыгрыше <b>{g['name']}</b>!\n"
+        f"Участников: <b>{len(parts)}</b>\n"
+        f"До конца: <b>{fmt_time(max(0, int(g['ends_at']) - int(time.time())))}</b>"
+    )
+
+
 @dp.message(Command("giveaways"))
 async def cmd_giveaways(message: Message):
     load_giveaways()
@@ -780,10 +848,11 @@ async def cmd_giveaways(message: Message):
             f"• <code>{g['id']}</code> — <a href=\"{nft_link(g['slug'])}\">{g['name']}</a> — "
             f"{len(g.get('participants', []))} участн., до конца {m}:{s:02d}"
         )
+    lines.append("\nПрисоединиться: <code>/join</code> или кнопка под розыгрышем.")
     await message.answer("\n".join(lines))
 
 
-# ─── КЕЙСЫ (в звёздах ⭐) ─────────────────────────────────────
+# ─── КЕЙСЫ ───────────────────────────────────────────────────
 CASES = {
     "1": {"name": "Кейс 1", "price": 0.55, "pool": [
         {"name": "Vice Cream #116662", "type": "nft", "sell": 9.9, "weight": 2, "slug": "vicecream-116662"},
@@ -881,7 +950,7 @@ def pick(pool):
     return pool[-1]
 
 
-# ─── PVP ДУЭЛИ (2–4 игрока) ─────────────────────────────────
+# ─── PVP ────────────────────────────────────────────────────
 PVP_ROUNDS = 5
 PVP_MAX_PLAYERS = 4
 PVP_MIN_PLAYERS = 2
@@ -967,9 +1036,6 @@ async def cmd_pvp(message: Message):
             "Использование:\n"
             "• Ответь на сообщение игрока и напиши <code>/pvp 5</code> — ставка 5⭐\n"
             "• <code>/pvp 5 2</code> — ставка 5⭐, кейс 2\n\n"
-            "Чтобы позвать нескольких — ответь на сообщение первого и перечисли "
-            "остальных через @username: <code>/pvp 5 @user1 @user2</code>\n"
-            "или просто создай дуэль и пусть друзья нажмут «Присоединиться».\n\n"
             "Правила: 5 раундов, каждый открывает кейс. NFT падают в инвентарь. "
             "Кто наберёт больше «шрамов» — забирает банк."
         )
@@ -1303,7 +1369,6 @@ async def cb_pvp_round(call: CallbackQuery):
     await call.answer()
 
 
-# ─── ТЕКСТЫ / КЛАВИАТУРЫ ────────────────────────────────────
 def profile_text(profile: dict) -> str:
     name = profile.get("name", "Игрок")
     bal = profile.get("balance", 2.5)
@@ -1325,6 +1390,7 @@ def profile_text(profile: dict) -> str:
         f"/mine — минное поле\n"
         f"/pvp — PvP-дуэль (2–4 игрока)\n"
         f"/giveaways — активные розыгрыши\n"
+        f"/join — присоединиться к розыгрышу\n"
         f"/inv — инвентарь\n"
         f"/top — топ игроков\n"
         f"/bonus — бонус\n"
@@ -1404,7 +1470,6 @@ def mine_settings_kb(st: dict):
     return kb.as_markup()
 
 
-# ─── КОМАНДЫ ─────────────────────────────────────────────────
 @dp.message(CommandStart())
 async def cmd_start(message: Message):
     uid = message.from_user.id
@@ -1513,19 +1578,19 @@ async def cmd_help(message: Message):
         "/start — профиль\n"
         "/cases — кейсы\n"
         "/mine — минное поле\n"
-        "/pvp — PvP-дуэль (ответь на сообщение + /pvp 5)\n"
+        "/pvp — PvP-дуэль\n"
         "/giveaways — активные розыгрыши\n"
+        "/join — присоединиться к розыгрышу\n"
         "/inv — инвентарь\n"
         "/top — топ игроков\n"
         "/bonus — бонус\n"
-        "/gift — подарить ⭐ (реплай + /gift 5)\n"
-        "/giftnft — подарить NFT (реплай + /giftnft 1)\n"
+        "/gift — подарить ⭐\n"
+        "/giftnft — подарить NFT\n"
         "/play — открыть игру\n"
         "/help — помощь"
     )
 
 
-# ─── ПОДАРКИ ────────────────────────────────────────────────
 @dp.message(Command("gift"))
 async def cmd_gift(message: Message):
     args = message.text.split()
@@ -1627,7 +1692,6 @@ async def cmd_giftnft(message: Message):
         pass
 
 
-# ─── CALLBACK: КЕЙСЫ ────────────────────────────────────────
 @dp.callback_query(F.data.startswith("case_open:"))
 async def cb_case_open(call: CallbackQuery):
     key = call.data.split(":")[1]
@@ -1678,7 +1742,6 @@ async def cb_case_open(call: CallbackQuery):
     await call.answer("Подарок!")
 
 
-# ─── CALLBACK: ПРОДАЖА NFT ──────────────────────────────────
 @dp.callback_query(F.data.startswith("sell_inv:"))
 async def cb_sell_inv(call: CallbackQuery):
     uid = call.from_user.id
@@ -1706,7 +1769,6 @@ async def cb_sell_inv(call: CallbackQuery):
     )
 
 
-# ─── CALLBACK: МИННОЕ ПОЛЕ ──────────────────────────────────
 @dp.callback_query(F.data.startswith("mine_bet:"))
 async def cb_mine_bet(call: CallbackQuery):
     uid = call.from_user.id
@@ -1839,7 +1901,6 @@ async def cb_noop(call: CallbackQuery):
     await call.answer()
 
 
-# ─── ГРУППЫ ──────────────────────────────────────────────────
 @dp.my_chat_member()
 async def on_my_chat_member(event: ChatMemberUpdated):
     chat = event.chat
@@ -1859,6 +1920,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "/mine — минное поле\n"
                 "/pvp — PvP-дуэль (2–4 игрока)\n"
                 "/giveaways — активные розыгрыши\n"
+                "/join — присоединиться к розыгрышу\n"
                 "/inv — инвентарь\n"
                 "/top — топ игроков\n"
                 "/bonus — бонус\n"
@@ -1872,7 +1934,6 @@ async def on_my_chat_member(event: ChatMemberUpdated):
         await remove_chat(chat.id)
 
 
-# ─── ЗАПУСК ─────────────────────────────────────────────────
 async def on_startup():
     await _resume_giveaways()
     await bot.set_chat_menu_button(
@@ -1884,6 +1945,7 @@ async def on_startup():
         BotCommand(command="mine", description="Минное поле"),
         BotCommand(command="pvp", description="PvP-дуэль (2–4 игрока)"),
         BotCommand(command="giveaways", description="Активные розыгрыши"),
+        BotCommand(command="join", description="Присоединиться к розыгрышу"),
         BotCommand(command="inv", description="Инвентарь"),
         BotCommand(command="top", description="Топ игроков"),
         BotCommand(command="bonus", description="Бонус"),
