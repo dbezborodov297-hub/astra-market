@@ -98,19 +98,24 @@
   },
   "8873673604": {
     "name": "Wweqww",
-    "balance": 2.0,
+    "balance": 1.0,
     "bonus_last": 0,
     "inventory": [
       {
         "name": "Vice Cream #116944",
         "slug": "vicecream-116944",
         "sell": 8
+      },
+      {
+        "name": "Vice Cream #86730",
+        "slug": "vicecream-86730",
+        "sell": 5
       }
     ]
   },
   "8205354321": {
     "name": "Зебра",
-    "balance": 65.3,
+    "balance": 61.74,
     "bonus_last": 0,
     "inventory": []
   }
