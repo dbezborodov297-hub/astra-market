@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 61.59,
+    "balance": 41.59,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -23,6 +23,11 @@
         "name": "Fine Pen #3963",
         "slug": "finepen-3963",
         "sell": 25
+      },
+      {
+        "name": "WinterWreath #3931",
+        "slug": "winterwreath-3931",
+        "sell": 20
       }
     ]
   },
@@ -56,7 +61,7 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 673.45,
+    "balance": 653.45,
     "bonus_last": 1798179649.9471207,
     "inventory": []
   },
