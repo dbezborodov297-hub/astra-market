@@ -1,20 +1,24 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 49.38,
-    "bonus_last": 1798170060.1138744,
+    "balance": 49.93,
+    "bonus_last": 1798171582.9376757,
     "inventory": [
       {
         "name": "Vice Cream #34912",
         "slug": "vicecream-34912",
         "sell": 8
+      },
+      {
+        "name": "HolidayDrink #16314",
+        "slug": "holidaydrink-16314",
+        "sell": 15
       }
     ]
   },
   "_users": {
     "8907438590": "Вarkichn",
-    "8851636989": "Bespredelщik",
-    "7969734487": "kosovaa"
+    "8851636989": "Bespredelщik"
   },
   "_chats": {
     "-1005857298843": "Фilocoфия"
@@ -27,7 +31,7 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 76.95,
+    "balance": 23.45,
     "bonus_last": 1798168375.5222564,
     "inventory": [
       {
@@ -54,6 +58,16 @@
         "name": "Voodoo Doll #16527",
         "slug": "voodoodoll-16527",
         "sell": 60
+      },
+      {
+        "name": "HolidayDrink #84346",
+        "slug": "holidaydrink-84346",
+        "sell": 15
+      },
+      {
+        "name": "Lucky Locket #33155",
+        "slug": "luckylocket-33155",
+        "sell": 45
       }
     ]
   }
