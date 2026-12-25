@@ -45,15 +45,9 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 1.3,
+    "balance": 3.6,
     "bonus_last": 1798179649.9471207,
-    "inventory": [
-      {
-        "name": "Vice Cream #23722",
-        "slug": "vicecream-23722",
-        "sell": 7.7
-      }
-    ]
+    "inventory": []
   },
   "8873673604": {
     "name": "Wweqww",
