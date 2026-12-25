@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 77.59,
+    "balance": 67.59,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -45,7 +45,7 @@
   "_chats": {},
   "7969734487": {
     "name": "kosovaa",
-    "balance": 31.6,
+    "balance": 21.6,
     "bonus_last": 0,
     "inventory": [
       {
@@ -67,12 +67,17 @@
         "name": "HangingStar #34800",
         "slug": "hangingstar-34800",
         "sell": 18
+      },
+      {
+        "name": "WinterWreath #3931",
+        "slug": "winterwreath-3931",
+        "sell": 20
       }
     ]
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 649.45,
+    "balance": 639.45,
     "bonus_last": 1798179649.9471207,
     "inventory": [
       {
