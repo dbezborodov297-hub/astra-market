@@ -3,6 +3,7 @@ import os
 import json
 import random
 import time
+import re
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
@@ -21,8 +22,12 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9253824362:AAHKWJ91wD7sVEH4nJ5O12XFaPIRVVKNO5s"
+BOT_TOKEN = "9253824362:AAGTaoH521qsgvf1pkrWS9O0uG6xQUqmW78"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
+
+# ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID (админ для розыгрышей) ⬇⬇⬇
+ADMIN_IDS = {8907438590}
+# ⬆⬆⬆ ВПИШИ СВОЙ TELEGRAM ID ⬆⬆⬆
 
 WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/?v=2"
 
@@ -38,6 +43,7 @@ GRAM_TO_STAR = 1.10
 
 _data_lock = asyncio.Lock()
 _dirty = False
+_giveaway_tasks = {}
 
 
 def news_delay() -> float:
@@ -269,6 +275,291 @@ async def edit_or_photo(call: CallbackQuery, photo: str, caption: str, reply_mar
 async def broadcast_news(text: str, photo: str = None, url: str = None,
                          exclude_uid: int = None, exclude_chat_id: int = None):
     return
+
+
+# ─── РОЗЫГРЫШИ NFT ──────────────────────────────────────────
+_NFT_LINK_RE = re.compile(r"t\.me/nft/([A-Za-z0-9_\-]+)", re.I)
+
+
+def parse_nft_slug(text: str):
+    if not text:
+        return None, None
+    m = _NFT_LINK_RE.search(text)
+    if not m:
+        return None, None
+    slug = m.group(1).strip()
+    parts = slug.rsplit("-", 1)
+    if len(parts) == 2 and parts[1].isdigit():
+        name = f"{parts[0]} #{parts[1]}"
+    else:
+        name = slug
+    return slug, name
+
+
+def _giveaways_raw() -> dict:
+    data = _load_raw()
+    g = data.get("_giveaways")
+    return g if isinstance(g, dict) else {}
+
+
+async def save_giveaways(g: dict):
+    async with _data_lock:
+        data = _load_raw()
+        data["_giveaways"] = g
+        _save_raw(data)
+
+
+def giveaway_kb(gid: str, participants_count: int):
+    kb = InlineKeyboardBuilder()
+    kb.button(text=f"🎉 Участвовать ({participants_count})", callback_data=f"gw_join:{gid}")
+    kb.adjust(1)
+    return kb.as_markup()
+
+
+def giveaway_text(g: dict, finished: bool = False) -> str:
+    slug = g["slug"]
+    name = g["name"]
+    link = nft_link(slug)
+    end_ts = int(g.get("ends_at", 0))
+    winners_n = int(g.get("winners", 1))
+    parts = g.get("participants", [])
+    if finished:
+        wins = g.get("winner_ids", [])
+        wins_txt = "\n".join(
+            f"• <b>{g['participants_names'].get(str(w), 'Игрок')}</b>" for w in wins
+        ) or "—"
+        return (
+            f"🏁 <b>Розыгрыш завершён!</b>\n"
+            f"━━━━━━━━━━━━━━\n"
+            f"🎁 Приз: <a href=\"{link}\">{name}</a>\n"
+            f"👥 Участников: <b>{len(parts)}</b>\n"
+            f"🏆 Победители:\n{wins_txt}\n"
+            f"━━━━━━━━━━━━━━\n"
+            f"Поздравляем! 🎉"
+        )
+    left = max(0, end_ts - int(time.time()))
+    h, rem = divmod(left, 3600)
+    m, s = divmod(rem, 60)
+    timer = f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+    return (
+        f"🎁 <b>Розыгрыш NFT!</b>\n"
+        f"━━━━━━━━━━━━━━\n"
+        f"Приз: <a href=\"{link}\">{name}</a>\n"
+        f"👥 Участников: <b>{len(parts)}</b>\n"
+        f"🏆 Победителей: <b>{winners_n}</b>\n"
+        f"⏳ До конца: <b>{timer}</b>\n"
+        f"━━━━━━━━━━━━━━\n"
+        f"Жми «🎉 Участвовать», чтобы принять участие!"
+    )
+
+
+async def _finish_giveaway(gid: str):
+    gmap = _giveaways_raw()
+    g = gmap.get(gid)
+    if not g or g.get("finished"):
+        return
+    participants = g.get("participants", [])
+    if not participants:
+        g["finished"] = True
+        g["winner_ids"] = []
+        gmap[gid] = g
+        await save_giveaways(gmap)
+        try:
+            await bot.send_message(g["chat_id"], "🏁 Розыгрыш завершён, но участников не было.")
+        except Exception:
+            pass
+        return
+
+    winners_n = min(int(g.get("winners", 1)), len(participants))
+    winner_ids = random.sample(participants, winners_n)
+    g["finished"] = True
+    g["winner_ids"] = winner_ids
+    g["ended_at"] = time.time()
+    gmap[gid] = g
+    await save_giveaways(gmap)
+
+    slug = g["slug"]
+    name = g["name"]
+    link = nft_link(slug)
+    img = nft_image_url(slug)
+    text = giveaway_text(g, finished=True)
+
+    try:
+        kb = InlineKeyboardBuilder()
+        kb.button(text="🎁 Открыть NFT", url=link)
+        await send_photo_safe(g["chat_id"], img, text, reply_markup=kb.as_markup())
+    except Exception:
+        pass
+
+    for w in winner_ids:
+        try:
+            await bot.send_message(
+                int(w),
+                f"🏆 Ты выиграл розыгрыш!\nПриз: <a href=\"{link}\">{name}</a>"
+            )
+        except Exception:
+            pass
+
+    news = (
+        f"🏆 <b>Розыгрыш завершён!</b>\n"
+        f"Приз: <a href=\"{link}\">{name}</a>\n"
+        f"Участников: <b>{len(participants)}</b>\n"
+        f"Победителей: <b>{len(winner_ids)}</b>"
+    )
+    asyncio.create_task(broadcast_news(news, photo=img, url=link))
+
+
+async def _giveaway_timer(gid: str, seconds: int):
+    try:
+        await asyncio.sleep(seconds)
+    except asyncio.CancelledError:
+        return
+    try:
+        await _finish_giveaway(gid)
+    except Exception as e:
+        print("giveaway timer error:", e)
+
+
+async def _schedule_giveaway(gid: str, ends_at: int):
+    delay = max(1, ends_at - int(time.time()))
+    old = _giveaway_tasks.pop(gid, None)
+    if old:
+        old.cancel()
+    _giveaway_tasks[gid] = asyncio.create_task(_giveaway_timer(gid, delay))
+
+
+async def _resume_giveaways():
+    gmap = _giveaways_raw()
+    now = int(time.time())
+    for gid, g in gmap.items():
+        if g.get("finished"):
+            continue
+        ends_at = int(g.get("ends_at", 0))
+        if ends_at <= now:
+            await _finish_giveaway(gid)
+        else:
+            await _schedule_giveaway(gid, ends_at)
+
+
+@dp.message(Command("giveaway"))
+async def cmd_giveaway(message: Message):
+    if message.from_user.id not in ADMIN_IDS:
+        await message.answer("Эта команда только для админа.")
+        return
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer(
+            "🎁 <b>Создать розыгрыш</b>\n\n"
+            "Использование:\n"
+            "<code>/giveaway 3600 1</code> — 1 час, 1 победитель.\n"
+            "Ссылку на NFT отправь в этом же сообщении или ответом на сообщение с ней.\n"
+            "Пример: <code>/giveaway 3600 3 https://t.me/nft/LuckyLocket-33155</code>"
+        )
+        return
+
+    try:
+        seconds = int(args[1])
+    except Exception:
+        seconds = 3600
+    seconds = max(10, min(seconds, 7 * 24 * 3600))
+
+    winners_n = 1
+    if len(args) >= 3 and args[2].isdigit():
+        winners_n = max(1, min(50, int(args[2])))
+
+    slug = name = None
+    for a in args:
+        s, n = parse_nft_slug(a)
+        if s:
+            slug, name = s, n
+            break
+    if not slug and message.reply_to_message:
+        txt = message.reply_to_message.text or message.reply_to_message.caption or ""
+        s, n = parse_nft_slug(txt)
+        if s:
+            slug, name = s, n
+
+    if not slug:
+        await message.answer("Не нашёл ссылку на NFT. Пример: <code>https://t.me/nft/LuckyLocket-33155</code>")
+        return
+
+    gid = f"gw{int(time.time())}_{random.randint(100,999)}"
+    ends_at = int(time.time()) + seconds
+    g = {
+        "id": gid,
+        "slug": slug,
+        "name": name,
+        "chat_id": message.chat.id,
+        "creator": message.from_user.id,
+        "winners": winners_n,
+        "participants": [],
+        "participants_names": {},
+        "created_at": int(time.time()),
+        "ends_at": ends_at,
+        "finished": False,
+        "winner_ids": [],
+    }
+    gmap = _giveaways_raw()
+    gmap[gid] = g
+    await save_giveaways(gmap)
+    await _schedule_giveaway(gid, ends_at)
+
+    img = nft_image_url(slug)
+    kb = giveaway_kb(gid, 0)
+    await send_photo_safe(message.chat.id, img, giveaway_text(g), reply_markup=kb)
+
+    news = (
+        f"🆕 <b>Новый розыгрыш NFT!</b>\n"
+        f"Приз: <a href=\"{nft_link(slug)}\">{name}</a>\n"
+        f"Победителей: <b>{winners_n}</b>\n"
+        f"Участвуй в чате!"
+    )
+    asyncio.create_task(broadcast_news(news, photo=img, url=nft_link(slug)))
+
+
+@dp.callback_query(F.data.startswith("gw_join:"))
+async def cb_gw_join(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    gmap = _giveaways_raw()
+    g = gmap.get(gid)
+    if not g or g.get("finished"):
+        await call.answer("Розыгрыш уже завершён", show_alert=True)
+        return
+    uid = str(call.from_user.id)
+    participants = g.get("participants", [])
+    if uid in participants:
+        await call.answer("Ты уже участвуешь ✅")
+        return
+    participants.append(uid)
+    g["participants"] = participants
+    names = g.get("participants_names", {})
+    names[uid] = call.from_user.first_name or "Игрок"
+    g["participants_names"] = names
+    gmap[gid] = g
+    await save_giveaways(gmap)
+    await call.answer("Ты в розыгрыше! 🎉")
+    try:
+        await call.message.edit_reply_markup(reply_markup=giveaway_kb(gid, len(participants)))
+    except Exception:
+        pass
+
+
+@dp.message(Command("giveaways"))
+async def cmd_giveaways(message: Message):
+    gmap = _giveaways_raw()
+    active = [g for g in gmap.values() if not g.get("finished")]
+    if not active:
+        await message.answer("Активных розыгрышей нет.")
+        return
+    lines = ["🎁 <b>Активные розыгрыши</b>\n"]
+    for g in active:
+        left = max(0, int(g["ends_at"]) - int(time.time()))
+        m, s = divmod(left, 60)
+        lines.append(
+            f"• <a href=\"{nft_link(g['slug'])}\">{g['name']}</a> — "
+            f"{len(g.get('participants', []))} участн., до конца {m}:{s:02d}"
+        )
+    await message.answer("\n".join(lines))
 
 
 # ─── КЕЙСЫ (в звёздах ⭐) ─────────────────────────────────────
@@ -812,6 +1103,7 @@ def profile_text(profile: dict) -> str:
         f"/cases — кейсы\n"
         f"/mine — минное поле\n"
         f"/pvp — PvP-дуэль (2–4 игрока)\n"
+        f"/giveaways — активные розыгрыши\n"
         f"/inv — инвентарь\n"
         f"/top — топ игроков\n"
         f"/bonus — бонус\n"
@@ -1001,6 +1293,7 @@ async def cmd_help(message: Message):
         "/cases — кейсы\n"
         "/mine — минное поле\n"
         "/pvp — PvP-дуэль (ответь на сообщение + /pvp 5)\n"
+        "/giveaways — активные розыгрыши\n"
         "/inv — инвентарь\n"
         "/top — топ игроков\n"
         "/bonus — бонус\n"
@@ -1344,6 +1637,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "/cases — кейсы\n"
                 "/mine — минное поле\n"
                 "/pvp — PvP-дуэль (2–4 игрока)\n"
+                "/giveaways — активные розыгрыши\n"
                 "/inv — инвентарь\n"
                 "/top — топ игроков\n"
                 "/bonus — бонус\n"
@@ -1359,6 +1653,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
 
 # ─── ЗАПУСК ─────────────────────────────────────────────────
 async def on_startup():
+    await _resume_giveaways()
     await bot.set_chat_menu_button(
         menu_button=MenuButtonWebApp(text="🎮 Играть", web_app=WebAppInfo(url=WEBAPP_URL))
     )
@@ -1367,6 +1662,7 @@ async def on_startup():
         BotCommand(command="cases", description="Кейсы"),
         BotCommand(command="mine", description="Минное поле"),
         BotCommand(command="pvp", description="PvP-дуэль (2–4 игрока)"),
+        BotCommand(command="giveaways", description="Активные розыгрыши"),
         BotCommand(command="inv", description="Инвентарь"),
         BotCommand(command="top", description="Топ игроков"),
         BotCommand(command="bonus", description="Бонус"),
