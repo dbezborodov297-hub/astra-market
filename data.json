@@ -72,7 +72,7 @@
   "_chats": {},
   "7969734487": {
     "name": "kosovaa",
-    "balance": 97.9,
+    "balance": 83.4,
     "bonus_last": 0,
     "inventory": [
       {
@@ -99,6 +99,11 @@
         "name": "WinterWreath #3931",
         "slug": "winterwreath-3931",
         "sell": 20
+      },
+      {
+        "name": "Vice Cream #115032",
+        "slug": "vicecream-115032",
+        "sell": 6
       }
     ]
   },
