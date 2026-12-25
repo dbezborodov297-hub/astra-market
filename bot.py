@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9046731592:AAHWH4VJLYbkBhaO9QG98Qq_kMQfMPKbLsw"
+BOT_TOKEN = "9046731592:AAHycilsckZzYlwrS5pzrZ57t6knJmQqTg0"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID (админ для розыгрышей) ⬇⬇⬇
@@ -194,6 +194,20 @@ async def add_nft_to_inventory(uid: int, item: dict) -> None:
         p["inventory"] = inv
         data[str(uid)] = p
         _save_raw(data)
+
+
+async def remove_nft_from_inventory(uid: int, idx: int) -> dict:
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        inv = p.get("inventory", [])
+        if idx < 0 or idx >= len(inv):
+            return None
+        item = inv.pop(idx)
+        p["inventory"] = inv
+        data[str(uid)] = p
+        _save_raw(data)
+        return item
 
 
 async def register_user(user_id: int, name: str):
@@ -968,7 +982,7 @@ def pick(pool):
 PVP_ROUNDS = 5
 PVP_MAX_PLAYERS = 4
 PVP_MIN_PLAYERS = 2
-PVP_ROUND_DURATION = random.uniform(10.0, 15.0)
+PVP_ROUND_DURATION = 5.6  # 5-6 секунд, без задержек
 
 pvp_challenges = {}
 pvp_games = {}
@@ -1314,7 +1328,8 @@ async def _pvp_animate_round(game_id: str, game: dict, round_no: int):
     except Exception:
         return
 
-    steps = 12
+    # Быстрая и ровная анимация: 4 кадра за ~5.6 сек, без рывков
+    steps = 4
     total_delay = PVP_ROUND_DURATION
     for i in range(steps):
         progress = int((i + 1) / steps * 100)
@@ -1338,8 +1353,7 @@ async def _pvp_animate_round(game_id: str, game: dict, round_no: int):
             await msg.edit_text(text)
         except Exception:
             pass
-        delay = (total_delay / steps) * (1 + i * 0.15)
-        await asyncio.sleep(delay)
+        await asyncio.sleep(total_delay / steps)
 
     game["animating"] = False
 
@@ -1411,6 +1425,167 @@ async def cb_pvp_round(call: CallbackQuery):
     await call.answer()
 
 
+# ─── УЛУЧШЕНИЕ ──────────────────────────────────────────────
+upg_sessions = {}
+
+
+def upg_chance(bet_val: float, target_val: float) -> float:
+    if bet_val <= 0 or target_val <= 0:
+        return 0.0
+    if target_val <= bet_val:
+        return 0.0
+    return min(0.95, max(0.01, bet_val / target_val))
+
+
+def upg_main_kb(uid: int):
+    kb = InlineKeyboardBuilder()
+    _btn(kb, "⭐ Ставка: звёзды", callback_data="upg_stake:stars", style="primary")
+    _btn(kb, "🎁 Ставка: NFT", callback_data="upg_stake:nft", style="primary")
+    _btn(kb, "🎯 Цель: звёзды", callback_data="upg_target:stars", style="success")
+    _btn(kb, "🎁 Цель: NFT", callback_data="upg_target:nft", style="success")
+    kb.adjust(2, 2)
+    return kb.as_markup()
+
+
+def upg_text(uid: int) -> str:
+    st = upg_sessions.get(uid)
+    if not st:
+        return (
+            "🎡 <b>Улучшение</b>\n\n"
+            "Выбери, что ставишь (⭐ или NFT) и на что хочешь улучшить.\n"
+            "Шанс считается автоматически: чем больше хочешь получить — тем ниже шанс."
+        )
+    stake_type = st.get("stake_type")
+    stake_val = st.get("stake_val", 0)
+    target_type = st.get("target_type")
+    target_val = st.get("target_val", 0)
+    chance = upg_chance(stake_val, target_val)
+    lines = ["🎡 <b>Улучшение</b>", ""]
+    lines.append(f"Ставка: <b>{stake_type or '-'}</b> {fmt(stake_val) if stake_type=='stars' else ''}")
+    lines.append(f"Цель: <b>{target_type or '-'}</b> {fmt(target_val) if target_type=='stars' else ''}")
+    lines.append(f"🎯 Шанс: <b>{round(chance*100)}%</b>")
+    return "\n".join(lines)
+
+
+@dp.message(Command("upgrade"))
+async def cmd_upgrade(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    upg_sessions.setdefault(uid, {})
+    await message.answer(upg_text(uid), reply_markup=upg_main_kb(uid))
+
+
+@dp.callback_query(F.data.startswith("upg_stake:"))
+async def cb_upg_stake(call: CallbackQuery):
+    uid = call.from_user.id
+    kind = call.data.split(":")[1]
+    upg_sessions.setdefault(uid, {})["stake_type"] = kind
+    if kind == "stars":
+        await call.message.edit_text("⭐ <b>Введи сумму ставки в звёздах</b> (например 5):")
+    else:
+        p = await get_profile(uid)
+        inv = p.get("inventory", [])
+        if not inv:
+            await call.answer("Нет NFT в инвентаре", show_alert=True)
+            return
+        kb = InlineKeyboardBuilder()
+        for i, item in enumerate(inv[:10]):
+            _btn(kb, f"🎁 {item['name']} ({fmt(item['sell'])}⭐)", callback_data=f"upg_pick_nft:{i}", style="primary")
+        kb.adjust(1)
+        await call.message.edit_text("🎁 <b>Выбери NFT для ставки:</b>", reply_markup=kb.as_markup())
+    await call.answer()
+
+
+@dp.callback_query(F.data.startswith("upg_pick_nft:"))
+async def cb_upg_pick_nft(call: CallbackQuery):
+    uid = call.from_user.id
+    idx = int(call.data.split(":")[1])
+    p = await get_profile(uid)
+    inv = p.get("inventory", [])
+    if idx < 0 or idx >= len(inv):
+        await call.answer("Нет такого NFT", show_alert=True)
+        return
+    item = inv[idx]
+    st = upg_sessions.setdefault(uid, {})
+    st["stake_type"] = "nft"
+    st["stake_idx"] = idx
+    st["stake_val"] = float(item.get("sell", 0))
+    await call.answer("NFT выбран")
+    await call.message.edit_text(
+        upg_text(uid) + "\n\nТеперь выбери цель:",
+        reply_markup=upg_main_kb(uid),
+    )
+
+
+@dp.callback_query(F.data.startswith("upg_target:"))
+async def cb_upg_target(call: CallbackQuery):
+    uid = call.from_user.id
+    kind = call.data.split(":")[1]
+    upg_sessions.setdefault(uid, {})["target_type"] = kind
+    if kind == "stars":
+        await call.message.edit_text("🎯 <b>Введи желаемую сумму в звёздах</b> (например 20):")
+    else:
+        await call.message.edit_text("🎁 <b>Введи название NFT-цели</b> (текстом):")
+    await call.answer()
+
+
+@dp.message(F.text.regexp(r"^\d+([.,]\d+)?$"))
+async def msg_upg_value(message: Message):
+    uid = message.from_user.id
+    st = upg_sessions.get(uid)
+    if not st:
+        return
+    val = float(message.text.replace(",", "."))
+    if st.get("stake_type") == "stars" and "stake_val" not in st:
+        st["stake_val"] = val
+    elif st.get("target_type") == "stars":
+        st["target_val"] = val
+    else:
+        return
+    chance = upg_chance(st.get("stake_val", 0), st.get("target_val", 0))
+    await message.answer(
+        upg_text(uid) + f"\n\n🎯 Шанс: <b>{round(chance*100)}%</b>",
+        reply_markup=upg_main_kb(uid),
+    )
+
+
+@dp.message(Command("upgspin"))
+async def cmd_upgspin(message: Message):
+    uid = message.from_user.id
+    st = upg_sessions.get(uid)
+    if not st or "stake_val" not in st or "target_val" not in st:
+        await message.answer("Сначала настрой ставку и цель: /upgrade")
+        return
+    stake_val = float(st.get("stake_val", 0))
+    target_val = float(st.get("target_val", 0))
+    chance = upg_chance(stake_val, target_val)
+
+    if st.get("stake_type") == "stars":
+        bal = await get_balance(uid)
+        if bal < stake_val:
+            await message.answer("Недостаточно ⭐")
+            return
+        await change_balance(uid, -stake_val)
+    else:
+        item = await remove_nft_from_inventory(uid, int(st.get("stake_idx", -1)))
+        if not item:
+            await message.answer("NFT не найден")
+            return
+
+    win = random.random() < chance
+    if win:
+        if st.get("target_type") == "stars":
+            await change_balance(uid, target_val)
+        else:
+            await message.answer("🎁 Ты улучшил NFT до цели!")
+    await message.answer(
+        f"🎡 <b>Улучшение</b>\n\n"
+        f"Шанс: <b>{round(chance*100)}%</b>\n"
+        f"Результат: <b>{'Победа! 🎉' if win else 'Проигрыш 😔'}</b>"
+    )
+
+
+# ─── ТЕКСТЫ / КЛАВИАТУРЫ ────────────────────────────────────
 def profile_text(profile: dict) -> str:
     name = profile.get("name", "Игрок")
     bal = profile.get("balance", 2.5)
@@ -1431,6 +1606,7 @@ def profile_text(profile: dict) -> str:
         f"/cases — кейсы\n"
         f"/mine — минное поле\n"
         f"/pvp — PvP-дуэль (2–4 игрока)\n"
+        f"/upgrade — улучшение\n"
         f"/giveaways — активные розыгрыши\n"
         f"/join — присоединиться к розыгрышу\n"
         f"/inv — инвентарь\n"
@@ -1564,7 +1740,6 @@ async def cmd_mine(message: Message):
 
 
 def render_top_table(raw: list) -> str:
-    """Строит красивую Unicode-таблицу для топ-10."""
     lines = []
     lines.append("┌─────┬────────────────┬──────────┐")
     lines.append("│  #  │     Игрок      │  Баланс  │")
@@ -1644,6 +1819,7 @@ async def cmd_help(message: Message):
         "/cases — кейсы\n"
         "/mine — минное поле\n"
         "/pvp — PvP-дуэль\n"
+        "/upgrade — улучшение\n"
         "/giveaways — активные розыгрыши\n"
         "/join — присоединиться к розыгрышу\n"
         "/inv — инвентарь\n"
@@ -1984,6 +2160,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "/cases — кейсы\n"
                 "/mine — минное поле\n"
                 "/pvp — PvP-дуэль (2–4 игрока)\n"
+                "/upgrade — улучшение\n"
                 "/giveaways — активные розыгрыши\n"
                 "/join — присоединиться к розыгрышу\n"
                 "/inv — инвентарь\n"
@@ -2009,6 +2186,7 @@ async def on_startup():
         BotCommand(command="cases", description="Кейсы"),
         BotCommand(command="mine", description="Минное поле"),
         BotCommand(command="pvp", description="PvP-дуэль (2–4 игрока)"),
+        BotCommand(command="upgrade", description="Улучшение"),
         BotCommand(command="giveaways", description="Активные розыгрыши"),
         BotCommand(command="join", description="Присоединиться к розыгрышу"),
         BotCommand(command="inv", description="Инвентарь"),
