@@ -1,14 +1,9 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 67.59,
+    "balance": 82.59,
     "bonus_last": 1798171582.9376757,
     "inventory": [
-      {
-        "name": "HolidayDrink #16314",
-        "slug": "holidaydrink-16314",
-        "sell": 15
-      },
       {
         "name": "Fine Pen #37749",
         "slug": "finepen-37749",
