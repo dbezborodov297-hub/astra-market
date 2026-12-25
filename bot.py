@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9046731592:AAFHZYs0dZKWlULhfyvVd9RHfBk2wMXpy40"
+BOT_TOKEN = "9046731592:AAHWH4VJLYbkBhaO9QG98Qq_kMQfMPKbLsw"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID (админ для розыгрышей) ⬇⬇⬇
@@ -46,9 +46,8 @@ _dirty = False
 giveaways = {}
 _giveaway_tasks = {}
 
-# ─── ЗЕЛЁНЫЕ КНОПКИ (если поддерживается style) ─────────────
+
 def _btn(kb: InlineKeyboardBuilder, text: str, callback_data: str = None, url: str = None, style: str = None):
-    """Создаёт кнопку; если style поддерживается — применяет его."""
     kwargs = {"text": text}
     if callback_data:
         kwargs["callback_data"] = callback_data
@@ -1564,25 +1563,48 @@ async def cmd_mine(message: Message):
     )
 
 
+def render_top_table(raw: list) -> str:
+    """Строит красивую Unicode-таблицу для топ-10."""
+    lines = []
+    lines.append("┌─────┬────────────────┬──────────┐")
+    lines.append("│  #  │     Игрок      │  Баланс  │")
+    lines.append("├─────┼────────────────┼──────────┤")
+    medals = ["🥇", "🥈", "🥉"]
+    for i, (name, bal) in enumerate(raw[:10], start=1):
+        place = medals[i - 1] if i <= 3 else f"{i}"
+        short_name = (name or "Игрок").replace("\n", " ")[:14]
+        lines.append(f"│ {place:<3} │ {short_name:<14} │ {fmt(bal):>7}⭐ │")
+    lines.append("└─────┴────────────────┴──────────┘")
+    return "<pre>" + "\n".join(lines) + "</pre>"
+
+
 @dp.message(Command("top"))
 async def cmd_top(message: Message):
     await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
     data = _load_raw()
-    items = [(k, v) for k, v in data.items() if isinstance(v, dict) and not k.startswith("_") and "balance" in v]
+    items = []
+    for k, v in data.items():
+        if isinstance(v, dict) and not k.startswith("_") and "balance" in v:
+            items.append((v.get("name", "Игрок"), float(v.get("balance", 0))))
+
     if not items:
-        text = "🏆 <b>Таблица лидеров</b>\n\n<blockquote>Пока пусто — сыграй и попади в топ!</blockquote>"
-    else:
-        items.sort(key=lambda kv: kv[1].get("balance", 0), reverse=True)
-        medals = ["🥇", "🥈", "🥉"]
-        lines = ["🏆 <b>Таблица лидеров</b>", "<blockquote>"]
-        for i, (u, info) in enumerate(items[:10]):
-            name = info.get("name", "Игрок")
-            bal = info.get("balance", 0)
-            medal = medals[i] if i < 3 else f"{i+1}."
-            lines.append(f"{medal} <b>{name}</b> — {fmt(bal)}⭐")
-        lines.append("</blockquote>")
-        text = "\n".join(lines)
-    await message.answer(text)
+        await message.answer(
+            "🏆 <b>Таблица лидеров</b>\n\n"
+            "<pre>┌─────┬────────────────┬──────────┐\n"
+            "│  #  │     Игрок      │  Баланс  │\n"
+            "├─────┼────────────────┼──────────┤\n"
+            "│  —  │     Пока пусто │   0,00⭐ │\n"
+            "└─────┴────────────────┴──────────┘</pre>"
+        )
+        return
+
+    items.sort(key=lambda x: x[1], reverse=True)
+    table = render_top_table(items)
+    await message.answer(
+        f"🏆 <b>Таблица лидеров</b>\n\n"
+        f"{table}\n"
+        f"<blockquote>Топ-{min(10, len(items))} игроков · все в ⭐</blockquote>"
+    )
 
 
 @dp.message(Command("bonus"))
