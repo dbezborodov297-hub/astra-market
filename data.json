@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 58.69,
+    "balance": 45.19,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -43,6 +43,11 @@
         "name": "Lucky Locket #18201",
         "slug": "luckylocket-18201",
         "sell": 45
+      },
+      {
+        "name": "Golden Heart #5005",
+        "slug": "goldenheart-5005",
+        "sell": 55
       }
     ]
   },
@@ -50,7 +55,8 @@
     "8907438590": "Вarkichn",
     "8873673604": "Wweqww",
     "8205354321": "Зебра",
-    "7117203529": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉"
+    "7117203529": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉",
+    "8851636989": "Bespredelщik"
   },
   "_chats": {},
   "7969734487": {
@@ -99,14 +105,9 @@
   },
   "8873673604": {
     "name": "Wweqww",
-    "balance": 1.0,
+    "balance": 9.0,
     "bonus_last": 0,
     "inventory": [
-      {
-        "name": "Vice Cream #116944",
-        "slug": "vicecream-116944",
-        "sell": 8
-      },
       {
         "name": "Vice Cream #86730",
         "slug": "vicecream-86730",
