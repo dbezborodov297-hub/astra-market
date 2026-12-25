@@ -39,27 +39,15 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 83.25,
+    "balance": 149.8,
     "bonus_last": 0,
-    "inventory": [
-      {
-        "name": "Fine Pen #37749",
-        "slug": "finepen-37749",
-        "sell": 27.5
-      }
-    ]
+    "inventory": []
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 0.8,
+    "balance": 10.11,
     "bonus_last": 1798179649.9471207,
-    "inventory": [
-      {
-        "name": "WinterWreath #3931",
-        "slug": "winterwreath-3931",
-        "sell": 22.0
-      }
-    ]
+    "inventory": []
   },
   "8873673604": {
     "name": "Wweqww",
@@ -146,6 +134,29 @@
       "finished": true,
       "winner_ids": [],
       "deleted": true
+    },
+    "gw1798205616_583": {
+      "id": "gw1798205616_583",
+      "slug": "IntelligenceCup-59",
+      "name": "IntelligenceCup #59",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 2,
+      "participants": [
+        "8907438590",
+        "8851636989",
+        "7969734487"
+      ],
+      "participants_names": {
+        "8907438590": "Вarkichn",
+        "8851636989": "Bespredelщik",
+        "7969734487": "kosovaa"
+      },
+      "created_at": 1798205616,
+      "ends_at": 1798209216,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": []
     }
   }
 }
