@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 97.93,
+    "balance": 112.93,
     "bonus_last": 1798207113.4023871,
     "inventory": [
       {
@@ -33,6 +33,11 @@
         "name": "Voodoo Doll #16527",
         "slug": "voodoodoll-16527",
         "sell": 66.0
+      },
+      {
+        "name": "Vice Cream #34912",
+        "slug": "vicecream-34912",
+        "sell": 8.8
       }
     ]
   },
