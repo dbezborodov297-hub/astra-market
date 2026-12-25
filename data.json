@@ -44,31 +44,15 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 253.8,
+    "balance": 129.65,
     "bonus_last": 0,
     "inventory": []
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 11.2,
+    "balance": 218.7,
     "bonus_last": 1798179649.9471207,
-    "inventory": [
-      {
-        "name": "Rare Bird #9842",
-        "slug": "rarebird-9842",
-        "sell": 70
-      },
-      {
-        "name": "Rare Bird #9842",
-        "slug": "rarebird-9842",
-        "sell": 77.0
-      },
-      {
-        "name": "Rare Bird #9842",
-        "slug": "rarebird-9842",
-        "sell": 77.0
-      }
-    ]
+    "inventory": []
   },
   "8873673604": {
     "name": "Wweqww",
