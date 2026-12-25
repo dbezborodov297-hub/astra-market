@@ -39,15 +39,27 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 119.55,
+    "balance": 83.25,
     "bonus_last": 0,
-    "inventory": []
+    "inventory": [
+      {
+        "name": "Fine Pen #37749",
+        "slug": "finepen-37749",
+        "sell": 27.5
+      }
+    ]
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 1.5,
+    "balance": 0.8,
     "bonus_last": 1798179649.9471207,
-    "inventory": []
+    "inventory": [
+      {
+        "name": "WinterWreath #3931",
+        "slug": "winterwreath-3931",
+        "sell": 22.0
+      }
+    ]
   },
   "8873673604": {
     "name": "Wweqww",
@@ -131,9 +143,9 @@
       },
       "created_at": 1798203527,
       "ends_at": 1798207127,
-      "finished": false,
+      "finished": true,
       "winner_ids": [],
-      "deleted": false
+      "deleted": true
     }
   }
 }
