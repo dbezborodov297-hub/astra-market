@@ -39,13 +39,53 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 367.05,
+    "balance": 102.05,
     "bonus_last": 1798179649.9471207,
     "inventory": [
       {
         "name": "WinterWreath #3931",
         "slug": "winterwreath-3931",
         "sell": 20
+      },
+      {
+        "name": "Voodoo Doll #7864",
+        "slug": "voodoodoll-7864",
+        "sell": 60
+      },
+      {
+        "name": "Voodoo Doll #7864",
+        "slug": "voodoodoll-7864",
+        "sell": 60
+      },
+      {
+        "name": "Voodoo Doll #16527",
+        "slug": "voodoodoll-16527",
+        "sell": 60
+      },
+      {
+        "name": "Voodoo Doll #16527",
+        "slug": "voodoodoll-16527",
+        "sell": 60
+      },
+      {
+        "name": "Rare Bird #3754",
+        "slug": "rarebird-3754",
+        "sell": 70
+      },
+      {
+        "name": "Rare Bird #3754",
+        "slug": "rarebird-3754",
+        "sell": 70
+      },
+      {
+        "name": "Rare Bird #3754",
+        "slug": "rarebird-3754",
+        "sell": 70
+      },
+      {
+        "name": "Voodoo Doll #16527",
+        "slug": "voodoodoll-16527",
+        "sell": 60
       }
     ]
   },
