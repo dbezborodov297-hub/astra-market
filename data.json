@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 221.06,
+    "balance": 161.88,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -23,11 +23,6 @@
         "name": "Firework #3333",
         "slug": "firework-3333",
         "sell": 35
-      },
-      {
-        "name": "Voodoo Doll #16527",
-        "slug": "voodoodoll-16527",
-        "sell": 60
       }
     ]
   },
@@ -44,13 +39,13 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 129.65,
+    "balance": 119.55,
     "bonus_last": 0,
     "inventory": []
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 218.7,
+    "balance": 1.5,
     "bonus_last": 1798179649.9471207,
     "inventory": []
   },
@@ -74,7 +69,7 @@
   },
   "7117203529": {
     "name": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉",
-    "balance": 52.55,
+    "balance": 52.33,
     "bonus_last": 1798204270.3290923,
     "inventory": []
   },
