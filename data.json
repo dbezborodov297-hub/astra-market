@@ -1,13 +1,28 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 56.59,
+    "balance": 61.59,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
         "name": "HolidayDrink #16314",
         "slug": "holidaydrink-16314",
         "sell": 15
+      },
+      {
+        "name": "Fine Pen #37749",
+        "slug": "finepen-37749",
+        "sell": 25
+      },
+      {
+        "name": "Fine Pen #10376",
+        "slug": "finepen-10376",
+        "sell": 25
+      },
+      {
+        "name": "Fine Pen #3963",
+        "slug": "finepen-3963",
+        "sell": 25
       }
     ]
   },
@@ -19,7 +34,7 @@
   "_chats": {},
   "7969734487": {
     "name": "kosovaa",
-    "balance": 32.6,
+    "balance": 27.6,
     "bonus_last": 0,
     "inventory": [
       {
@@ -31,6 +46,11 @@
         "name": "Lucky Locket #9309",
         "slug": "luckylocket-9309",
         "sell": 45
+      },
+      {
+        "name": "Fine Pen #39749",
+        "slug": "finepen-39749",
+        "sell": 25
       }
     ]
   },
