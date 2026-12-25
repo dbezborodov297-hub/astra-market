@@ -21,7 +21,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8873838451:AAGhMp2bCrgAObuL5oXLSdehAXsTttNZoWM"
+BOT_TOKEN = "9253824362:AAGxwVPUjHE0ujJyvNy7-qJaJe7E0QD7EVE"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/?v=2"
@@ -161,6 +161,17 @@ async def change_balance(uid: int, delta: float, name: str = None) -> float:
         data[str(uid)] = p
         _save_raw(data)
         return new_bal
+
+
+async def add_nft_to_inventory(uid: int, item: dict) -> None:
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        inv = p.get("inventory", [])
+        inv.append({"name": item["name"], "slug": item["slug"], "sell": item["sell"]})
+        p["inventory"] = inv
+        data[str(uid)] = p
+        _save_raw(data)
 
 
 async def register_user(user_id: int, name: str):
@@ -384,6 +395,383 @@ def pick(pool):
     return pool[-1]
 
 
+# ─── PVP ДУЭЛИ (2–4 игрока) ─────────────────────────────────
+PVP_ROUNDS = 5
+PVP_MAX_PLAYERS = 4
+PVP_MIN_PLAYERS = 2
+
+pvp_challenges = {}   # challenge_id -> dict
+pvp_games = {}        # game_id -> dict
+_pvp_seq = 0
+
+
+def _case_value(item: dict) -> float:
+    if item.get("type") == "money":
+        return float(item.get("amount", 0))
+    return float(item.get("sell", 0))
+
+
+def _pvp_rounds_kb(game_id: str):
+    kb = InlineKeyboardBuilder()
+    kb.button(text="▶️ Следующий раунд", callback_data=f"pvp_round:{game_id}")
+    kb.adjust(1)
+    return kb.as_markup()
+
+
+def _pvp_finish_text(g: dict) -> str:
+    players = g["players"]
+    lines = ["🏁 <b>Дуэль завершена!</b>", "", "🩸 <b>Шрамы:</b>"]
+    ordered = sorted(players, key=lambda p: p["scars"], reverse=True)
+    medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"]
+    for i, p in enumerate(ordered):
+        m = medals[i] if i < len(medals) else f"{i+1}."
+        lines.append(f"{m} <b>{p['name']}</b> — {fmt(p['scars'])}")
+    lines.append("")
+    top = ordered[0]["scars"]
+    winners = [p for p in ordered if abs(p["scars"] - top) < 1e-9]
+    bet = g["bet"]
+    bank = g["bank"]
+    if len(winners) == len(players):
+        lines.append("🤝 <b>Полная ничья!</b> Все ставки возвращаются.")
+    elif len(winners) == 1:
+        w = winners[0]
+        lines.append(f"🏆 Победитель: <b>{w['name']}</b>!")
+        lines.append(f"Забирает банк: <b>{fmt(bank)} ГРАМ</b>")
+    else:
+        share = round(bank / len(winners), 2)
+        names = ", ".join(f"<b>{w['name']}</b>" for w in winners)
+        lines.append(f"🤝 Ничья лидеров: {names}")
+        lines.append(f"Банк делится: по <b>{fmt(share)} ГРАМ</b> каждому")
+    return "\n".join(lines)
+
+
+async def _pvp_settle(g: dict):
+    if g.get("settled"):
+        return
+    g["settled"] = True
+    players = g["players"]
+    bet = g["bet"]
+    bank = g["bank"]
+    top = max(p["scars"] for p in players)
+    winners = [p for p in players if abs(p["scars"] - top) < 1e-9]
+
+    # ставки уже списаны при старте
+    if len(winners) == len(players):
+        # полная ничья — вернуть ставки
+        for p in players:
+            await change_balance(p["uid"], bet)
+        return
+    if len(winners) == 1:
+        w = winners[0]
+        await change_balance(w["uid"], bank)
+        return
+    # ничья лидеров — делим банк
+    share = round(bank / len(winners), 2)
+    for w in winners:
+        await change_balance(w["uid"], share)
+
+
+@dp.message(Command("pvp"))
+async def cmd_pvp(message: Message):
+    args = message.text.split()
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+
+    if len(args) < 2:
+        await message.answer(
+            "⚔️ <b>PvP-дуэль (2–4 игрока)</b>\n\n"
+            "Использование:\n"
+            "• Ответь на сообщение игрока и напиши <code>/pvp 5</code> — ставка 5 ГРАМ\n"
+            "• <code>/pvp 5 2</code> — ставка 5 ГРАМ, кейс 2\n\n"
+            "Чтобы позвать нескольких — ответь на сообщение первого и перечисли "
+            "остальных через @username: <code>/pvp 5 @user1 @user2</code>\n"
+            "или просто создай дуэль и пусть друзья нажмут «Присоединиться».\n\n"
+            "Правила: 5 раундов, каждый открывает кейс. NFT падают в инвентарь. "
+            "Кто наберёт больше «шрамов» — забирает банк. При равенстве лидеров банк делится."
+        )
+        return
+
+    try:
+        bet = float(args[1].replace(",", "."))
+    except Exception:
+        await message.answer("Неверная ставка. Пример: <code>/pvp 5</code>")
+        return
+    if bet <= 0:
+        await message.answer("Ставка должна быть больше 0")
+        return
+
+    case_key = None
+    if len(args) >= 3 and args[2] in CASES:
+        case_key = args[2]
+    else:
+        case_key = min(CASES.keys(), key=lambda k: abs(CASES[k]["price"] - bet))
+
+    if not message.reply_to_message or not message.reply_to_message.from_user:
+        await message.answer("Нужно ответить на сообщение игрока, которого вызываешь")
+        return
+
+    target = message.reply_to_message.from_user
+    if target.id == message.from_user.id:
+        await message.answer("Нельзя вызвать самого себя")
+        return
+    if target.is_bot:
+        await message.answer("Нельзя вызвать бота")
+        return
+
+    await register_user(target.id, target.first_name or "Игрок")
+    bal = await get_balance(uid)
+    if bal < bet:
+        await message.answer(f"Недостаточно ГРАМ. Баланс: {fmt(bal)}")
+        return
+    tbal = await get_balance(target.id)
+    if tbal < bet:
+        await message.answer(f"У соперника недостаточно ГРАМ ({fmt(tbal)})")
+        return
+
+    global _pvp_seq
+    _pvp_seq += 1
+    cid = f"{int(time.time())}_{_pvp_seq}"
+    c = CASES[case_key]
+
+    challenge = {
+        "id": cid,
+        "creator": uid,
+        "creator_name": message.from_user.first_name or "Игрок",
+        "bet": bet,
+        "case": case_key,
+        "chat_id": message.chat.id,
+        "max_players": PVP_MAX_PLAYERS,
+        "players": {
+            str(uid): {
+                "uid": uid,
+                "name": message.from_user.first_name or "Игрок",
+                "status": "accepted",
+            }
+        },
+        "invited": {
+            str(target.id): {
+                "uid": target.id,
+                "name": target.first_name or "Игрок",
+                "status": "pending",
+            }
+        },
+        "created": time.time(),
+        "started": False,
+    }
+    pvp_challenges[cid] = challenge
+
+    kb = InlineKeyboardBuilder()
+    kb.button(text=f"✅ Присоединиться · {fmt(bet)} ГРАМ", callback_data=f"pvp_join:{cid}")
+    kb.button(text="❌ Отклонить", callback_data=f"pvp_decline:{cid}")
+    kb.button(text="🚀 Начать дуэль", callback_data=f"pvp_start:{cid}")
+    kb.adjust(1)
+
+    await message.answer(
+        f"⚔️ <b>Вызов на дуэль!</b>\n\n"
+        f"Организатор: <b>{challenge['creator_name']}</b>\n"
+        f"Кейс: <b>{c['name']}</b>\n"
+        f"Ставка: <b>{fmt(bet)} ГРАМ</b> с каждого\n"
+        f"Раундов: <b>{PVP_ROUNDS}</b>\n"
+        f"Игроков: до <b>{PVP_MAX_PLAYERS}</b>\n\n"
+        f"<b>{target.first_name or 'Игрок'}</b>, присоединяйся!\n"
+        f"Можно звать ещё друзей — пусть нажмут «Присоединиться».\n\n"
+        f"Победитель забирает банк. NFT из раундов идут в инвентарь.",
+        reply_markup=kb.as_markup(),
+    )
+
+
+@dp.callback_query(F.data.startswith("pvp_join:"))
+async def cb_pvp_join(call: CallbackQuery):
+    cid = call.data.split(":")[1]
+    ch = pvp_challenges.get(cid)
+    if not ch or ch.get("started"):
+        await call.answer("Дуэль уже стартовала или отменена", show_alert=True)
+        return
+    uid = call.from_user.id
+    if str(uid) in ch["players"]:
+        await call.answer("Ты уже в дуэли")
+        return
+    if len(ch["players"]) >= ch["max_players"]:
+        await call.answer("Дуэль уже заполнена", show_alert=True)
+        return
+    bet = ch["bet"]
+    bal = await get_balance(uid)
+    if bal < bet:
+        await call.answer(f"Недостаточно ГРАМ ({fmt(bal)})", show_alert=True)
+        return
+
+    name = call.from_user.first_name or "Игрок"
+    await register_user(uid, name)
+    ch["players"][str(uid)] = {"uid": uid, "name": name, "status": "accepted"}
+    if str(uid) in ch.get("invited", {}):
+        del ch["invited"][str(uid)]
+
+    names = ", ".join(p["name"] for p in ch["players"].values())
+    await call.answer("Ты в дуэли!")
+    try:
+        await call.message.edit_text(
+            f"⚔️ <b>Дуэль собирается</b>\n\n"
+            f"Кейс: <b>{CASES[ch['case']]['name']}</b>\n"
+            f"Ставка: <b>{fmt(ch['bet'])} ГРАМ</b>\n"
+            f"Раундов: <b>{PVP_ROUNDS}</b>\n\n"
+            f"👥 Игроки ({len(ch['players'])}/{ch['max_players']}): {names}\n\n"
+            f"Ждём ещё игроков или жми «Начать дуэль» (минимум {PVP_MIN_PLAYERS}).",
+            reply_markup=call.message.reply_markup,
+        )
+    except Exception:
+        pass
+
+
+@dp.callback_query(F.data.startswith("pvp_decline:"))
+async def cb_pvp_decline(call: CallbackQuery):
+    cid = call.data.split(":")[1]
+    ch = pvp_challenges.get(cid)
+    if not ch or ch.get("started"):
+        await call.answer("Дуэль уже стартовала", show_alert=True)
+        return
+    uid = call.from_user.id
+    if uid == ch["creator"]:
+        await call.answer("Организатор не может отклонить свою дуэль", show_alert=True)
+        return
+    ch["players"].pop(str(uid), None)
+    ch["invited"].pop(str(uid), None)
+    await call.answer("Ты отказался")
+    names = ", ".join(p["name"] for p in ch["players"].values())
+    try:
+        await call.message.edit_text(
+            f"⚔️ <b>Дуэль собирается</b>\n\n"
+            f"Кейс: <b>{CASES[ch['case']]['name']}</b>\n"
+            f"Ставка: <b>{fmt(ch['bet'])} ГРАМ</b>\n\n"
+            f"👥 Игроки ({len(ch['players'])}/{ch['max_players']}): {names}",
+            reply_markup=call.message.reply_markup,
+        )
+    except Exception:
+        pass
+
+
+@dp.callback_query(F.data.startswith("pvp_start:"))
+async def cb_pvp_start(call: CallbackQuery):
+    cid = call.data.split(":")[1]
+    ch = pvp_challenges.get(cid)
+    if not ch:
+        await call.answer("Дуэль не найдена", show_alert=True)
+        return
+    if ch.get("started"):
+        await call.answer("Дуэль уже стартовала", show_alert=True)
+        return
+    uid = call.from_user.id
+    if uid != ch["creator"]:
+        await call.answer("Только организатор может начать", show_alert=True)
+        return
+    players = list(ch["players"].values())
+    if len(players) < PVP_MIN_PLAYERS:
+        await call.answer(f"Нужно минимум {PVP_MIN_PLAYERS} игрока", show_alert=True)
+        return
+    if len(players) > PVP_MAX_PLAYERS:
+        await call.answer(f"Максимум {PVP_MAX_PLAYERS} игроков", show_alert=True)
+        return
+
+    bet = ch["bet"]
+    for p in players:
+        bal = await get_balance(p["uid"])
+        if bal < bet:
+            await call.answer(f"У {p['name']} недостаточно ГРАМ", show_alert=True)
+            return
+
+    for p in players:
+        await change_balance(p["uid"], -bet, p["name"])
+    ch["started"] = True
+
+    gid = f"g{int(time.time())}_{random.randint(1000,9999)}"
+    g = {
+        "id": gid,
+        "players": [
+            {"uid": p["uid"], "name": p["name"], "scars": 0.0, "nfts": 0}
+            for p in players
+        ],
+        "bet": bet,
+        "bank": round(bet * len(players), 2),
+        "case": ch["case"],
+        "round": 1,
+        "settled": False,
+        "chat_id": call.message.chat.id,
+    }
+    pvp_games[gid] = g
+
+    names = "\n".join(f"• <b>{p['name']}</b>" for p in g["players"])
+    try:
+        await call.message.edit_text(
+            f"⚔️ <b>Дуэль началась!</b>\n\n"
+            f"Кейс: <b>{CASES[g['case']]['name']}</b>\n"
+            f"Банк: <b>{fmt(g['bank'])} ГРАМ</b>\n"
+            f"Участники:\n{names}\n\n"
+            f"Раунд <b>1 / {PVP_ROUNDS}</b> — жми кнопку.",
+            reply_markup=_pvp_rounds_kb(gid),
+        )
+    except Exception:
+        pass
+    await call.answer("Дуэль началась!")
+
+
+@dp.callback_query(F.data.startswith("pvp_round:"))
+async def cb_pvp_round(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    g = pvp_games.get(gid)
+    if not g or g.get("settled"):
+        await call.answer("Дуэль уже завершена", show_alert=True)
+        return
+    uid = call.from_user.id
+    if uid not in [p["uid"] for p in g["players"]]:
+        await call.answer("Ты не участник этой дуэли", show_alert=True)
+        return
+    if g["round"] > PVP_ROUNDS:
+        await call.answer("Все раунды сыграны", show_alert=True)
+        return
+
+    c = CASES[g["case"]]
+    round_no = g["round"]
+    lines = [f"⚔️ <b>Раунд {round_no} / {PVP_ROUNDS}</b>",
+             f"Кейс: <b>{c['name']}</b>", ""]
+
+    for p in g["players"]:
+        prize = pick(c["pool"])
+        val = _case_value(prize)
+        p["scars"] = round(p["scars"] + val, 2)
+        if prize["type"] == "nft":
+            p["nfts"] = p.get("nfts", 0) + 1
+            await add_nft_to_inventory(p["uid"], prize)
+            lines.append(f"👤 <b>{p['name']}</b>: 🎁 {prize['name']} (+{fmt(val)} ГРАМ, NFT в инвентарь)")
+        else:
+            lines.append(f"👤 <b>{p['name']}</b>: 💰 {prize['name']} (+{fmt(val)})")
+
+    lines.append("")
+    lines.append("🩸 <b>Шрамы:</b>")
+    ordered = sorted(g["players"], key=lambda x: x["scars"], reverse=True)
+    for p in ordered:
+        lines.append(f"• <b>{p['name']}</b> — {fmt(p['scars'])}")
+
+    g["round"] += 1
+
+    if g["round"] > PVP_ROUNDS:
+        await _pvp_settle(g)
+        lines.append("")
+        lines.append(_pvp_finish_text(g))
+        try:
+            await call.message.edit_text("\n".join(lines))
+        except Exception:
+            await bot.send_message(g["chat_id"], "\n".join(lines))
+        await call.answer("Дуэль завершена!")
+        return
+
+    lines.append("")
+    lines.append(f"Дальше: раунд <b>{g['round']} / {PVP_ROUNDS}</b>")
+    try:
+        await call.message.edit_text("\n".join(lines), reply_markup=_pvp_rounds_kb(gid))
+    except Exception:
+        await bot.send_message(g["chat_id"], "\n".join(lines), reply_markup=_pvp_rounds_kb(gid))
+    await call.answer()
+
+
 # ─── ТЕКСТЫ / КЛАВИАТУРЫ ────────────────────────────────────
 def profile_text(profile: dict) -> str:
     name = profile.get("name", "Игрок")
@@ -404,6 +792,7 @@ def profile_text(profile: dict) -> str:
         f"<b>Команды:</b>\n"
         f"/cases — кейсы\n"
         f"/mine — минное поле\n"
+        f"/pvp — PvP-дуэль (2–4 игрока)\n"
         f"/inv — инвентарь\n"
         f"/top — топ игроков\n"
         f"/bonus — бонус\n"
@@ -591,6 +980,7 @@ async def cmd_help(message: Message):
         "/start — профиль\n"
         "/cases — кейсы\n"
         "/mine — минное поле\n"
+        "/pvp — PvP-дуэль (ответь на сообщение + /pvp 5)\n"
         "/inv — инвентарь\n"
         "/top — топ игроков\n"
         "/bonus — бонус\n"
@@ -960,6 +1350,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "/start — профиль\n"
                 "/cases — кейсы\n"
                 "/mine — минное поле\n"
+                "/pvp — PvP-дуэль (2–4 игрока)\n"
                 "/inv — инвентарь\n"
                 "/top — топ игроков\n"
                 "/bonus — бонус\n"
@@ -982,6 +1373,7 @@ async def on_startup():
         BotCommand(command="start", description="Профиль"),
         BotCommand(command="cases", description="Кейсы"),
         BotCommand(command="mine", description="Минное поле"),
+        BotCommand(command="pvp", description="PvP-дуэль (2–4 игрока)"),
         BotCommand(command="inv", description="Инвентарь"),
         BotCommand(command="top", description="Топ игроков"),
         BotCommand(command="bonus", description="Бонус"),
