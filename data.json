@@ -1,24 +1,9 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 73.06,
+    "balance": 263.06,
     "bonus_last": 1798171582.9376757,
     "inventory": [
-      {
-        "name": "Fine Pen #37749",
-        "slug": "finepen-37749",
-        "sell": 25
-      },
-      {
-        "name": "Fine Pen #10376",
-        "slug": "finepen-10376",
-        "sell": 25
-      },
-      {
-        "name": "Fine Pen #3963",
-        "slug": "finepen-3963",
-        "sell": 25
-      },
       {
         "name": "WinterWreath #3931",
         "slug": "winterwreath-3931",
@@ -40,19 +25,9 @@
         "sell": 5
       },
       {
-        "name": "Lucky Locket #18201",
-        "slug": "luckylocket-18201",
-        "sell": 45
-      },
-      {
         "name": "Firework #3333",
         "slug": "firework-3333",
         "sell": 35
-      },
-      {
-        "name": "Rare Bird #9842",
-        "slug": "rarebird-9842",
-        "sell": 70
       },
       {
         "name": "Voodoo Doll #16527",
