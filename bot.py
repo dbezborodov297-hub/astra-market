@@ -13,6 +13,7 @@ from aiogram.types import (
     BotCommand,
     CallbackQuery,
     ChatMemberUpdated,
+    InputMediaPhoto,
     MenuButtonWebApp,
     Message,
     WebAppInfo,
@@ -20,7 +21,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8873838451:AAG-iJyyXSyBNPmnDRTkFQBGCkqo0ausYk0"
+BOT_TOKEN = "8873838451:AAHYZwG1wrLijZ_lDmWh0E066xNbCmLSMgI"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/?v=2"
@@ -31,9 +32,38 @@ dp = Dispatcher()
 DATA_FILE = "data.json"
 BONUS_INTERVAL = 600
 BONUS_AMOUNT = 0.05
-NEWS_DELAY = 2.5          # задержка между получателями новости (сек)
+
 _data_lock = asyncio.Lock()
 _dirty = False
+
+
+def news_delay() -> float:
+    return random.uniform(5.0, 6.0)
+
+
+# ─── БАННЕРЫ / КАРТИНКИ ─────────────────────────────────────
+IMG_MAIN = "https://nft.fragment.com/gift/diamondring-17084.medium.jpg"
+IMG_CASES = "https://nft.fragment.com/gift/luckylocket-33155.medium.jpg"
+IMG_MINE = "https://nft.fragment.com/gift/vicecream-116662.medium.jpg"
+IMG_INV = "https://nft.fragment.com/gift/finepen-37749.medium.jpg"
+IMG_TOP = "https://nft.fragment.com/gift/rarebird-3754.medium.jpg"
+IMG_BONUS = "https://nft.fragment.com/gift/voodoodoll-7864.medium.jpg"
+IMG_PROFILE = "https://nft.fragment.com/gift/ufcstrike-7227.medium.jpg"
+IMG_GIFT = "https://nft.fragment.com/gift/vicecream-23722.medium.jpg"
+
+IMG_MINE_WIN = "https://nft.fragment.com/gift/vicecream-116662.medium.jpg"
+IMG_MINE_LOSE = "https://nft.fragment.com/gift/vicecream-86730.medium.jpg"
+IMG_CASE_MONEY = "https://nft.fragment.com/gift/diamondring-17084.medium.jpg"
+IMG_CASE4 = "https://nft.fragment.com/gift/winterwreath-3931.medium.jpg"
+IMG_SELL = "https://nft.fragment.com/gift/luckylocket-33155.medium.jpg"
+
+
+def nft_image_url(slug: str) -> str:
+    return f"https://nft.fragment.com/gift/{slug.lower()}.medium.jpg"
+
+
+def nft_link(slug: str) -> str:
+    return f"https://t.me/nft/{slug}"
 
 
 # ─── ХРАНИЛИЩЕ ──────────────────────────────────────────────
@@ -204,7 +234,39 @@ def bonus_left(profile: dict) -> int:
     return max(0, int(left))
 
 
-# ─── РАССЫЛКА НОВОСТЕЙ (с задержкой 2.5с) ───────────────────
+# ─── БЕЗОПАСНАЯ ОТПРАВКА С КАРТИНКОЙ ────────────────────────
+async def send_photo_safe(chat_id, photo, caption, reply_markup=None, delete_msg=None):
+    if delete_msg is not None:
+        try:
+            await delete_msg.delete()
+        except Exception:
+            pass
+    try:
+        return await bot.send_photo(chat_id, photo, caption=caption, reply_markup=reply_markup)
+    except Exception as e:
+        print("send_photo_safe error:", e)
+        return await bot.send_message(chat_id, caption, reply_markup=reply_markup)
+
+
+async def edit_or_photo(call: CallbackQuery, photo: str, caption: str, reply_markup=None):
+    msg = call.message
+    try:
+        if msg.photo:
+            try:
+                await msg.edit_media(InputMediaPhoto(media=photo, caption=caption), reply_markup=reply_markup)
+                return
+            except Exception:
+                pass
+        await send_photo_safe(msg.chat.id, photo, caption, reply_markup=reply_markup, delete_msg=msg)
+    except Exception as e:
+        print("edit_or_photo error:", e)
+        try:
+            await bot.send_message(msg.chat.id, caption, reply_markup=reply_markup)
+        except Exception:
+            pass
+
+
+# ─── РАССЫЛКА НОВОСТЕЙ ──────────────────────────────────────
 async def broadcast_news(text: str, photo: str = None, url: str = None,
                          exclude_uid: int = None, exclude_chat_id: int = None):
     data = _load_raw()
@@ -238,7 +300,7 @@ async def broadcast_news(text: str, photo: str = None, url: str = None,
             removed_users.append(uid_str)
         except Exception as e:
             print("broadcast user err:", e)
-        await asyncio.sleep(NEWS_DELAY)
+        await asyncio.sleep(news_delay())
 
     for cid_str in list(chats.keys()):
         try:
@@ -254,7 +316,7 @@ async def broadcast_news(text: str, photo: str = None, url: str = None,
                 await bot.send_message(cid, text, reply_markup=kb)
         except Exception as e:
             print("broadcast chat err:", e)
-        await asyncio.sleep(NEWS_DELAY)
+        await asyncio.sleep(news_delay())
 
     if removed_users:
         async with _data_lock:
@@ -270,28 +332,60 @@ async def broadcast_news(text: str, photo: str = None, url: str = None,
 # ─── КЕЙСЫ ───────────────────────────────────────────────────
 CASES = {
     "1": {"name": "Кейс 1", "price": 0.5, "pool": [
+        {"name": "Vice Cream #116662", "type": "nft", "sell": 9, "weight": 8, "slug": "vicecream-116662"},
+        {"name": "Vice Cream #34912", "type": "nft", "sell": 8, "weight": 14, "slug": "vicecream-34912"},
+        {"name": "Vice Cream #116944", "type": "nft", "sell": 8, "weight": 18, "slug": "vicecream-116944"},
+        {"name": "Vice Cream #23722", "type": "nft", "sell": 7, "weight": 22, "slug": "vicecream-23722"},
+        {"name": "Vice Cream #115032", "type": "nft", "sell": 6, "weight": 26, "slug": "vicecream-115032"},
+        {"name": "Vice Cream #86730", "type": "nft", "sell": 5, "weight": 30, "slug": "vicecream-86730"},
         {"name": "+0,3 ГРАМ", "type": "money", "amount": 0.3, "weight": 88},
         {"name": "+0,6 ГРАМ", "type": "money", "amount": 0.6, "weight": 75},
         {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 55},
-        {"name": "Vice Cream #116662", "type": "nft", "sell": 9, "weight": 8, "slug": "vicecream-116662"},
-        {"name": "Vice Cream #34912", "type": "nft", "sell": 8, "weight": 14, "slug": "vicecream-34912"},
-        {"name": "Vice Cream #23722", "type": "nft", "sell": 7, "weight": 18, "slug": "vicecream-23722"},
     ]},
     "2": {"name": "Кейс 2", "price": 10, "pool": [
+        {"name": "Lucky Locket #33155", "type": "nft", "sell": 45, "weight": 8, "slug": "luckylocket-33155"},
+        {"name": "Lucky Locket #9309", "type": "nft", "sell": 45, "weight": 14, "slug": "luckylocket-9309"},
+        {"name": "Lucky Locket #18201", "type": "nft", "sell": 45, "weight": 18, "slug": "luckylocket-18201"},
+        {"name": "UFC Strike #7227", "type": "nft", "sell": 35, "weight": 22, "slug": "ufcstrike-7227"},
+        {"name": "UFC Strike #49759", "type": "nft", "sell": 35, "weight": 26, "slug": "ufcstrike-49759"},
+        {"name": "UFC Strike #25876", "type": "nft", "sell": 35, "weight": 30, "slug": "ufcstrike-25876"},
+        {"name": "UFC Strike #54658", "type": "nft", "sell": 35, "weight": 10, "slug": "ufcstrike-54658"},
+        {"name": "Fine Pen #37749", "type": "nft", "sell": 25, "weight": 12, "slug": "finepen-37749"},
+        {"name": "Fine Pen #22177", "type": "nft", "sell": 25, "weight": 14, "slug": "finepen-22177"},
+        {"name": "Fine Pen #39749", "type": "nft", "sell": 25, "weight": 16, "slug": "finepen-39749"},
+        {"name": "Fine Pen #10376", "type": "nft", "sell": 25, "weight": 18, "slug": "finepen-10376"},
+        {"name": "Fine Pen #3963", "type": "nft", "sell": 25, "weight": 20, "slug": "finepen-3963"},
         {"name": "+3 ГРАМ", "type": "money", "amount": 3, "weight": 77},
         {"name": "+1,5 ГРАМ", "type": "money", "amount": 1.5, "weight": 72},
         {"name": "+5,5 ГРАМ", "type": "money", "amount": 5.5, "weight": 49},
-        {"name": "Lucky Locket #33155", "type": "nft", "sell": 45, "weight": 8, "slug": "luckylocket-33155"},
-        {"name": "UFC Strike #7227", "type": "nft", "sell": 35, "weight": 14, "slug": "ufcstrike-7227"},
-        {"name": "Fine Pen #37749", "type": "nft", "sell": 25, "weight": 18, "slug": "finepen-37749"},
+        {"name": "+1 ГРАМ", "type": "money", "amount": 1.0, "weight": 90},
     ]},
     "3": {"name": "Кейс 3", "price": 25, "pool": [
+        {"name": "Diamond Ring #17084", "type": "nft", "sell": 80, "weight": 8, "slug": "diamondring-17084"},
+        {"name": "Diamond Ring #26590", "type": "nft", "sell": 80, "weight": 14, "slug": "diamondring-26590"},
+        {"name": "Rare Bird #3754", "type": "nft", "sell": 70, "weight": 18, "slug": "rarebird-3754"},
+        {"name": "Rare Bird #9842", "type": "nft", "sell": 70, "weight": 22, "slug": "rarebird-9842"},
+        {"name": "Voodoo Doll #7864", "type": "nft", "sell": 60, "weight": 26, "slug": "voodoodoll-7864"},
+        {"name": "Voodoo Doll #16527", "type": "nft", "sell": 60, "weight": 30, "slug": "voodoodoll-16527"},
         {"name": "+5 ГРАМ", "type": "money", "amount": 5, "weight": 85},
         {"name": "+10 ГРАМ", "type": "money", "amount": 10, "weight": 65},
         {"name": "+15 ГРАМ", "type": "money", "amount": 15, "weight": 45},
-        {"name": "Diamond Ring #17084", "type": "nft", "sell": 80, "weight": 8, "slug": "diamondring-17084"},
-        {"name": "Rare Bird #3754", "type": "nft", "sell": 70, "weight": 14, "slug": "rarebird-3754"},
-        {"name": "Voodoo Doll #7864", "type": "nft", "sell": 60, "weight": 18, "slug": "voodoodoll-7864"},
+    ]},
+    "4": {"name": "Кейс 4 (Зимний)", "price": 2.0, "pool": [
+        {"name": "CandyCane #91530", "type": "nft", "sell": 12, "weight": 5, "slug": "candycane-91530"},
+        {"name": "CandyCane #18422", "type": "nft", "sell": 12, "weight": 6, "slug": "candycane-18422"},
+        {"name": "HolidayDrink #19673", "type": "nft", "sell": 15, "weight": 7, "slug": "holidaydrink-19673"},
+        {"name": "HolidayDrink #84346", "type": "nft", "sell": 15, "weight": 8, "slug": "holidaydrink-84346"},
+        {"name": "HolidayDrink #16314", "type": "nft", "sell": 15, "weight": 9, "slug": "holidaydrink-16314"},
+        {"name": "HangingStar #16265", "type": "nft", "sell": 18, "weight": 6, "slug": "hangingstar-16265"},
+        {"name": "HangingStar #34800", "type": "nft", "sell": 18, "weight": 7, "slug": "hangingstar-34800"},
+        {"name": "WinterWreath #3931", "type": "nft", "sell": 20, "weight": 6, "slug": "winterwreath-3931"},
+        {"name": "WinterWreath #17072", "type": "nft", "sell": 20, "weight": 7, "slug": "winterwreath-17072"},
+        {"name": "WinterWreath #6388", "type": "nft", "sell": 20, "weight": 8, "slug": "winterwreath-6388"},
+        {"name": "+4 ГРАМ", "type": "money", "amount": 4.0, "weight": 66},
+        {"name": "+2 ГРАМ", "type": "money", "amount": 2.0, "weight": 93},
+        {"name": "+0,5 ГРАМ", "type": "money", "amount": 0.5, "weight": 69},
+        {"name": "+2,1 ГРАМ", "type": "money", "amount": 2.1, "weight": 93.4},
     ]},
 }
 
@@ -306,15 +400,7 @@ def pick(pool):
     return pool[-1]
 
 
-def nft_image_url(slug: str) -> str:
-    return f"https://nft.fragment.com/gift/{slug.lower()}.medium.jpg"
-
-
-def nft_link(slug: str) -> str:
-    return f"https://t.me/nft/{slug}"
-
-
-# ─── ТЕКСТЫ / КЛАВИАТУРЫ (минимум кнопок) ───────────────────
+# ─── ТЕКСТЫ / КЛАВИАТУРЫ ────────────────────────────────────
 def profile_text(profile: dict) -> str:
     name = profile.get("name", "Игрок")
     bal = profile.get("balance", 2.5)
@@ -337,6 +423,8 @@ def profile_text(profile: dict) -> str:
         f"/inv — инвентарь\n"
         f"/top — топ игроков\n"
         f"/bonus — бонус\n"
+        f"/gift — подарить ГРАМ\n"
+        f"/giftnft — подарить NFT\n"
         f"/play — открыть игру"
     )
 
@@ -365,9 +453,13 @@ mine_settings = {}
 def mine_step_mult(size, mines):
     total = size * size
     ratio = mines / total
-    step = 1 + ratio * size * 0.6
-    step = max(1.1, min(1.4, step))
+    step = 1 + ratio * size * 0.35
+    step = max(1.05, min(1.22, step))
     return round(step, 2)
+
+
+def mine_max_mult(size, mines):
+    return {3: 1.8, 5: 2.2, 8: 2.8}.get(mines, 2.2)
 
 
 def mine_grid_kb(g):
@@ -393,6 +485,20 @@ def mine_grid_kb(g):
     return kb.as_markup()
 
 
+def mine_settings_kb(st: dict):
+    kb = InlineKeyboardBuilder()
+    kb.button(text=f"💵 Ставка: {fmt(st['bet'])} ГРАМ", callback_data="noop")
+    kb.button(text="➖", callback_data="mine_bet:minus")
+    kb.button(text="➕", callback_data="mine_bet:plus")
+    kb.button(text=f"💣 Мин: {st['mines']}", callback_data="noop")
+    kb.button(text="3", callback_data="mine_mines:3")
+    kb.button(text="5", callback_data="mine_mines:5")
+    kb.button(text="8", callback_data="mine_mines:8")
+    kb.button(text="▶ Начать игру (5×5)", callback_data="mine_start")
+    kb.adjust(3, 3, 1)
+    return kb.as_markup()
+
+
 # ─── КОМАНДЫ ─────────────────────────────────────────────────
 @dp.message(CommandStart())
 async def cmd_start(message: Message):
@@ -400,14 +506,15 @@ async def cmd_start(message: Message):
     name = message.from_user.first_name or "друг"
     await register_user(uid, name)
     p = await get_profile(uid)
-    await message.answer(profile_text(p))
+    await send_photo_safe(message.chat.id, IMG_PROFILE, profile_text(p))
 
 
 @dp.message(Command("cases"))
 async def cmd_cases(message: Message):
     await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
     bal = await get_balance(message.from_user.id)
-    await message.answer(
+    await send_photo_safe(
+        message.chat.id, IMG_CASES,
         f"🎰 <b>Кейсы</b>\n💎 Баланс: <b>{fmt(bal)} ГРАМ</b>\n\nВыбери кейс:",
         reply_markup=cases_kb(),
     )
@@ -420,13 +527,16 @@ async def cmd_inv(message: Message):
     p = await get_profile(uid)
     inv = p.get("inventory", [])
     if not inv:
-        await message.answer("🎒 <b>Инвентарь</b>\n\nПока пусто — открой кейс, чтобы получить NFT.")
+        await send_photo_safe(message.chat.id, IMG_INV,
+                              "🎒 <b>Инвентарь</b>\n\nПока пусто — открой кейс, чтобы получить NFT.")
         return
     lines = ["🎒 <b>Инвентарь</b>\n"]
     for i, item in enumerate(inv[:10]):
         lines.append(f"{i+1}. <b>{item['name']}</b> — {fmt(item['sell'])} ГРАМ")
     lines.append("\nНажми на подарок ниже, чтобы продать:")
-    await message.answer("\n".join(lines), reply_markup=inv_kb(p))
+    first = inv[0]
+    photo = nft_image_url(first["slug"])
+    await send_photo_safe(message.chat.id, photo, "\n".join(lines), reply_markup=inv_kb(p))
 
 
 @dp.message(Command("mine"))
@@ -437,21 +547,12 @@ async def cmd_mine(message: Message):
         mine_settings[uid] = {"mines": 5, "bet": 1.0}
     st = mine_settings[uid]
     bal = await get_balance(uid)
-    kb = InlineKeyboardBuilder()
-    kb.button(text=f"💵 Ставка: {fmt(st['bet'])} ГРАМ", callback_data="noop")
-    kb.button(text="➖", callback_data="mine_bet:minus")
-    kb.button(text="➕", callback_data="mine_bet:plus")
-    kb.button(text=f"💣 Мин: {st['mines']}", callback_data="noop")
-    kb.button(text="3", callback_data="mine_mines:3")
-    kb.button(text="5", callback_data="mine_mines:5")
-    kb.button(text="8", callback_data="mine_mines:8")
-    kb.button(text="▶ Начать игру (5×5)", callback_data="mine_start")
-    kb.adjust(3, 3, 1)
-    await message.answer(
+    await send_photo_safe(
+        message.chat.id, IMG_MINE,
         f"💣 <b>Минное поле 5×5</b>\n💎 Баланс: <b>{fmt(bal)} ГРАМ</b>\n\n"
         "Выбери ставку и количество мин, затем начни игру.\n"
-        "Открывай 🔵, не попади на 💥.",
-        reply_markup=kb.as_markup(),
+        "Открывай 🔵, не попади на 💥. Множитель ограничен, чтобы игра была честной.",
+        reply_markup=mine_settings_kb(st),
     )
 
 
@@ -472,7 +573,7 @@ async def cmd_top(message: Message):
             medal = medals[i] if i < 3 else f"{i+1}."
             lines.append(f"{medal} <b>{name}</b> — {fmt(bal)} ГРАМ")
         text = "\n".join(lines)
-    await message.answer(text)
+    await send_photo_safe(message.chat.id, IMG_TOP, text)
 
 
 @dp.message(Command("bonus"))
@@ -481,7 +582,8 @@ async def cmd_bonus(message: Message):
     await register_user(uid, message.from_user.first_name or "Игрок")
     p = await get_profile(uid)
     if not bonus_available(p):
-        await message.answer(
+        await send_photo_safe(
+            message.chat.id, IMG_BONUS,
             f"🎁 Бонус ещё не готов.\nОсталось: <b>{fmt_time(bonus_left(p))}</b>\n"
             f"💎 Баланс: <b>{fmt(p.get('balance', 2.5))} ГРАМ</b>"
         )
@@ -489,7 +591,8 @@ async def cmd_bonus(message: Message):
     p["bonus_last"] = time.time()
     p["balance"] = round(float(p.get("balance", 2.5)) + BONUS_AMOUNT, 2)
     await set_profile(uid, p)
-    await message.answer(
+    await send_photo_safe(
+        message.chat.id, IMG_BONUS,
         f"🎁 Бонус получен: <b>+{fmt(BONUS_AMOUNT)} ГРАМ</b>\n"
         f"💎 Баланс: <b>{fmt(p['balance'])} ГРАМ</b>"
     )
@@ -500,13 +603,14 @@ async def cmd_play(message: Message):
     await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
     kb = InlineKeyboardBuilder()
     kb.button(text="🎮 Играть", web_app=WebAppInfo(url=WEBAPP_URL))
-    await message.answer("🚀 Открываю игру — жми кнопку ниже:", reply_markup=kb.as_markup())
+    await send_photo_safe(message.chat.id, IMG_MAIN, "🚀 Открываю игру — жми кнопку ниже:", reply_markup=kb.as_markup())
 
 
 @dp.message(Command("help"))
 async def cmd_help(message: Message):
     await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
-    await message.answer(
+    await send_photo_safe(
+        message.chat.id, IMG_MAIN,
         "<b>Команды:</b>\n"
         "/start — профиль\n"
         "/cases — кейсы\n"
@@ -514,9 +618,115 @@ async def cmd_help(message: Message):
         "/inv — инвентарь\n"
         "/top — топ игроков\n"
         "/bonus — бонус\n"
+        "/gift — подарить ГРАМ (реплай + /gift 5)\n"
+        "/giftnft — подарить NFT (реплай + /giftnft 1)\n"
         "/play — открыть игру\n"
         "/help — помощь"
     )
+
+
+# ─── ПОДАРКИ ────────────────────────────────────────────────
+@dp.message(Command("gift"))
+async def cmd_gift(message: Message):
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/gift 5</code> (сумма в ГРАМ)")
+        return
+    try:
+        amount = float(args[1].replace(",", "."))
+    except Exception:
+        await message.answer("Неверная сумма. Пример: <code>/gift 5</code>")
+        return
+    if amount <= 0:
+        await message.answer("Сумма должна быть больше 0")
+        return
+    if not message.reply_to_message or not message.reply_to_message.from_user:
+        await message.answer("Нужно ответить на сообщение того, кому даришь")
+        return
+    target = message.reply_to_message.from_user
+    if target.id == message.from_user.id:
+        await message.answer("Нельзя подарить самому себе")
+        return
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(target.id, target.first_name or "Игрок")
+    bal = await get_balance(uid)
+    if bal < amount:
+        await message.answer(f"Недостаточно ГРАМ. Баланс: {fmt(bal)}")
+        return
+    await change_balance(uid, -amount, message.from_user.first_name)
+    new_t_bal = await change_balance(target.id, amount, target.first_name)
+    await send_photo_safe(
+        message.chat.id, IMG_GIFT,
+        f"🎁 Подарок отправлен!\n"
+        f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
+        f"Сумма: <b>{fmt(amount)} ГРАМ</b>\n"
+        f"Твой баланс: <b>{fmt(await get_balance(uid))} ГРАМ</b>"
+    )
+    try:
+        await send_photo_safe(
+            target.id, IMG_GIFT,
+            f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n"
+            f"Сумма: <b>{fmt(amount)} ГРАМ</b>\n"
+            f"Твой баланс: <b>{fmt(new_t_bal)} ГРАМ</b>"
+        )
+    except Exception:
+        pass
+
+
+@dp.message(Command("giftnft"))
+async def cmd_giftnft(message: Message):
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/giftnft 1</code> (номер NFT из /inv)")
+        return
+    try:
+        idx = int(args[1]) - 1
+    except Exception:
+        await message.answer("Неверный номер. Пример: <code>/giftnft 1</code>")
+        return
+    if not message.reply_to_message or not message.reply_to_message.from_user:
+        await message.answer("Нужно ответить на сообщение того, кому даришь")
+        return
+    target = message.reply_to_message.from_user
+    if target.id == message.from_user.id:
+        await message.answer("Нельзя подарить самому себе")
+        return
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(target.id, target.first_name or "Игрок")
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        inv = p.get("inventory", [])
+        if idx < 0 or idx >= len(inv):
+            await message.answer("Нет такого NFT в инвентаре. Проверь /inv")
+            return
+        item = inv.pop(idx)
+        p["inventory"] = inv
+        data[str(uid)] = p
+        tp = _clean_profile(data.get(str(target.id)))
+        t_inv = tp.get("inventory", [])
+        t_inv.append(item)
+        tp["inventory"] = t_inv
+        data[str(target.id)] = tp
+        _save_raw(data)
+    await send_photo_safe(
+        message.chat.id, nft_image_url(item["slug"]),
+        f"🎁 NFT подарен!\n"
+        f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
+        f"Подарок: <b>{item['name']}</b>"
+    )
+    img = nft_image_url(item["slug"])
+    link = nft_link(item["slug"])
+    try:
+        await send_photo_safe(
+            target.id, img,
+            f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n\n"
+            f"<a href=\"{link}\">Открыть подарок в Telegram</a>",
+        )
+    except Exception:
+        pass
 
 
 # ─── CALLBACK: КЕЙСЫ ────────────────────────────────────────
@@ -539,7 +749,9 @@ async def cb_case_open(call: CallbackQuery):
 
     if prize["type"] == "money":
         bal = await change_balance(uid, prize["amount"], player_name)
-        await call.message.edit_text(
+        case_img = IMG_CASE4 if key == "4" else IMG_CASE_MONEY
+        await edit_or_photo(
+            call, case_img,
             f"🎰 <b>{c['name']}</b>\n\n"
             f"💰 <b>{prize['name']}</b>\nЗачислено на баланс.\n\n"
             f"💎 Баланс: <b>{fmt(bal)} ГРАМ</b>"
@@ -547,6 +759,7 @@ async def cb_case_open(call: CallbackQuery):
         await call.answer("Крутим...")
         asyncio.create_task(broadcast_news(
             f"🎉 Пользователь <b>{player_name}</b> открыл <b>{c['name']}</b> и выиграл <b>{prize['name']}</b>!",
+            photo=case_img,
             exclude_uid=uid,
             exclude_chat_id=src_chat,
         ))
@@ -573,11 +786,7 @@ async def cb_case_open(call: CallbackQuery):
     kb.button(text="🎁 Открыть NFT", url=link)
     kb.adjust(1, 1)
 
-    try:
-        await call.message.delete()
-    except Exception:
-        pass
-    await call.message.answer_photo(photo=img, caption=caption, reply_markup=kb.as_markup())
+    await send_photo_safe(call.message.chat.id, img, caption, reply_markup=kb.as_markup(), delete_msg=call.message)
     await call.answer("Подарок!")
     asyncio.create_task(broadcast_news(
         f"🎉 Пользователь <b>{player_name}</b> открыл <b>{c['name']}</b> и выиграл <b>{prize['name']}</b>!",
@@ -607,7 +816,8 @@ async def cb_sell_inv(call: CallbackQuery):
         _save_raw(data)
     new_bal = p["balance"]
     await call.answer(f"+{fmt(item['sell'])} ГРАМ!", show_alert=True)
-    await call.message.edit_text(
+    await edit_or_photo(
+        call, nft_image_url(item["slug"]),
         f"💸 <b>Продано:</b> {item['name']}\n"
         f"Зачислено: <b>+{fmt(item['sell'])} ГРАМ</b>\n\n"
         f"💎 Баланс: <b>{fmt(new_bal)} ГРАМ</b>\n"
@@ -615,6 +825,7 @@ async def cb_sell_inv(call: CallbackQuery):
     )
     asyncio.create_task(broadcast_news(
         f"💸 Пользователь <b>{call.from_user.first_name or 'Игрок'}</b> продал <b>{item['name']}</b> за <b>{fmt(item['sell'])} ГРАМ</b>",
+        photo=IMG_SELL,
         exclude_uid=uid,
     ))
 
@@ -631,17 +842,7 @@ async def cb_mine_bet(call: CallbackQuery):
         st["bet"] = round(min(10.0, st["bet"] + 0.5), 2)
     else:
         st["bet"] = round(max(0.5, st["bet"] - 0.5), 2)
-    kb = InlineKeyboardBuilder()
-    kb.button(text=f"💵 Ставка: {fmt(st['bet'])} ГРАМ", callback_data="noop")
-    kb.button(text="➖", callback_data="mine_bet:minus")
-    kb.button(text="➕", callback_data="mine_bet:plus")
-    kb.button(text=f"💣 Мин: {st['mines']}", callback_data="noop")
-    kb.button(text="3", callback_data="mine_mines:3")
-    kb.button(text="5", callback_data="mine_mines:5")
-    kb.button(text="8", callback_data="mine_mines:8")
-    kb.button(text="▶ Начать игру (5×5)", callback_data="mine_start")
-    kb.adjust(3, 3, 1)
-    await call.message.edit_reply_markup(reply_markup=kb.as_markup())
+    await call.message.edit_reply_markup(reply_markup=mine_settings_kb(st))
     await call.answer()
 
 
@@ -652,18 +853,7 @@ async def cb_mine_mines(call: CallbackQuery):
         mine_settings[uid] = {"mines": 5, "bet": 1.0}
     m = int(call.data.split(":")[1])
     mine_settings[uid]["mines"] = m
-    st = mine_settings[uid]
-    kb = InlineKeyboardBuilder()
-    kb.button(text=f"💵 Ставка: {fmt(st['bet'])} ГРАМ", callback_data="noop")
-    kb.button(text="➖", callback_data="mine_bet:minus")
-    kb.button(text="➕", callback_data="mine_bet:plus")
-    kb.button(text=f"💣 Мин: {st['mines']}", callback_data="noop")
-    kb.button(text="3", callback_data="mine_mines:3")
-    kb.button(text="5", callback_data="mine_mines:5")
-    kb.button(text="8", callback_data="mine_mines:8")
-    kb.button(text="▶ Начать игру (5×5)", callback_data="mine_start")
-    kb.adjust(3, 3, 1)
-    await call.message.edit_reply_markup(reply_markup=kb.as_markup())
+    await call.message.edit_reply_markup(reply_markup=mine_settings_kb(mine_settings[uid]))
     await call.answer()
 
 
@@ -692,14 +882,17 @@ async def cb_mine_start(call: CallbackQuery):
     }
     await change_balance(uid, -bet, call.from_user.first_name)
     step = mine_step_mult(size, mines)
+    max_m = mine_max_mult(size, mines)
     g = mine_games[uid]
-    await call.message.edit_text(
+    await send_photo_safe(
+        call.message.chat.id, IMG_MINE,
         f"💣 <b>Минное поле</b>\n"
         f"Ставка: {fmt(bet)} ГРАМ · Мин: {mines}\n"
         f"Открыто: 0 / {size*size - mines}\n"
-        f"Множитель за клетку: ×{step}\n\n"
+        f"Множитель за клетку: ×{step} · Максимум ×{max_m}\n\n"
         "Жми 🔵:",
         reply_markup=mine_grid_kb(g),
+        delete_msg=call.message,
     )
     await call.answer()
 
@@ -719,39 +912,59 @@ async def cb_mine_click(call: CallbackQuery):
         g["active"] = False
         g["lost"] = True
         bal = await get_balance(uid)
-        await call.message.edit_text(
+        await send_photo_safe(
+            call.message.chat.id, IMG_MINE_LOSE,
             f"💥 <b>Мина!</b>\nСтавка {fmt(g['bet'])} ГРАМ потеряна.\n\n"
             f"💎 Баланс: <b>{fmt(bal)} ГРАМ</b>",
             reply_markup=mine_grid_kb(g),
+            delete_msg=call.message,
         )
         await call.answer("Мина!")
         return
     g["opened"].add(idx)
     step = mine_step_mult(g["size"], g["mines"])
-    mult = min(6.0, step ** len(g["opened"]))
+    max_m = mine_max_mult(g["size"], g["mines"])
+    mult = min(max_m, step ** len(g["opened"]))
     g["win"] = round(g["bet"] * mult, 2)
     safe_total = g["size"] * g["size"] - g["mines"]
     if len(g["opened"]) >= safe_total:
         g["active"] = False
         bal = await change_balance(uid, g["win"], call.from_user.first_name)
-        await call.message.edit_text(
+        await send_photo_safe(
+            call.message.chat.id, IMG_MINE_WIN,
             f"🎉 <b>Поле пройдено!</b>\nВыигрыш: <b>{fmt(g['win'])} ГРАМ</b>\n\n"
-            f"💎 Баланс: <b>{fmt(bal)} ГРАМ</b>"
+            f"💎 Баланс: <b>{fmt(bal)} ГРАМ</b>",
+            delete_msg=call.message,
         )
         await call.answer("Победа!")
         asyncio.create_task(broadcast_news(
             f"💣 Пользователь <b>{call.from_user.first_name or 'Игрок'}</b> прошёл Минное поле и выиграл <b>{fmt(g['win'])} ГРАМ</b>!",
+            photo=IMG_MINE_WIN,
             exclude_uid=uid,
         ))
         return
-    await call.message.edit_text(
-        f"💣 <b>Минное поле</b>\n"
-        f"Ставка: {fmt(g['bet'])} ГРАМ · Мин: {g['mines']}\n"
-        f"Открыто: {len(g['opened'])} / {safe_total}\n"
-        f"Выигрыш: <b>{fmt(g['win'])} ГРАМ</b>\n\n"
-        "Жми 🔵:",
-        reply_markup=mine_grid_kb(g),
-    )
+    try:
+        await call.message.edit_caption(
+            caption=(
+                f"💣 <b>Минное поле</b>\n"
+                f"Ставка: {fmt(g['bet'])} ГРАМ · Мин: {g['mines']}\n"
+                f"Открыто: {len(g['opened'])} / {safe_total}\n"
+                f"Выигрыш: <b>{fmt(g['win'])} ГРАМ</b> (×{mult})\n\n"
+                "Жми 🔵:"
+            ),
+            reply_markup=mine_grid_kb(g),
+        )
+    except Exception:
+        await send_photo_safe(
+            call.message.chat.id, IMG_MINE,
+            f"💣 <b>Минное поле</b>\n"
+            f"Ставка: {fmt(g['bet'])} ГРАМ · Мин: {g['mines']}\n"
+            f"Открыто: {len(g['opened'])} / {safe_total}\n"
+            f"Выигрыш: <b>{fmt(g['win'])} ГРАМ</b> (×{mult})\n\n"
+            "Жми 🔵:",
+            reply_markup=mine_grid_kb(g),
+            delete_msg=call.message,
+        )
     await call.answer()
 
 
@@ -764,13 +977,16 @@ async def cb_mine_cashout(call: CallbackQuery):
         return
     g["active"] = False
     bal = await change_balance(uid, g["win"], call.from_user.first_name)
-    await call.message.edit_text(
-        f"💰 Забрано <b>{fmt(g['win'])} ГРАМ</b>\n\n💎 Баланс: <b>{fmt(bal)} ГРАМ</b>"
+    await send_photo_safe(
+        call.message.chat.id, IMG_MINE_WIN,
+        f"💰 Забрано <b>{fmt(g['win'])} ГРАМ</b>\n\n💎 Баланс: <b>{fmt(bal)} ГРАМ</b>",
+        delete_msg=call.message,
     )
     await call.answer("Забрано")
-    if g["win"] >= 1.0:
+    if g["win"] >= 1.5:
         asyncio.create_task(broadcast_news(
             f"💣 Пользователь <b>{call.from_user.first_name or 'Игрок'}</b> забрал в Минном поле <b>{fmt(g['win'])} ГРАМ</b>!",
+            photo=IMG_MINE_WIN,
             exclude_uid=uid,
         ))
 
@@ -791,8 +1007,8 @@ async def on_my_chat_member(event: ChatMemberUpdated):
     if old in ("left", "kicked") and new in ("member", "administrator"):
         await add_chat(chat.id, chat.title or "Группа")
         try:
-            await bot.send_message(
-                chat.id,
+            await send_photo_safe(
+                chat.id, IMG_MAIN,
                 "👋 <b>Astra Market</b> на связи!\n\n"
                 "Команды:\n"
                 "/start — профиль\n"
@@ -801,6 +1017,8 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "/inv — инвентарь\n"
                 "/top — топ игроков\n"
                 "/bonus — бонус\n"
+                "/gift — подарить ГРАМ\n"
+                "/giftnft — подарить NFT\n"
                 "/play — открыть игру",
             )
         except Exception:
@@ -821,6 +1039,8 @@ async def on_startup():
         BotCommand(command="inv", description="Инвентарь"),
         BotCommand(command="top", description="Топ игроков"),
         BotCommand(command="bonus", description="Бонус"),
+        BotCommand(command="gift", description="Подарить ГРАМ"),
+        BotCommand(command="giftnft", description="Подарить NFT"),
         BotCommand(command="play", description="Открыть игру"),
         BotCommand(command="help", description="Помощь"),
     ])
