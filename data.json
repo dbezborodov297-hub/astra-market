@@ -124,9 +124,9 @@
       },
       "created_at": 1798202786,
       "ends_at": 1798206386,
-      "finished": false,
+      "finished": true,
       "winner_ids": [],
-      "deleted": false
+      "deleted": true
     },
     "gw1798203527_519": {
       "id": "gw1798203527_519",
