@@ -39,9 +39,15 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 388.4,
-    "bonus_last": 1798171982.9262757,
-    "inventory": []
+    "balance": 385.05,
+    "bonus_last": 1798179649.9471207,
+    "inventory": [
+      {
+        "name": "WinterWreath #3931",
+        "slug": "winterwreath-3931",
+        "sell": 20
+      }
+    ]
   },
   "8873673604": {
     "name": "Wweqww",
