@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 65.09,
+    "balance": 58.69,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -38,6 +38,11 @@
         "name": "Vice Cream #86730",
         "slug": "vicecream-86730",
         "sell": 5
+      },
+      {
+        "name": "Lucky Locket #18201",
+        "slug": "luckylocket-18201",
+        "sell": 45
       }
     ]
   },
@@ -105,7 +110,7 @@
   },
   "8205354321": {
     "name": "Зебра",
-    "balance": 2.5,
+    "balance": 65.3,
     "bonus_last": 0,
     "inventory": []
   }
