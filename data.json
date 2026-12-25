@@ -13,20 +13,21 @@
   },
   "_users": {
     "8907438590": "Вarkichn",
-    "8851636989": "Bespredelщik"
+    "8851636989": "Bespredelщik",
+    "7969734487": "kosovaa"
   },
   "_chats": {
     "-1005857298843": "Фilocoфия"
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 2.5,
+    "balance": 32.5,
     "bonus_last": 0,
     "inventory": []
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 106.95,
+    "balance": 76.95,
     "bonus_last": 1798168375.5222564,
     "inventory": [
       {
