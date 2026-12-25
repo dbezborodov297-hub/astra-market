@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 82.59,
+    "balance": 65.09,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -28,6 +28,16 @@
         "name": "HolidayDrink #84346",
         "slug": "holidaydrink-84346",
         "sell": 15
+      },
+      {
+        "name": "Vice Cream #116944",
+        "slug": "vicecream-116944",
+        "sell": 8
+      },
+      {
+        "name": "Vice Cream #86730",
+        "slug": "vicecream-86730",
+        "sell": 5
       }
     ]
   },
