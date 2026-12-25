@@ -1,11 +1,14 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 2.35,
+    "balance": 2.45,
     "bonus_last": 1798166358.7815654,
     "inventory": []
   },
   "_users": {
     "8907438590": "Вarkichn"
+  },
+  "_chats": {
+    "-1005857298843": "Фilocoфия"
   }
 }
