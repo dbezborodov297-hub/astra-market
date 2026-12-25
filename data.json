@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 47.93,
+    "balance": 48.09,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -21,24 +21,30 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 42.5,
+    "balance": 32.5,
     "bonus_last": 0,
-    "inventory": []
+    "inventory": [
+      {
+        "name": "Fine Pen #39749",
+        "slug": "finepen-39749",
+        "sell": 25
+      },
+      {
+        "name": "Lucky Locket #9309",
+        "slug": "luckylocket-9309",
+        "sell": 45
+      }
+    ]
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 20.05,
+    "balance": 0.85,
     "bonus_last": 1798168375.5222564,
     "inventory": [
       {
         "name": "Vice Cream #23722",
         "slug": "vicecream-23722",
         "sell": 7
-      },
-      {
-        "name": "Fine Pen #39749",
-        "slug": "finepen-39749",
-        "sell": 25
       },
       {
         "name": "Lucky Locket #18201",
@@ -74,6 +80,21 @@
         "name": "HolidayDrink #16314",
         "slug": "holidaydrink-16314",
         "sell": 15
+      },
+      {
+        "name": "HolidayDrink #16314",
+        "slug": "holidaydrink-16314",
+        "sell": 15
+      },
+      {
+        "name": "Lucky Locket #9309",
+        "slug": "luckylocket-9309",
+        "sell": 45
+      },
+      {
+        "name": "Vice Cream #115032",
+        "slug": "vicecream-115032",
+        "sell": 6
       }
     ]
   }
