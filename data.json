@@ -39,13 +39,13 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 149.8,
+    "balance": 44.1,
     "bonus_last": 0,
     "inventory": []
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 10.11,
+    "balance": 6.51,
     "bonus_last": 1798179649.9471207,
     "inventory": []
   },
@@ -154,8 +154,23 @@
       },
       "created_at": 1798205616,
       "ends_at": 1798209216,
-      "finished": false,
-      "deleted": false,
+      "finished": true,
+      "deleted": true,
+      "winner_ids": []
+    },
+    "gw1798205714_826": {
+      "id": "gw1798205714_826",
+      "slug": "PlushPepe-1428",
+      "name": "PlushPepe #1428",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [],
+      "participants_names": {},
+      "created_at": 1798205714,
+      "ends_at": 1798209314,
+      "finished": true,
+      "deleted": true,
       "winner_ids": []
     }
   }
