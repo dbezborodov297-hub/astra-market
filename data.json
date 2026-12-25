@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 79.59,
+    "balance": 77.59,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -45,7 +45,7 @@
   "_chats": {},
   "7969734487": {
     "name": "kosovaa",
-    "balance": 27.6,
+    "balance": 25.6,
     "bonus_last": 0,
     "inventory": [
       {
@@ -62,14 +62,25 @@
         "name": "Fine Pen #39749",
         "slug": "finepen-39749",
         "sell": 25
+      },
+      {
+        "name": "HangingStar #34800",
+        "slug": "hangingstar-34800",
+        "sell": 18
       }
     ]
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 651.45,
+    "balance": 649.45,
     "bonus_last": 1798179649.9471207,
-    "inventory": []
+    "inventory": [
+      {
+        "name": "CandyCane #18422",
+        "slug": "candycane-18422",
+        "sell": 12
+      }
+    ]
   },
   "8873673604": {
     "name": "Wweqww",
