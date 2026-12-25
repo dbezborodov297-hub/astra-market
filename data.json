@@ -23,6 +23,16 @@
         "name": "Firework #3333",
         "slug": "firework-3333",
         "sell": 35
+      },
+      {
+        "name": "Diamond Ring #26590",
+        "slug": "diamondring-26590",
+        "sell": 88.0
+      },
+      {
+        "name": "Voodoo Doll #16527",
+        "slug": "voodoodoll-16527",
+        "sell": 66.0
       }
     ]
   },
