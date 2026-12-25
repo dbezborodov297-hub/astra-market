@@ -48,6 +48,11 @@
         "name": "Firework #3333",
         "slug": "firework-3333",
         "sell": 35
+      },
+      {
+        "name": "Rare Bird #9842",
+        "slug": "rarebird-9842",
+        "sell": 70
       }
     ]
   },
@@ -118,7 +123,7 @@
   },
   "8205354321": {
     "name": "Зебра",
-    "balance": 61.74,
+    "balance": 59.24,
     "bonus_last": 0,
     "inventory": []
   },
