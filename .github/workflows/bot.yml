@@ -1,12 +1,39 @@
 name: Bot
-on: [push, workflow_dispatch]
+
+on:
+  push:
+    paths-ignore:
+      - 'data.json'
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: actions/setup-python@v5
-        with: { python-version: "3.11" }
-      - run: pip install aiogram==3.7.0 aiohttp
+        with:
+          python-version: "3.11"
+
+      - run: pip install aiogram==3.7.0
+
       - run: python bot.py
+
+      - name: Save data.json
+        if: always()
+        run: |
+          git config user.name "astra-bot"
+          git config user.email "bot@astra.local"
+          git add data.json || true
+          git diff --cached --quiet || git commit -m "update data [skip ci]"
+          git pull --rebase origin main || true
+          git push origin HEAD:main || true
