@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 263.06,
+    "balance": 213.06,
     "bonus_last": 1798171582.9376757,
     "inventory": [
       {
@@ -44,7 +44,9 @@
     "8851636989": "Bespredelщik",
     "7969734487": "kosovaa"
   },
-  "_chats": {},
+  "_chats": {
+    "-1005857298843": "Фilocoфия"
+  },
   "7969734487": {
     "name": "kosovaa",
     "balance": 91.1,
@@ -104,7 +106,7 @@
   },
   "7117203529": {
     "name": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉",
-    "balance": 2.5,
+    "balance": 52.5,
     "bonus_last": 0,
     "inventory": []
   },
