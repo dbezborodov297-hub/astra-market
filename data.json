@@ -72,7 +72,7 @@
   "_chats": {},
   "7969734487": {
     "name": "kosovaa",
-    "balance": 82.1,
+    "balance": 63.1,
     "bonus_last": 0,
     "inventory": [
       {
@@ -109,20 +109,29 @@
         "name": "Lucky Locket #18201",
         "slug": "luckylocket-18201",
         "sell": 45
+      },
+      {
+        "name": "Fine Pen #39749",
+        "slug": "finepen-39749",
+        "sell": 25
+      },
+      {
+        "name": "Voodoo Doll #16527",
+        "slug": "voodoodoll-16527",
+        "sell": 60
+      },
+      {
+        "name": "UFC Strike #49759",
+        "slug": "ufcstrike-49759",
+        "sell": 35
       }
     ]
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 312.05,
+    "balance": 268.55,
     "bonus_last": 1798179649.9471207,
-    "inventory": [
-      {
-        "name": "Fine Pen #39749",
-        "slug": "finepen-39749",
-        "sell": 25
-      }
-    ]
+    "inventory": []
   },
   "8873673604": {
     "name": "Wweqww",
