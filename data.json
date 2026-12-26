@@ -198,8 +198,12 @@
       "chat_id": 8907438590,
       "creator": 8907438590,
       "winners": 1,
-      "participants": [],
-      "participants_names": {},
+      "participants": [
+        "8907438590"
+      ],
+      "participants_names": {
+        "8907438590": "Вarkichn"
+      },
       "created_at": 1798265558,
       "ends_at": 1798269158,
       "finished": false,
