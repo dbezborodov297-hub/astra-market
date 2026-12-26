@@ -13,7 +13,11 @@
     "snowflakes": 0,
     "turnover": 1200.0,
     "avatar": "https://t.me/i/userpic/320/Darkwqqw.jpg",
-    "equipped": null,
+    "equipped": {
+      "name": "DurovsGlasses #1238",
+      "slug": "DurovsGlasses-1238",
+      "sell": 4800.0
+    },
     "equipped_scale": 1.0
   },
   "_users": {
