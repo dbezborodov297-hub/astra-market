@@ -4,6 +4,7 @@ import json
 import random
 import time
 import re
+import math
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
@@ -22,7 +23,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8706998547:AAF8ACsxYqQzJdBMk46ll5YSiaJNGZ9nL2E"
+BOT_TOKEN = "8706998547:AAERrDmoGxdLSehHBBTdxmybTg2O8vELOg8"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -37,6 +38,8 @@ dp = Dispatcher()
 DATA_FILE = "data.json"
 BONUS_INTERVAL = 600
 BONUS_AMOUNT = 0.05
+MAX_LEVEL = 85
+LEVEL_BASE = 1200.0  # оборот для 1 уровня
 
 _data_lock = asyncio.Lock()
 _dirty = False
@@ -76,6 +79,50 @@ async def fetch_nft_price_stars(slug: str) -> float:
     base = 15.0
     seed = sum(ord(c) for c in slug.lower())
     return round(base + (seed % 200) / 10.0, 2)
+
+
+# ─── УРОВНИ ──────────────────────────────────────────────────
+def level_requirement(level: int) -> float:
+    """Сколько звёзд оборота нужно для достижения уровня (с 1 по 85).
+    Уровень 1 = 1200 звёзд, дальше растёт."""
+    if level <= 0:
+        return 0.0
+    if level == 1:
+        return LEVEL_BASE
+    # прогрессия: каждый следующий уровень требует примерно на 8-12% больше
+    req = LEVEL_BASE
+    for i in range(2, level + 1):
+        # плавное нарастание: 1.12, 1.13, ... с небольшим замедлением
+        factor = 1.0 + 0.12 * (1.0 - (i - 2) * 0.008)
+        req *= factor
+    return round(req, 2)
+
+
+def level_from_turnover(turnover: float) -> int:
+    """Определить уровень по накопленному обороту."""
+    lvl = 0
+    total_needed = 0.0
+    for i in range(1, MAX_LEVEL + 1):
+        total_needed += level_requirement(i)
+        if turnover >= total_needed:
+            lvl = i
+        else:
+            break
+    return lvl
+
+
+def level_progress(turnover: float):
+    """Вернуть (уровень, текущий оборот в уровне, нужно для следующего)."""
+    lvl = 0
+    total_needed = 0.0
+    for i in range(1, MAX_LEVEL + 1):
+        req = level_requirement(i)
+        if turnover >= total_needed + req:
+            total_needed += req
+            lvl = i
+        else:
+            return lvl, round(turnover - total_needed, 2), req
+    return MAX_LEVEL, round(turnover - total_needed, 2), 0.0
 
 
 def _load_raw() -> dict:
@@ -142,7 +189,14 @@ async def periodic_git_sync():
 
 
 def _default_profile(name: str = "Игрок") -> dict:
-    return {"name": name, "balance": 2.5, "bonus_last": 0, "inventory": [], "snowflakes": 0}
+    return {
+        "name": name,
+        "balance": 2.5,
+        "bonus_last": 0,
+        "inventory": [],
+        "snowflakes": 0,
+        "turnover": 0.0,
+    }
 
 
 def _clean_profile(rec: dict) -> dict:
@@ -154,6 +208,7 @@ def _clean_profile(rec: dict) -> dict:
     if not isinstance(rec.get("inventory"), list):
         rec["inventory"] = []
     rec.setdefault("snowflakes", 0)
+    rec.setdefault("turnover", 0.0)
     return rec
 
 
@@ -188,6 +243,19 @@ async def change_balance(uid: int, delta: float, name: str = None) -> float:
         data[str(uid)] = p
         _save_raw(data)
         return new_bal
+
+
+async def add_turnover(uid: int, amount: float) -> float:
+    """Добавить оборот (при ставках/покупках кейсов)."""
+    if amount <= 0:
+        return 0.0
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        p["turnover"] = round(float(p.get("turnover", 0.0)) + float(amount), 2)
+        data[str(uid)] = p
+        _save_raw(data)
+        return p["turnover"]
 
 
 async def add_snowflakes(uid: int, amount: int) -> int:
@@ -1273,8 +1341,9 @@ async def cmd_giveaways(message: Message):
 
 
 # ─── КЕЙСЫ ───────────────────────────────────────────────────
+# ─── ИЗМЕНЕНО: обновлены цены кейсов ───
 CASES = {
-    "1": {"name": "Кейс 1", "price": 0.55, "pool": [
+    "1": {"name": "Кейс 1", "price": 1.0, "pool": [
         {"name": "Vice Cream #116662", "type": "nft", "sell": 9.9, "weight": 2, "slug": "vicecream-116662"},
         {"name": "Vice Cream #34912", "type": "nft", "sell": 8.8, "weight": 3, "slug": "vicecream-34912"},
         {"name": "Vice Cream #116944", "type": "nft", "sell": 8.8, "weight": 4, "slug": "vicecream-116944"},
@@ -1285,7 +1354,7 @@ CASES = {
         {"name": "+0,66⭐", "type": "money", "amount": 0.66, "weight": 100},
         {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 70},
     ]},
-    "2": {"name": "Кейс 2", "price": 11.0, "pool": [
+    "2": {"name": "Кейс 2", "price": 3.0, "pool": [
         {"name": "Lucky Locket #33155", "type": "nft", "sell": 49.5, "weight": 2, "slug": "luckylocket-33155"},
         {"name": "Lucky Locket #9309", "type": "nft", "sell": 49.5, "weight": 3, "slug": "luckylocket-9309"},
         {"name": "Lucky Locket #18201", "type": "nft", "sell": 49.5, "weight": 4, "slug": "luckylocket-18201"},
@@ -1303,7 +1372,7 @@ CASES = {
         {"name": "+6,05⭐", "type": "money", "amount": 6.05, "weight": 80},
         {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 140},
     ]},
-    "3": {"name": "Кейс 3", "price": 27.5, "pool": [
+    "3": {"name": "Кейс 3", "price": 6.0, "pool": [
         {"name": "Diamond Ring #17084", "type": "nft", "sell": 88.0, "weight": 2, "slug": "diamondring-17084"},
         {"name": "Diamond Ring #26590", "type": "nft", "sell": 88.0, "weight": 3, "slug": "diamondring-26590"},
         {"name": "Rare Bird #3754", "type": "nft", "sell": 77.0, "weight": 4, "slug": "rarebird-3754"},
@@ -1314,7 +1383,7 @@ CASES = {
         {"name": "+11,0⭐", "type": "money", "amount": 11.0, "weight": 100},
         {"name": "+16,5⭐", "type": "money", "amount": 16.5, "weight": 70},
     ]},
-    "4": {"name": "Кейс 4 (Зимний)", "price": 2.2, "pool": [
+    "4": {"name": "Кейс 4 (Зимний)", "price": 2.0, "pool": [
         {"name": "CandyCane #91530", "type": "nft", "sell": 13.2, "weight": 2, "slug": "candycane-91530"},
         {"name": "CandyCane #18422", "type": "nft", "sell": 13.2, "weight": 3, "slug": "candycane-18422"},
         {"name": "HolidayDrink #19673", "type": "nft", "sell": 16.5, "weight": 3, "slug": "holidaydrink-19673"},
@@ -1360,14 +1429,31 @@ CASES = {
 }
 
 
-def pick(pool):
-    total = sum(p["weight"] for p in pool)
-    r = random.uniform(0, total)
+def _nft_bonus_multiplier(uid: int) -> float:
+    """Множитель шанса NFT: +25% базово, +35% для уровней 45–55."""
+    profile = get_profile_sync(uid)
+    turnover = float(profile.get("turnover", 0.0))
+    lvl = level_from_turnover(turnover)
+    if 45 <= lvl <= 55:
+        return 1.35
+    return 1.25
+
+
+def pick(pool, nft_bonus: float = 1.0):
+    """Выбор приза с учётом бонуса на NFT."""
+    adjusted = []
     for p in pool:
-        r -= p["weight"]
+        w = p["weight"]
+        if p.get("type") == "nft":
+            w = w * nft_bonus
+        adjusted.append((p, w))
+    total = sum(w for _, w in adjusted)
+    r = random.uniform(0, total)
+    for p, w in adjusted:
+        r -= w
         if r <= 0:
             return p
-    return pool[-1]
+    return adjusted[-1][0]
 
 
 # ─── PVP ────────────────────────────────────────────────────
@@ -1669,6 +1755,7 @@ async def cb_pvp_start(call: CallbackQuery):
 
     for p in players:
         await change_balance(p["uid"], -bet, p["name"])
+        await add_turnover(p["uid"], bet)
     ch["started"] = True
 
     gid = f"g{int(time.time())}_{random.randint(1000,9999)}"
@@ -1778,7 +1865,8 @@ async def cb_pvp_round(call: CallbackQuery):
              f"Кейс: <b>{c['name']}</b>", ""]
 
     for p in g["players"]:
-        prize = pick(c["pool"])
+        nft_bonus = _nft_bonus_multiplier(p["uid"])
+        prize = pick(c["pool"], nft_bonus)
         val = _case_value(prize)
         p["scars"] = round(p["scars"] + val, 2)
         if prize["type"] == "nft":
@@ -1957,6 +2045,7 @@ async def cmd_upgspin(message: Message):
             await message.answer("Недостаточно ⭐")
             return
         await change_balance(uid, -stake_val)
+        await add_turnover(uid, stake_val)
     else:
         item = await remove_nft_from_inventory(uid, int(st.get("stake_idx", -1)))
         if not item:
@@ -1976,7 +2065,7 @@ async def cmd_upgspin(message: Message):
     )
 
 
-# ─── КРАШ-РАКЕТКА (ОДИНОЧНЫЙ РЕЖИМ + 35 СЕК) ───────────────
+# ─── КРАШ-РАКЕТКА (ОБНОВЛЕНО: ВСЕГДА 35 СЕК) ───────────────
 crash_games = {}
 _crash_seq = 0
 
@@ -2035,6 +2124,7 @@ async def _safe_edit_crash(g: dict, text: str, kb):
 
 
 async def _crash_lobby(gid: str):
+    """Лобби всегда ждёт полные 35 секунд, даже если игрок один."""
     g = crash_games.get(gid)
     if not g:
         return
@@ -2044,8 +2134,6 @@ async def _crash_lobby(gid: str):
             return
         left = int(CRASH_LOBBY_SECONDS - (time.time() - start_ts))
         if left <= 0:
-            break
-        if len(g["players"]) == 1 and time.time() - start_ts >= 3:
             break
         await _safe_edit_crash(g, crash_text(g, left), crash_kb(gid, False))
         await asyncio.sleep(1.0)
@@ -2098,8 +2186,10 @@ async def _crash_run(gid: str, g: dict):
             payout = round(p["bet"] * p.get("cash_mult", 1.0), 2)
             await change_balance(p["uid"], payout)
             await add_snowflakes(p["uid"], 1)
+            await add_turnover(p["uid"], p["bet"])
             results.append(f"✅ <b>{p['name']}</b> забрал {fmt(payout)}⭐ (×{fmt(p.get('cash_mult', 1.0))})")
         else:
+            await add_turnover(p["uid"], p["bet"])
             results.append(f"❌ <b>{p['name']}</b> потерял {fmt(p['bet'])}⭐")
 
     await _safe_edit_crash(
@@ -2119,7 +2209,7 @@ async def cmd_crash(message: Message):
         await message.answer(
             "🚀 <b>Краш-ракетка</b>\n\n"
             "Использование: <code>/crash 5</code> — ставка 5⭐\n"
-            f"Набор в игру: <b>35 секунд</b>. Можно играть одному.\n"
+            f"Набор в игру: <b>{int(CRASH_LOBBY_SECONDS)} секунд</b>. Можно играть одному.\n"
             "Нажми «Зайти в игру», затем в любой момент — «💰 Забрать».\n"
             "За игру начисляются ❄️ снежинки."
         )
@@ -2216,14 +2306,25 @@ def profile_text(profile: dict) -> str:
     bal = profile.get("balance", 2.5)
     inv = len(profile.get("inventory", []))
     snow = profile.get("snowflakes", 0)
+    turnover = float(profile.get("turnover", 0.0))
+    lvl = level_from_turnover(turnover)
+    lvl_now, prog_cur, prog_need = level_progress(turnover)
     if bonus_available(profile):
         bonus_line = "🎁 Бонус доступен — /bonus"
     else:
         bonus_line = f"⏳ Бонус через {fmt_time(bonus_left(profile))}"
+    if lvl >= MAX_LEVEL:
+        lvl_line = f"🏅 Уровень: <b>{MAX_LEVEL}</b> (максимум)"
+    else:
+        lvl_line = (
+            f"🏅 Уровень: <b>{lvl}</b>\n"
+            f"📈 Оборот в уровне: <b>{fmt(prog_cur)}/{fmt(prog_need)}⭐</b>"
+        )
     return (
         f"🎮 <b>Astra Market</b>\n"
         f"━━━━━━━━━━━━━━\n"
         f"👤 <b>{name}</b>\n"
+        f"{lvl_line}\n"
         f"⭐ Баланс: <b>{fmt(bal)}⭐</b>\n"
         f"❄️ Снежинки: <b>{snow}</b>\n"
         f"🎒 NFT в инвентаре: <b>{inv}</b>\n"
@@ -2375,8 +2476,10 @@ def render_top_quote(raw: list, field: str) -> str:
         short_name = (name or "Игрок").replace("\n", " ")[:16]
         if field == "balance":
             lines.append(f"{place} <b>{short_name}</b> — <b>{fmt(val)}⭐</b>")
-        else:
+        elif field == "snowflakes":
             lines.append(f"{place} <b>{short_name}</b> — <b>{int(val)} ❄️</b>")
+        elif field == "level":
+            lines.append(f"{place} <b>{short_name}</b> — <b>Ур. {int(val)}</b>")
     body = "\n".join(lines) if lines else "— пока пусто —"
     return f"<blockquote>{body}</blockquote>"
 
@@ -2387,10 +2490,14 @@ async def cmd_top(message: Message):
     data = _load_raw()
     stars = []
     snow = []
+    levels = []
     for k, v in data.items():
         if isinstance(v, dict) and not k.startswith("_") and "balance" in v:
-            stars.append((v.get("name", "Игрок"), float(v.get("balance", 0))))
-            snow.append((v.get("name", "Игрок"), int(v.get("snowflakes", 0))))
+            name = v.get("name", "Игрок")
+            stars.append((name, float(v.get("balance", 0))))
+            snow.append((name, int(v.get("snowflakes", 0))))
+            lvl = level_from_turnover(float(v.get("turnover", 0.0)))
+            levels.append((name, lvl))
 
     if not stars:
         await message.answer(
@@ -2401,9 +2508,11 @@ async def cmd_top(message: Message):
 
     stars.sort(key=lambda x: x[1], reverse=True)
     snow.sort(key=lambda x: x[1], reverse=True)
+    levels.sort(key=lambda x: x[1], reverse=True)
 
     await message.answer(
         f"🏆 <b>Таблица лидеров</b>\n\n"
+        f"🏅 <b>По уровню</b>\n{render_top_quote(levels, 'level')}\n\n"
         f"⭐ <b>По звёздам</b>\n{render_top_quote(stars, 'balance')}\n\n"
         f"❄️ <b>Зимнее событие — по снежинкам</b>\n{render_top_quote(snow, 'snowflakes')}"
     )
@@ -2500,6 +2609,7 @@ async def cmd_gift(message: Message):
         await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
         return
     await change_balance(uid, -amount, message.from_user.first_name)
+    await add_turnover(uid, amount)
     new_t_bal = await change_balance(target.id, amount, target.first_name)
     await message.answer(
         f"🎁 Подарок отправлен!\n"
@@ -2585,7 +2695,10 @@ async def cb_case_open(call: CallbackQuery):
     player_name = call.from_user.first_name or "Игрок"
     await register_user(uid, player_name)
     await change_balance(uid, -c["price"], player_name)
-    prize = pick(c["pool"])
+    await add_turnover(uid, c["price"])
+
+    nft_bonus = _nft_bonus_multiplier(uid)
+    prize = pick(c["pool"], nft_bonus)
 
     if prize["type"] == "money":
         bal = await change_balance(uid, prize["amount"], player_name)
@@ -2699,6 +2812,7 @@ async def cb_mine_start(call: CallbackQuery):
         "active": True, "lost": False,
     }
     await change_balance(uid, -bet, call.from_user.first_name)
+    await add_turnover(uid, bet)
     step = mine_step_mult(size, mines)
     max_m = mine_max_mult(size, mines)
     g = mine_games[uid]
