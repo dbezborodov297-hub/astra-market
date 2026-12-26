@@ -4,7 +4,8 @@
     "balance": 70.71,
     "bonus_last": 1798263373.6862886,
     "inventory": [],
-    "snowflakes": 11
+    "snowflakes": 11,
+    "turnover": 0.0
   },
   "_users": {
     "8907438590": "Вarkichn",
@@ -423,6 +424,22 @@
       ],
       "sell": 215.0,
       "ended_at": 1798274415.813198
+    },
+    "gw1798274999_331": {
+      "id": "gw1798274999_331",
+      "slug": "HolidayDrink-36180",
+      "name": "HolidayDrink #36180",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [],
+      "participants_names": {},
+      "created_at": 1798274999,
+      "ends_at": 1798276199,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": [],
+      "sell": 14.0
     }
   },
   "8089517133": {
