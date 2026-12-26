@@ -1,11 +1,11 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 110.4,
+    "balance": 190.4,
     "bonus_last": 1798277076.4304101,
     "inventory": [],
     "snowflakes": 14,
-    "turnover": 2479.5,
+    "turnover": 2649.5,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_0.jpg"
   },
   "_users": {
@@ -24,19 +24,9 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 548.43,
+    "balance": 665.73,
     "bonus_last": 1798285601.5600295,
     "inventory": [
-      {
-        "name": "HangingStar #34800",
-        "slug": "hangingstar-34800",
-        "sell": 19.8
-      },
-      {
-        "name": "Fine Pen #37749",
-        "slug": "finepen-37749",
-        "sell": 27.5
-      },
       {
         "name": "Lucky Locket #18201",
         "slug": "luckylocket-18201",
