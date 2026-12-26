@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY"
+BOT_TOKEN = "8873838451:AAFqgFcBdalTPbiYbEsxvzptbrqZGWQHpbQ"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -48,9 +48,10 @@ _dirty = False
 giveaways = {}
 _giveaway_tasks = {}
 _admin_drafts = {}
+chicken_games = {}
 
 
-# ─── GIT СИНХРОНИЗАЦИЯ ──────────────────────────────────────
+# ─── GIT ────────────────────────────────────────────────────
 async def _run_git(*args):
     proc = await asyncio.create_subprocess_exec(
         "git", *args,
@@ -125,18 +126,16 @@ async def git_commit_data(force: bool = False):
 
 
 async def _sync_now():
-    try:
-        await git_commit_data(force=True)
-    except Exception as e:
-        print("_sync_now error:", e)
+    # синхронизация теперь только раз в 180 сек — убрали частые конфликты
+    return
 
 
 async def periodic_git_sync():
     while True:
-        await asyncio.sleep(90)
+        await asyncio.sleep(180)
         try:
             await git_pull_data()
-            await _sync_now()
+            await git_commit_data(force=True)
         except Exception as e:
             print("periodic_git_sync error:", e)
 
@@ -300,36 +299,6 @@ async def register_user(user_id: int, name: str):
         users[key] = name or p.get("name", "Игрок")
         data["_users"] = users
         _save_raw(data)
-    try:
-        p2 = get_profile_sync(user_id)
-        if not p2.get("avatar"):
-            av = await fetch_avatar_url(user_id)
-            if av:
-                p2["avatar"] = av
-                await set_profile(user_id, p2)
-    except Exception as e:
-        print("register_user avatar error:", e)
-
-
-async def add_chat(chat_id: int, title: str):
-    async with _data_lock:
-        data = _load_raw()
-        chats = data.get("_chats")
-        if not isinstance(chats, dict):
-            chats = {}
-        chats[str(chat_id)] = title
-        data["_chats"] = chats
-        _save_raw(data)
-
-
-async def remove_chat(chat_id: int):
-    async with _data_lock:
-        data = _load_raw()
-        chats = data.get("_chats")
-        if isinstance(chats, dict) and str(chat_id) in chats:
-            del chats[str(chat_id)]
-            data["_chats"] = chats
-            _save_raw(data)
 
 
 # ─── УРОВНИ ─────────────────────────────────────────────────
@@ -440,6 +409,268 @@ async def edit_or_photo(call: CallbackQuery, photo: str, caption: str, reply_mar
             await bot.send_message(msg.chat.id, caption, reply_markup=reply_markup)
         except Exception:
             pass
+
+
+# ─── КЕЙСЫ ───────────────────────────────────────────────────
+CASES = {
+    "1": {"name": "Кейс 1", "price": 1.0, "pool": [
+        {"name": "Vice Cream #116662", "type": "nft", "sell": 9.9, "weight": 2, "slug": "vicecream-116662"},
+        {"name": "Vice Cream #34912", "type": "nft", "sell": 8.8, "weight": 3, "slug": "vicecream-34912"},
+        {"name": "Vice Cream #116944", "type": "nft", "sell": 8.8, "weight": 4, "slug": "vicecream-116944"},
+        {"name": "Vice Cream #23722", "type": "nft", "sell": 7.7, "weight": 5, "slug": "vicecream-23722"},
+        {"name": "Vice Cream #115032", "type": "nft", "sell": 6.6, "weight": 6, "slug": "vicecream-115032"},
+        {"name": "Vice Cream #86730", "type": "nft", "sell": 5.5, "weight": 7, "slug": "vicecream-86730"},
+        {"name": "+0,33⭐", "type": "money", "amount": 0.33, "weight": 120},
+        {"name": "+0,66⭐", "type": "money", "amount": 0.66, "weight": 100},
+        {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 70},
+    ]},
+    "2": {"name": "Кейс 2", "price": 3.0, "pool": [
+        {"name": "Lucky Locket #33155", "type": "nft", "sell": 49.5, "weight": 2, "slug": "luckylocket-33155"},
+        {"name": "Lucky Locket #9309", "type": "nft", "sell": 49.5, "weight": 3, "slug": "luckylocket-9309"},
+        {"name": "Lucky Locket #18201", "type": "nft", "sell": 49.5, "weight": 4, "slug": "luckylocket-18201"},
+        {"name": "UFC Strike #7227", "type": "nft", "sell": 38.5, "weight": 5, "slug": "ufcstrike-7227"},
+        {"name": "UFC Strike #49759", "type": "nft", "sell": 38.5, "weight": 6, "slug": "ufcstrike-49759"},
+        {"name": "UFC Strike #25876", "type": "nft", "sell": 38.5, "weight": 7, "slug": "ufcstrike-25876"},
+        {"name": "UFC Strike #54658", "type": "nft", "sell": 38.5, "weight": 8, "slug": "ufcstrike-54658"},
+        {"name": "Fine Pen #37749", "type": "nft", "sell": 27.5, "weight": 3, "slug": "finepen-37749"},
+        {"name": "Fine Pen #22177", "type": "nft", "sell": 27.5, "weight": 4, "slug": "finepen-22177"},
+        {"name": "Fine Pen #39749", "type": "nft", "sell": 27.5, "weight": 5, "slug": "finepen-39749"},
+        {"name": "Fine Pen #10376", "type": "nft", "sell": 27.5, "weight": 6, "slug": "finepen-10376"},
+        {"name": "Fine Pen #3963", "type": "nft", "sell": 27.5, "weight": 7, "slug": "finepen-3963"},
+        {"name": "+3,30⭐", "type": "money", "amount": 3.30, "weight": 120},
+        {"name": "+1,65⭐", "type": "money", "amount": 1.65, "weight": 110},
+        {"name": "+6,05⭐", "type": "money", "amount": 6.05, "weight": 80},
+        {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 140},
+    ]},
+    "3": {"name": "Кейс 3", "price": 6.0, "pool": [
+        {"name": "Diamond Ring #17084", "type": "nft", "sell": 88.0, "weight": 2, "slug": "diamondring-17084"},
+        {"name": "Diamond Ring #26590", "type": "nft", "sell": 88.0, "weight": 3, "slug": "diamondring-26590"},
+        {"name": "Rare Bird #3754", "type": "nft", "sell": 77.0, "weight": 4, "slug": "rarebird-3754"},
+        {"name": "Rare Bird #9842", "type": "nft", "sell": 77.0, "weight": 5, "slug": "rarebird-9842"},
+        {"name": "Voodoo Doll #7864", "type": "nft", "sell": 66.0, "weight": 6, "slug": "voodoodoll-7864"},
+        {"name": "Voodoo Doll #16527", "type": "nft", "sell": 66.0, "weight": 7, "slug": "voodoodoll-16527"},
+        {"name": "+5,50⭐", "type": "money", "amount": 5.50, "weight": 130},
+        {"name": "+11,0⭐", "type": "money", "amount": 11.0, "weight": 100},
+        {"name": "+16,5⭐", "type": "money", "amount": 16.5, "weight": 70},
+    ]},
+    "4": {"name": "Кейс 4 (Зимний)", "price": 2.0, "pool": [
+        {"name": "CandyCane #91530", "type": "nft", "sell": 13.2, "weight": 2, "slug": "candycane-91530"},
+        {"name": "CandyCane #18422", "type": "nft", "sell": 13.2, "weight": 3, "slug": "candycane-18422"},
+        {"name": "HolidayDrink #19673", "type": "nft", "sell": 16.5, "weight": 3, "slug": "holidaydrink-19673"},
+        {"name": "HolidayDrink #84346", "type": "nft", "sell": 16.5, "weight": 4, "slug": "holidaydrink-84346"},
+        {"name": "HolidayDrink #16314", "type": "nft", "sell": 16.5, "weight": 5, "slug": "holidaydrink-16314"},
+        {"name": "HangingStar #16265", "type": "nft", "sell": 19.8, "weight": 3, "slug": "hangingstar-16265"},
+        {"name": "HangingStar #34800", "type": "nft", "sell": 19.8, "weight": 4, "slug": "hangingstar-34800"},
+        {"name": "WinterWreath #3931", "type": "nft", "sell": 22.0, "weight": 3, "slug": "winterwreath-3931"},
+        {"name": "WinterWreath #17072", "type": "nft", "sell": 22.0, "weight": 4, "slug": "winterwreath-17072"},
+        {"name": "WinterWreath #6388", "type": "nft", "sell": 22.0, "weight": 5, "slug": "winterwreath-6388"},
+        {"name": "+4,40⭐", "type": "money", "amount": 4.40, "weight": 100},
+        {"name": "+2,20⭐", "type": "money", "amount": 2.20, "weight": 130},
+        {"name": "+0,55⭐", "type": "money", "amount": 0.55, "weight": 110},
+        {"name": "+2,31⭐", "type": "money", "amount": 2.31, "weight": 130},
+    ]},
+    "5": {"name": "Кейс 5 (Зима)", "price": 4.0, "pool": [
+        {"name": "SnowMittens #12255", "type": "nft", "sell": 26.0, "weight": 1, "slug": "snowmittens-12255"},
+        {"name": "SnowMittens #4735", "type": "nft", "sell": 26.0, "weight": 1, "slug": "snowmittens-4735"},
+        {"name": "SnowGlobe #47327", "type": "nft", "sell": 34.0, "weight": 1, "slug": "snowglobe-47327"},
+        {"name": "SnowGlobe #28159", "type": "nft", "sell": 34.0, "weight": 1, "slug": "snowglobe-28159"},
+        {"name": "SnowGlobe #38029", "type": "nft", "sell": 34.0, "weight": 1, "slug": "snowglobe-38029"},
+        {"name": "GingerCookie #88091", "type": "nft", "sell": 29.0, "weight": 1, "slug": "gingercookie-88091"},
+        {"name": "PartySparkler #9872", "type": "nft", "sell": 24.0, "weight": 1, "slug": "partysparkler-9872"},
+        {"name": "HolidayDrink #21582", "type": "nft", "sell": 18.0, "weight": 1, "slug": "holidaydrink-21582"},
+        {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 90},
+        {"name": "+2,20⭐", "type": "money", "amount": 2.20, "weight": 70},
+        {"name": "+4,40⭐", "type": "money", "amount": 4.40, "weight": 45},
+        {"name": "+8,80⭐", "type": "money", "amount": 8.80, "weight": 20},
+    ]},
+    "6": {"name": "Кейс 6 (Премиум)", "price": 150.0, "pool": [
+        {"name": "SwissWatch #1161", "type": "nft", "sell": 320.0, "weight": 1, "slug": "swisswatch-1161"},
+        {"name": "SwissWatch #16036", "type": "nft", "sell": 320.0, "weight": 1, "slug": "swisswatch-16036"},
+        {"name": "SwissWatch #8647", "type": "nft", "sell": 320.0, "weight": 1, "slug": "swisswatch-8647"},
+        {"name": "LowRider #17988", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-17988"},
+        {"name": "LowRider #15032", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-15032"},
+        {"name": "LowRider #12176", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-12176"},
+        {"name": "LowRider #4880", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-4880"},
+        {"name": "+30⭐", "type": "money", "amount": 30.0, "weight": 80},
+        {"name": "+60⭐", "type": "money", "amount": 60.0, "weight": 55},
+        {"name": "+100⭐", "type": "money", "amount": 100.0, "weight": 30},
+        {"name": "+200⭐", "type": "money", "amount": 200.0, "weight": 12},
+    ]},
+}
+
+
+def _nft_bonus_multiplier(uid: int) -> float:
+    profile = get_profile_sync(uid)
+    turnover = float(profile.get("turnover", 0.0))
+    lvl = level_from_turnover(turnover)
+    if 45 <= lvl <= 55:
+        return 1.35
+    return 1.25
+
+
+def pick(pool, nft_bonus: float = 1.0):
+    adjusted = []
+    for p in pool:
+        w = p["weight"]
+        if p.get("type") == "nft":
+            w = w * nft_bonus
+        adjusted.append((p, w))
+    total = sum(w for _, w in adjusted)
+    r = random.uniform(0, total)
+    for p, w in adjusted:
+        r -= w
+        if r <= 0:
+            return p
+    return adjusted[-1][0]
+
+
+# ─── CHICKEN ИГРА ───────────────────────────────────────────
+CHICKEN_LANES = 10
+CHICKEN_MULTS = [1.15, 1.35, 1.6, 1.9, 2.3, 2.8, 3.4, 4.2, 5.2, 6.5]
+
+
+def chicken_kb(gid: str):
+    kb = InlineKeyboardBuilder()
+    _btn(kb, "🐔 Прыгнуть", callback_data=f"ch_jump:{gid}")
+    _btn(kb, "💰 Забрать", callback_data=f"ch_cash:{gid}")
+    _btn(kb, "❌ Выйти", callback_data=f"ch_exit:{gid}")
+    kb.adjust(1, 1, 1)
+    return kb.as_markup()
+
+
+def chicken_text(g: dict) -> str:
+    lane = g["lane"]
+    bet = g["bet"]
+    mult = g["mult"]
+    win = round(bet * mult, 2)
+    lines = [
+        "🐄 <b>Коровка на дорожке</b>",
+        "━━━━━━━━━━━━━━",
+        f"Ставка: <b>{fmt(bet)}⭐</b>",
+        f"Полоса: <b>{lane} / {CHICKEN_LANES}</b>",
+        f"Множитель: <b>×{fmt(mult)}</b>",
+        f"Потенциальный выигрыш: <b>{fmt(win)}⭐</b>",
+        "",
+        "Жми «🐔 Прыгнуть» — коровка перепрыгнет полосу.",
+        "В любой момент можно «💰 Забрать».",
+        "Машина на полосе = проигрыш.",
+    ]
+    return "\n".join(lines)
+
+
+async def _chicken_jump(call: CallbackQuery, gid: str):
+    g = chicken_games.get(gid)
+    if not g or g.get("finished"):
+        await call.answer("Игра завершена", show_alert=True)
+        return
+    if g["lane"] >= CHICKEN_LANES:
+        await call.answer("Дошёл до конца — забирай выигрыш!", show_alert=True)
+        return
+    # шанс попасть на машину растёт с каждой полосой
+    crash_chance = 0.12 + g["lane"] * 0.03
+    if random.random() < crash_chance:
+        g["finished"] = True
+        g["won"] = False
+        await call.message.edit_text(
+            f"🚗 <b>Машина!</b>\n\nКоровка не перепрыгнула полосу {g['lane'] + 1}.\n"
+            f"Ставка <b>{fmt(g['bet'])}⭐</b> потеряна.",
+            reply_markup=InlineKeyboardBuilder().as_markup(),
+        )
+        await call.answer("Машина!")
+        return
+    g["lane"] += 1
+    g["mult"] = CHICKEN_MULTS[g["lane"] - 1]
+    await call.message.edit_text(chicken_text(g), reply_markup=chicken_kb(gid))
+    await call.answer(f"Полоса {g['lane']} пройдена!")
+
+
+async def _chicken_cash(call: CallbackQuery, gid: str):
+    g = chicken_games.get(gid)
+    if not g or g.get("finished"):
+        await call.answer("Игра завершена", show_alert=True)
+        return
+    if g["lane"] == 0:
+        await call.answer("Ты ещё не перепрыгнул ни одной полосы", show_alert=True)
+        return
+    g["finished"] = True
+    g["won"] = True
+    win = round(g["bet"] * g["mult"], 2)
+    await change_balance(g["uid"], win, g["name"])
+    await add_turnover(g["uid"], g["bet"])
+    await call.message.edit_text(
+        f"💰 <b>Забрано!</b>\n\n"
+        f"Полос: <b>{g['lane']}</b> · Множитель: <b>×{fmt(g['mult'])}</b>\n"
+        f"Выигрыш: <b>{fmt(win)}⭐</b>",
+        reply_markup=InlineKeyboardBuilder().as_markup(),
+    )
+    await call.answer(f"+{fmt(win)}⭐!")
+
+
+async def _chicken_exit(call: CallbackQuery, gid: str):
+    g = chicken_games.get(gid)
+    if not g or g.get("finished"):
+        await call.answer("Игра завершена", show_alert=True)
+        return
+    g["finished"] = True
+    g["won"] = False
+    await call.message.edit_text(
+        f"❌ <b>Выход</b>\n\nСтавка <b>{fmt(g['bet'])}⭐</b> потеряна.",
+        reply_markup=InlineKeyboardBuilder().as_markup(),
+    )
+    await call.answer("Вышел")
+
+
+@dp.message(Command("chicken"))
+async def cmd_chicken(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer(
+            "🐄 <b>Коровка на дорожке</b>\n\n"
+            "Использование: <code>/chicken 5</code> — ставка 5⭐\n\n"
+            "Правила: коровка перепрыгивает полосы. Каждая полоса = множитель.\n"
+            "В любой момент можно забрать выигрыш. Машина = проигрыш."
+        )
+        return
+    try:
+        bet = float(args[1].replace(",", "."))
+    except Exception:
+        await message.answer("Неверная ставка. Пример: <code>/chicken 5</code>")
+        return
+    if bet <= 0:
+        await message.answer("Ставка должна быть больше 0")
+        return
+    bal = await get_balance(uid)
+    if bal < bet:
+        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
+        return
+    await change_balance(uid, -bet)
+    gid = f"ch{int(time.time())}_{random.randint(100,999)}"
+    g = {
+        "id": gid, "uid": uid, "name": message.from_user.first_name or "Игрок",
+        "bet": bet, "lane": 0, "mult": 1.0, "finished": False, "won": False,
+    }
+    chicken_games[gid] = g
+    await message.answer(chicken_text(g), reply_markup=chicken_kb(gid))
+
+
+@dp.callback_query(F.data.startswith("ch_jump:"))
+async def cb_ch_jump(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    await _chicken_jump(call, gid)
+
+
+@dp.callback_query(F.data.startswith("ch_cash:"))
+async def cb_ch_cash(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    await _chicken_cash(call, gid)
+
+
+@dp.callback_query(F.data.startswith("ch_exit:"))
+async def cb_ch_exit(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    await _chicken_exit(call, gid)
 
 
 # ─── РОЗЫГРЫШИ ─────────────────────────────────────────────
@@ -564,7 +795,6 @@ async def notify_new_giveaway(g: dict):
         f"Нажми «🎉 Участвовать», чтобы сразу попасть в список!"
     )
     kb = giveaway_kb(gid, 0)
-
     data = _load_raw()
     targets = set()
     chats = data.get("_chats")
@@ -595,7 +825,6 @@ async def notify_new_giveaway(g: dict):
     origin_chat = g.get("chat_id")
     if origin_chat:
         targets.discard(int(origin_chat))
-
     for t in targets:
         try:
             await bot.send_photo(t, img, caption=text, reply_markup=kb)
@@ -634,34 +863,29 @@ async def _finish_giveaway(gid: str):
         except Exception:
             pass
         return
-
     winners_n = min(int(g.get("winners", 1)), len(participants))
     winner_ids = random.sample(participants, winners_n)
     g["finished"] = True
     g["winner_ids"] = winner_ids
     g["ended_at"] = time.time()
     save_giveaways_sync()
-
     slug = g["slug"]
     name = g["name"]
     link = nft_link(slug)
     img = nft_image_url(slug)
     sell = float(g.get("sell", 15.0))
     text = giveaway_text(g, finished=True)
-
     for w in winner_ids:
         try:
             await add_nft_to_inventory(int(w), {"name": name, "slug": slug, "sell": sell})
         except Exception as e:
             print("add_nft_to_inventory error:", w, e)
-
     try:
         kb = InlineKeyboardBuilder()
         _btn(kb, "🎁 Открыть NFT", url=link)
         await send_photo_safe(g["chat_id"], img, text, reply_markup=kb.as_markup())
     except Exception:
         pass
-
     for w in winner_ids:
         try:
             await bot.send_message(
@@ -674,7 +898,6 @@ async def _finish_giveaway(gid: str):
             )
         except Exception:
             pass
-    await _sync_now()
 
 
 async def _giveaway_timer(gid: str, seconds: int):
@@ -709,7 +932,7 @@ async def _resume_giveaways():
             await _schedule_giveaway(gid, ends_at)
 
 
-# ─── АДМИН-ПАНЕЛЬ РОЗЫГРЫШЕЙ ────────────────────────────────
+# ─── АДМИН-ПАНЕЛЬ ──────────────────────────────────────────
 def admin_panel_kb():
     kb = InlineKeyboardBuilder()
     _btn(kb, "➕ Создать розыгрыш", callback_data="gw_create")
@@ -1157,38 +1380,26 @@ async def cb_gw_launch(call: CallbackQuery):
     if not d.get("winners"):
         await call.answer("Выбери число победителей", show_alert=True)
         return
-
     load_giveaways()
     gid = f"gw{int(time.time())}_{random.randint(100,999)}"
     ends_at = int(time.time()) + int(d["seconds"])
     g = {
-        "id": gid,
-        "slug": d["slug"],
-        "name": d["name"],
+        "id": gid, "slug": d["slug"], "name": d["name"],
         "chat_id": d.get("chat_id", call.message.chat.id),
-        "creator": uid,
-        "winners": int(d["winners"]),
-        "participants": [],
-        "participants_names": {},
-        "created_at": int(time.time()),
-        "ends_at": ends_at,
-        "finished": False,
-        "deleted": False,
-        "winner_ids": [],
+        "creator": uid, "winners": int(d["winners"]),
+        "participants": [], "participants_names": {},
+        "created_at": int(time.time()), "ends_at": ends_at,
+        "finished": False, "deleted": False, "winner_ids": [],
         "sell": float(d.get("sell", 15.0)),
     }
     giveaways[gid] = g
     save_giveaways_sync()
     await _schedule_giveaway(gid, ends_at)
-
     img = nft_image_url(g["slug"])
     kb = giveaway_kb(gid, 0)
     await send_photo_safe(g["chat_id"], img, giveaway_text(g), reply_markup=kb)
     _admin_drafts.pop(uid, None)
-
     asyncio.create_task(notify_new_giveaway(g))
-    await _sync_now()
-
     try:
         await call.message.edit_text("🚀 Розыгрыш запущен! Уведомления разосланы.")
     except Exception:
@@ -1207,13 +1418,11 @@ async def cb_gw_join(call: CallbackQuery):
     if g.get("finished"):
         await call.answer("Розыгрыш уже завершён", show_alert=True)
         return
-
     uid = str(call.from_user.id)
     participants = g.get("participants", [])
     if uid in participants:
         await call.answer("Ты уже участвуешь ✅")
         return
-
     participants.append(uid)
     g["participants"] = participants
     names = g.get("participants_names", {})
@@ -1221,7 +1430,6 @@ async def cb_gw_join(call: CallbackQuery):
     g["participants_names"] = names
     giveaways[gid] = g
     save_giveaways_sync()
-
     await call.answer("Ты в розыгрыше! 🎉")
     try:
         await call.message.edit_reply_markup(reply_markup=giveaway_kb(gid, len(participants)))
@@ -1282,7 +1490,6 @@ async def cb_gw_delete(call: CallbackQuery):
         await call.message.edit_text(f"🗑 <b>Розыгрыш удалён</b>\nПриз: {g['name']}")
     except Exception:
         pass
-    await _sync_now()
 
 
 @dp.message(Command("delgiveaway"))
@@ -1302,7 +1509,6 @@ async def cmd_delgiveaway(message: Message):
         return
     await _delete_giveaway(gid, by_admin=True)
     await message.answer(f"🗑 Розыгрыш <b>{g['name']}</b> удалён.")
-    await _sync_now()
 
 
 @dp.message(Command("delallgiveaways"))
@@ -1321,7 +1527,6 @@ async def cmd_delallgiveaways(message: Message):
     for gid in active_ids:
         await _delete_giveaway(gid, by_admin=True)
     await message.answer(f"🗑 Удалено розыгрышей: <b>{len(active_ids)}</b>.")
-    await _sync_now()
 
 
 @dp.message(Command("join"))
@@ -1334,7 +1539,6 @@ async def cmd_join(message: Message):
     if not active:
         await message.answer("Нет активных розыгрышей.")
         return
-
     args = message.text.split()
     gid = None
     if len(args) >= 2:
@@ -1354,14 +1558,12 @@ async def cmd_join(message: Message):
             lines.append("\nНапиши <code>/join &lt;id&gt;</code>, чтобы выбрать.")
             await message.answer("\n".join(lines))
             return
-
     g = giveaways[gid]
     uid = str(message.from_user.id)
     parts = g.get("participants", [])
     if uid in parts:
         await message.answer(f"Ты уже участвуешь в <b>{g['name']}</b> ✅")
         return
-
     parts.append(uid)
     g["participants"] = parts
     names = g.get("participants_names", {})
@@ -1369,7 +1571,6 @@ async def cmd_join(message: Message):
     g["participants_names"] = names
     giveaways[gid] = g
     save_giveaways_sync()
-
     await message.answer(
         f"🎉 Ты в розыгрыше <b>{g['name']}</b>!\n"
         f"Участников: <b>{len(parts)}</b>\n"
@@ -1395,1238 +1596,7 @@ async def cmd_giveaways(message: Message):
     await message.answer("\n".join(lines))
 
 
-# ─── КЕЙСЫ ───────────────────────────────────────────────────
-CASES = {
-    "1": {"name": "Кейс 1", "price": 1.0, "pool": [
-        {"name": "Vice Cream #116662", "type": "nft", "sell": 9.9, "weight": 2, "slug": "vicecream-116662"},
-        {"name": "Vice Cream #34912", "type": "nft", "sell": 8.8, "weight": 3, "slug": "vicecream-34912"},
-        {"name": "Vice Cream #116944", "type": "nft", "sell": 8.8, "weight": 4, "slug": "vicecream-116944"},
-        {"name": "Vice Cream #23722", "type": "nft", "sell": 7.7, "weight": 5, "slug": "vicecream-23722"},
-        {"name": "Vice Cream #115032", "type": "nft", "sell": 6.6, "weight": 6, "slug": "vicecream-115032"},
-        {"name": "Vice Cream #86730", "type": "nft", "sell": 5.5, "weight": 7, "slug": "vicecream-86730"},
-        {"name": "+0,33⭐", "type": "money", "amount": 0.33, "weight": 120},
-        {"name": "+0,66⭐", "type": "money", "amount": 0.66, "weight": 100},
-        {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 70},
-    ]},
-    "2": {"name": "Кейс 2", "price": 3.0, "pool": [
-        {"name": "Lucky Locket #33155", "type": "nft", "sell": 49.5, "weight": 2, "slug": "luckylocket-33155"},
-        {"name": "Lucky Locket #9309", "type": "nft", "sell": 49.5, "weight": 3, "slug": "luckylocket-9309"},
-        {"name": "Lucky Locket #18201", "type": "nft", "sell": 49.5, "weight": 4, "slug": "luckylocket-18201"},
-        {"name": "UFC Strike #7227", "type": "nft", "sell": 38.5, "weight": 5, "slug": "ufcstrike-7227"},
-        {"name": "UFC Strike #49759", "type": "nft", "sell": 38.5, "weight": 6, "slug": "ufcstrike-49759"},
-        {"name": "UFC Strike #25876", "type": "nft", "sell": 38.5, "weight": 7, "slug": "ufcstrike-25876"},
-        {"name": "UFC Strike #54658", "type": "nft", "sell": 38.5, "weight": 8, "slug": "ufcstrike-54658"},
-        {"name": "Fine Pen #37749", "type": "nft", "sell": 27.5, "weight": 3, "slug": "finepen-37749"},
-        {"name": "Fine Pen #22177", "type": "nft", "sell": 27.5, "weight": 4, "slug": "finepen-22177"},
-        {"name": "Fine Pen #39749", "type": "nft", "sell": 27.5, "weight": 5, "slug": "finepen-39749"},
-        {"name": "Fine Pen #10376", "type": "nft", "sell": 27.5, "weight": 6, "slug": "finepen-10376"},
-        {"name": "Fine Pen #3963", "type": "nft", "sell": 27.5, "weight": 7, "slug": "finepen-3963"},
-        {"name": "+3,30⭐", "type": "money", "amount": 3.30, "weight": 120},
-        {"name": "+1,65⭐", "type": "money", "amount": 1.65, "weight": 110},
-        {"name": "+6,05⭐", "type": "money", "amount": 6.05, "weight": 80},
-        {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 140},
-    ]},
-    "3": {"name": "Кейс 3", "price": 6.0, "pool": [
-        {"name": "Diamond Ring #17084", "type": "nft", "sell": 88.0, "weight": 2, "slug": "diamondring-17084"},
-        {"name": "Diamond Ring #26590", "type": "nft", "sell": 88.0, "weight": 3, "slug": "diamondring-26590"},
-        {"name": "Rare Bird #3754", "type": "nft", "sell": 77.0, "weight": 4, "slug": "rarebird-3754"},
-        {"name": "Rare Bird #9842", "type": "nft", "sell": 77.0, "weight": 5, "slug": "rarebird-9842"},
-        {"name": "Voodoo Doll #7864", "type": "nft", "sell": 66.0, "weight": 6, "slug": "voodoodoll-7864"},
-        {"name": "Voodoo Doll #16527", "type": "nft", "sell": 66.0, "weight": 7, "slug": "voodoodoll-16527"},
-        {"name": "+5,50⭐", "type": "money", "amount": 5.50, "weight": 130},
-        {"name": "+11,0⭐", "type": "money", "amount": 11.0, "weight": 100},
-        {"name": "+16,5⭐", "type": "money", "amount": 16.5, "weight": 70},
-    ]},
-    "4": {"name": "Кейс 4 (Зимний)", "price": 2.0, "pool": [
-        {"name": "CandyCane #91530", "type": "nft", "sell": 13.2, "weight": 2, "slug": "candycane-91530"},
-        {"name": "CandyCane #18422", "type": "nft", "sell": 13.2, "weight": 3, "slug": "candycane-18422"},
-        {"name": "HolidayDrink #19673", "type": "nft", "sell": 16.5, "weight": 3, "slug": "holidaydrink-19673"},
-        {"name": "HolidayDrink #84346", "type": "nft", "sell": 16.5, "weight": 4, "slug": "holidaydrink-84346"},
-        {"name": "HolidayDrink #16314", "type": "nft", "sell": 16.5, "weight": 5, "slug": "holidaydrink-16314"},
-        {"name": "HangingStar #16265", "type": "nft", "sell": 19.8, "weight": 3, "slug": "hangingstar-16265"},
-        {"name": "HangingStar #34800", "type": "nft", "sell": 19.8, "weight": 4, "slug": "hangingstar-34800"},
-        {"name": "WinterWreath #3931", "type": "nft", "sell": 22.0, "weight": 3, "slug": "winterwreath-3931"},
-        {"name": "WinterWreath #17072", "type": "nft", "sell": 22.0, "weight": 4, "slug": "winterwreath-17072"},
-        {"name": "WinterWreath #6388", "type": "nft", "sell": 22.0, "weight": 5, "slug": "winterwreath-6388"},
-        {"name": "+4,40⭐", "type": "money", "amount": 4.40, "weight": 100},
-        {"name": "+2,20⭐", "type": "money", "amount": 2.20, "weight": 130},
-        {"name": "+0,55⭐", "type": "money", "amount": 0.55, "weight": 110},
-        {"name": "+2,31⭐", "type": "money", "amount": 2.31, "weight": 130},
-    ]},
-    "5": {"name": "Кейс 5 (Зима)", "price": 4.0, "pool": [
-        {"name": "SnowMittens #12255", "type": "nft", "sell": 26.0, "weight": 1, "slug": "snowmittens-12255"},
-        {"name": "SnowMittens #4735", "type": "nft", "sell": 26.0, "weight": 1, "slug": "snowmittens-4735"},
-        {"name": "SnowGlobe #47327", "type": "nft", "sell": 34.0, "weight": 1, "slug": "snowglobe-47327"},
-        {"name": "SnowGlobe #28159", "type": "nft", "sell": 34.0, "weight": 1, "slug": "snowglobe-28159"},
-        {"name": "SnowGlobe #38029", "type": "nft", "sell": 34.0, "weight": 1, "slug": "snowglobe-38029"},
-        {"name": "GingerCookie #88091", "type": "nft", "sell": 29.0, "weight": 1, "slug": "gingercookie-88091"},
-        {"name": "PartySparkler #9872", "type": "nft", "sell": 24.0, "weight": 1, "slug": "partysparkler-9872"},
-        {"name": "HolidayDrink #21582", "type": "nft", "sell": 18.0, "weight": 1, "slug": "holidaydrink-21582"},
-        {"name": "+1,10⭐", "type": "money", "amount": 1.10, "weight": 90},
-        {"name": "+2,20⭐", "type": "money", "amount": 2.20, "weight": 70},
-        {"name": "+4,40⭐", "type": "money", "amount": 4.40, "weight": 45},
-        {"name": "+8,80⭐", "type": "money", "amount": 8.80, "weight": 20},
-    ]},
-    "6": {"name": "Кейс 6 (Премиум)", "price": 150.0, "pool": [
-        {"name": "SwissWatch #1161", "type": "nft", "sell": 320.0, "weight": 1, "slug": "swisswatch-1161"},
-        {"name": "SwissWatch #16036", "type": "nft", "sell": 320.0, "weight": 1, "slug": "swisswatch-16036"},
-        {"name": "SwissWatch #8647", "type": "nft", "sell": 320.0, "weight": 1, "slug": "swisswatch-8647"},
-        {"name": "LowRider #17988", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-17988"},
-        {"name": "LowRider #15032", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-15032"},
-        {"name": "LowRider #12176", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-12176"},
-        {"name": "LowRider #4880", "type": "nft", "sell": 260.0, "weight": 1, "slug": "lowrider-4880"},
-        {"name": "+30⭐", "type": "money", "amount": 30.0, "weight": 80},
-        {"name": "+60⭐", "type": "money", "amount": 60.0, "weight": 55},
-        {"name": "+100⭐", "type": "money", "amount": 100.0, "weight": 30},
-        {"name": "+200⭐", "type": "money", "amount": 200.0, "weight": 12},
-    ]},
-}
-
-
-def _nft_bonus_multiplier(uid: int) -> float:
-    profile = get_profile_sync(uid)
-    turnover = float(profile.get("turnover", 0.0))
-    lvl = level_from_turnover(turnover)
-    if 45 <= lvl <= 55:
-        return 1.35
-    return 1.25
-
-
-def pick(pool, nft_bonus: float = 1.0):
-    adjusted = []
-    for p in pool:
-        w = p["weight"]
-        if p.get("type") == "nft":
-            w = w * nft_bonus
-        adjusted.append((p, w))
-    total = sum(w for _, w in adjusted)
-    r = random.uniform(0, total)
-    for p, w in adjusted:
-        r -= w
-        if r <= 0:
-            return p
-    return adjusted[-1][0]
-
-
-# ─── PVP ────────────────────────────────────────────────────
-PVP_ROUNDS = 5
-PVP_MAX_PLAYERS = 4
-PVP_MIN_PLAYERS = 2
-PVP_ROUND_DURATION = 5.6
-
-pvp_challenges = {}
-pvp_games = {}
-_pvp_seq = 0
-
-
-def _case_value(item: dict) -> float:
-    if item.get("type") == "money":
-        return float(item.get("amount", 0))
-    return float(item.get("sell", 0))
-
-
-def _pvp_multiplier(scars: float) -> float:
-    if scars >= 350:
-        return 6.0
-    if scars >= 200:
-        return 5.0
-    if scars >= 120:
-        return 4.2
-    if scars >= 80:
-        return 3.4
-    if scars >= 50:
-        return 2.8
-    if scars >= 30:
-        return 2.2
-    return 1.0
-
-
-def _pvp_rounds_kb(game_id: str):
-    kb = InlineKeyboardBuilder()
-    _btn(kb, "▶️ Следующий раунд", callback_data=f"pvp_round:{game_id}")
-    kb.adjust(1)
-    return kb.as_markup()
-
-
-def _pvp_finish_text(g: dict) -> str:
-    players = g["players"]
-    lines = ["🏁 <b>Дуэль завершена!</b>", "", "🩸 <b>Шрамы:</b>"]
-    ordered = sorted(players, key=lambda p: p["scars"], reverse=True)
-    medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"]
-    for i, p in enumerate(ordered):
-        m = medals[i] if i < len(medals) else f"{i+1}."
-        lines.append(f"{m} <b>{p['name']}</b> — {fmt(p['scars'])}⭐")
-    lines.append("")
-    top = ordered[0]["scars"]
-    winners = [p for p in ordered if abs(p["scars"] - top) < 1e-9]
-    bet = g["bet"]
-    bank = g["bank"]
-
-    if len(winners) == len(players):
-        lines.append("🤝 <b>Полная ничья!</b> Все ставки возвращаются.")
-        return "\n".join(lines)
-
-    if len(winners) == 1:
-        w = winners[0]
-        mult = _pvp_multiplier(w["scars"])
-        payout = round(bank * mult, 2)
-        lines.append(f"🏆 Победитель: <b>{w['name']}</b>!")
-        lines.append(f"🩸 Шрамы: <b>{fmt(w['scars'])}⭐</b> → множитель <b>×{fmt(mult)}</b>")
-        lines.append(f"💰 Банк: <b>{fmt(bank)}⭐</b>")
-        lines.append(f"💎 Получает: <b>{fmt(payout)}⭐</b>")
-    else:
-        share = round(bank / len(winners), 2)
-        names = ", ".join(f"<b>{w['name']}</b>" for w in winners)
-        lines.append(f"🤝 Ничья лидеров: {names}")
-        lines.append(f"Банк делится: по <b>{fmt(share)}⭐</b> каждому")
-    return "\n".join(lines)
-
-
-async def _pvp_settle(g: dict):
-    if g.get("settled"):
-        return
-    g["settled"] = True
-    players = g["players"]
-    bet = g["bet"]
-    bank = g["bank"]
-    top = max(p["scars"] for p in players)
-    winners = [p for p in players if abs(p["scars"] - top) < 1e-9]
-
-    if len(winners) == len(players):
-        for p in players:
-            await change_balance(p["uid"], bet)
-        return
-
-    if len(winners) == 1:
-        w = winners[0]
-        mult = _pvp_multiplier(w["scars"])
-        payout = round(bank * mult, 2)
-        await change_balance(w["uid"], payout)
-        return
-
-    share = round(bank / len(winners), 2)
-    for w in winners:
-        await change_balance(w["uid"], share)
-
-
-@dp.message(Command("pvp"))
-async def cmd_pvp(message: Message):
-    args = message.text.split()
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-
-    if len(args) < 2:
-        await message.answer(
-            "⚔️ <b>PvP-дуэль (2–4 игрока)</b>\n\n"
-            "Использование:\n"
-            "• Ответь на сообщение игрока и напиши <code>/pvp 5</code> — ставка 5⭐\n"
-            "• <code>/pvp 5 2</code> — ставка 5⭐, кейс 2\n\n"
-            "Правила: 5 раундов, каждый открывает кейс. NFT падают в инвентарь. "
-            "Победитель по шрамам получает банк × множитель:\n"
-            "30–49 → ×2.2 · 50–79 → ×2.8 · 80–119 → ×3.4 · 120–199 → ×4.2 · 200+ → ×5.0"
-        )
-        return
-
-    try:
-        bet = float(args[1].replace(",", "."))
-    except Exception:
-        await message.answer("Неверная ставка. Пример: <code>/pvp 5</code>")
-        return
-    if bet <= 0:
-        await message.answer("Ставка должна быть больше 0")
-        return
-
-    case_key = None
-    if len(args) >= 3 and args[2] in CASES:
-        case_key = args[2]
-    else:
-        case_key = min(CASES.keys(), key=lambda k: abs(CASES[k]["price"] - bet))
-
-    if not message.reply_to_message or not message.reply_to_message.from_user:
-        await message.answer("Нужно ответить на сообщение игрока, которого вызываешь")
-        return
-
-    target = message.reply_to_message.from_user
-    if target.id == message.from_user.id:
-        await message.answer("Нельзя вызвать самого себя")
-        return
-    if target.is_bot:
-        await message.answer("Нельзя вызвать бота")
-        return
-
-    await register_user(target.id, target.first_name or "Игрок")
-    bal = await get_balance(uid)
-    if bal < bet:
-        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
-        return
-    tbal = await get_balance(target.id)
-    if tbal < bet:
-        await message.answer(f"У соперника недостаточно ⭐ ({fmt(tbal)}⭐)")
-        return
-
-    global _pvp_seq
-    _pvp_seq += 1
-    cid = f"{int(time.time())}_{_pvp_seq}"
-    c = CASES[case_key]
-
-    challenge = {
-        "id": cid,
-        "creator": uid,
-        "creator_name": message.from_user.first_name or "Игрок",
-        "bet": bet,
-        "case": case_key,
-        "chat_id": message.chat.id,
-        "max_players": PVP_MAX_PLAYERS,
-        "players": {
-            str(uid): {"uid": uid, "name": message.from_user.first_name or "Игрок", "status": "accepted"}
-        },
-        "invited": {
-            str(target.id): {"uid": target.id, "name": target.first_name or "Игрок", "status": "pending"}
-        },
-        "created": time.time(),
-        "started": False,
-    }
-    pvp_challenges[cid] = challenge
-
-    kb = InlineKeyboardBuilder()
-    _btn(kb, f"✅ Присоединиться · {fmt(bet)}⭐", callback_data=f"pvp_join:{cid}")
-    _btn(kb, "❌ Отклонить", callback_data=f"pvp_decline:{cid}")
-    _btn(kb, "🚀 Начать дуэль", callback_data=f"pvp_start:{cid}")
-    kb.adjust(1)
-
-    await message.answer(
-        f"⚔️ <b>Вызов на дуэль!</b>\n\n"
-        f"Организатор: <b>{challenge['creator_name']}</b>\n"
-        f"Кейс: <b>{c['name']}</b>\n"
-        f"Ставка: <b>{fmt(bet)}⭐</b> с каждого\n"
-        f"Раундов: <b>{PVP_ROUNDS}</b>\n"
-        f"Игроков: до <b>{PVP_MAX_PLAYERS}</b>\n\n"
-        f"<b>{target.first_name or 'Игрок'}</b>, присоединяйся!\n"
-        f"Победитель забирает банк × множитель от шрамов.",
-        reply_markup=kb.as_markup(),
-    )
-
-
-@dp.callback_query(F.data.startswith("pvp_join:"))
-async def cb_pvp_join(call: CallbackQuery):
-    cid = call.data.split(":")[1]
-    ch = pvp_challenges.get(cid)
-    if not ch or ch.get("started"):
-        await call.answer("Дуэль уже стартовала или отменена", show_alert=True)
-        return
-    uid = call.from_user.id
-    if str(uid) in ch["players"]:
-        await call.answer("Ты уже в дуэли")
-        return
-    if len(ch["players"]) >= ch["max_players"]:
-        await call.answer("Дуэль уже заполнена", show_alert=True)
-        return
-    bet = ch["bet"]
-    bal = await get_balance(uid)
-    if bal < bet:
-        await call.answer(f"Недостаточно ⭐ ({fmt(bal)}⭐)", show_alert=True)
-        return
-
-    name = call.from_user.first_name or "Игрок"
-    await register_user(uid, name)
-    ch["players"][str(uid)] = {"uid": uid, "name": name, "status": "accepted"}
-    if str(uid) in ch.get("invited", {}):
-        del ch["invited"][str(uid)]
-
-    names = ", ".join(p["name"] for p in ch["players"].values())
-    await call.answer("Ты в дуэли!")
-    try:
-        await call.message.edit_text(
-            f"⚔️ <b>Дуэль собирается</b>\n\n"
-            f"Кейс: <b>{CASES[ch['case']]['name']}</b>\n"
-            f"Ставка: <b>{fmt(ch['bet'])}⭐</b>\n"
-            f"Раундов: <b>{PVP_ROUNDS}</b>\n\n"
-            f"👥 Игроки ({len(ch['players'])}/{ch['max_players']}): {names}\n\n"
-            f"Ждём ещё игроков или жми «Начать дуэль» (минимум {PVP_MIN_PLAYERS}).",
-            reply_markup=call.message.reply_markup,
-        )
-    except Exception:
-        pass
-
-
-@dp.callback_query(F.data.startswith("pvp_decline:"))
-async def cb_pvp_decline(call: CallbackQuery):
-    cid = call.data.split(":")[1]
-    ch = pvp_challenges.get(cid)
-    if not ch or ch.get("started"):
-        await call.answer("Дуэль уже стартовала", show_alert=True)
-        return
-    uid = call.from_user.id
-    if uid == ch["creator"]:
-        await call.answer("Организатор не может отклонить свою дуэль", show_alert=True)
-        return
-    ch["players"].pop(str(uid), None)
-    ch["invited"].pop(str(uid), None)
-    await call.answer("Ты отказался")
-    names = ", ".join(p["name"] for p in ch["players"].values())
-    try:
-        await call.message.edit_text(
-            f"⚔️ <b>Дуэль собирается</b>\n\n"
-            f"Кейс: <b>{CASES[ch['case']]['name']}</b>\n"
-            f"Ставка: <b>{fmt(ch['bet'])}⭐</b>\n\n"
-            f"👥 Игроки ({len(ch['players'])}/{ch['max_players']}): {names}",
-            reply_markup=call.message.reply_markup,
-        )
-    except Exception:
-        pass
-
-
-@dp.callback_query(F.data.startswith("pvp_start:"))
-async def cb_pvp_start(call: CallbackQuery):
-    cid = call.data.split(":")[1]
-    ch = pvp_challenges.get(cid)
-    if not ch:
-        await call.answer("Дуэль не найдена", show_alert=True)
-        return
-    if ch.get("started"):
-        await call.answer("Дуэль уже стартовала", show_alert=True)
-        return
-    uid = call.from_user.id
-    if uid != ch["creator"]:
-        await call.answer("Только организатор может начать", show_alert=True)
-        return
-    players = list(ch["players"].values())
-    if len(players) < PVP_MIN_PLAYERS:
-        await call.answer(f"Нужно минимум {PVP_MIN_PLAYERS} игрока", show_alert=True)
-        return
-    if len(players) > PVP_MAX_PLAYERS:
-        await call.answer(f"Максимум {PVP_MAX_PLAYERS} игроков", show_alert=True)
-        return
-
-    bet = ch["bet"]
-    for p in players:
-        bal = await get_balance(p["uid"])
-        if bal < bet:
-            await call.answer(f"У {p['name']} недостаточно ⭐", show_alert=True)
-            return
-
-    for p in players:
-        await change_balance(p["uid"], -bet, p["name"])
-        await add_turnover(p["uid"], bet)
-    ch["started"] = True
-    await _sync_now()
-
-    gid = f"g{int(time.time())}_{random.randint(1000,9999)}"
-    g = {
-        "id": gid,
-        "players": [
-            {"uid": p["uid"], "name": p["name"], "scars": 0.0, "nfts": 0}
-            for p in players
-        ],
-        "bet": bet,
-        "bank": round(bet * len(players), 2),
-        "case": ch["case"],
-        "round": 1,
-        "settled": False,
-        "chat_id": call.message.chat.id,
-        "animating": False,
-    }
-    pvp_games[gid] = g
-
-    names = "\n".join(f"• <b>{p['name']}</b>" for p in g["players"])
-    try:
-        await call.message.edit_text(
-            f"⚔️ <b>Дуэль началась!</b>\n\n"
-            f"Кейс: <b>{CASES[g['case']]['name']}</b>\n"
-            f"Банк: <b>{fmt(g['bank'])}⭐</b>\n"
-            f"Участники:\n{names}\n\n"
-            f"Раунд <b>1 / {PVP_ROUNDS}</b> — жми «Следующий раунд».",
-            reply_markup=_pvp_rounds_kb(gid),
-        )
-    except Exception:
-        pass
-    await call.answer("Дуэль началась!")
-
-
-async def _pvp_animate_round(game_id: str, game: dict, round_no: int):
-    c = CASES[game["case"]]
-    pool = c["pool"]
-    total = sum(p["weight"] for p in pool)
-
-    chat_id = game["chat_id"]
-    try:
-        msg = await bot.send_message(
-            chat_id,
-            f"🎰 <b>Раунд {round_no} / {PVP_ROUNDS}</b>\n\n"
-            f"Кейс: <b>{c['name']}</b>\n"
-            f"🎡 Крутим рулетку...\n\n"
-            f"<code>▱▱▱▱▱▱▱▱▱▱▱▱▱▱</code> 0%"
-        )
-    except Exception:
-        return
-
-    steps = 4
-    total_delay = PVP_ROUND_DURATION
-    for i in range(steps):
-        progress = int((i + 1) / steps * 100)
-        bar_len = int(progress / 100 * 14)
-        bar = "▰" * bar_len + "▱" * (14 - bar_len)
-        r = random.uniform(0, total)
-        cur = pool[-1]
-        for p in pool:
-            r -= p["weight"]
-            if r <= 0:
-                cur = p
-                break
-        text = (
-            f"🎰 <b>Раунд {round_no} / {PVP_ROUNDS}</b>\n\n"
-            f"Кейс: <b>{c['name']}</b>\n"
-            f"🎡 Крутим рулетку...\n"
-            f"<code>{bar}</code> {progress}%\n\n"
-            f"🎁 <b>{cur['name']}</b>"
-        )
-        try:
-            await msg.edit_text(text)
-        except Exception:
-            pass
-        await asyncio.sleep(total_delay / steps)
-
-    game["animating"] = False
-
-
-@dp.callback_query(F.data.startswith("pvp_round:"))
-async def cb_pvp_round(call: CallbackQuery):
-    gid = call.data.split(":")[1]
-    g = pvp_games.get(gid)
-    if not g or g.get("settled"):
-        await call.answer("Дуэль уже завершена", show_alert=True)
-        return
-    uid = call.from_user.id
-    if uid not in [p["uid"] for p in g["players"]]:
-        await call.answer("Ты не участник этой дуэли", show_alert=True)
-        return
-    if g["round"] > PVP_ROUNDS:
-        await call.answer("Все раунды сыграны", show_alert=True)
-        return
-    if g.get("animating"):
-        await call.answer("Раунд уже идёт", show_alert=True)
-        return
-
-    g["animating"] = True
-    round_no = g["round"]
-    await call.answer("Крутим...")
-
-    await _pvp_animate_round(gid, g, round_no)
-
-    c = CASES[g["case"]]
-    lines = [f"🎰 <b>Раунд {round_no} / {PVP_ROUNDS}</b> — результат!",
-             f"Кейс: <b>{c['name']}</b>", ""]
-
-    for p in g["players"]:
-        nft_bonus = _nft_bonus_multiplier(p["uid"])
-        prize = pick(c["pool"], nft_bonus)
-        val = _case_value(prize)
-        p["scars"] = round(p["scars"] + val, 2)
-        if prize["type"] == "nft":
-            p["nfts"] = p.get("nfts", 0) + 1
-            await add_nft_to_inventory(p["uid"], prize)
-            lines.append(f"👤 <b>{p['name']}</b>: 🎁 {prize['name']} (+{fmt(val)}⭐, NFT в инвентарь)")
-        else:
-            lines.append(f"👤 <b>{p['name']}</b>: 💰 {prize['name']} (+{fmt(val)}⭐)")
-
-    lines.append("")
-    lines.append("🩸 <b>Шрамы:</b>")
-    ordered = sorted(g["players"], key=lambda x: x["scars"], reverse=True)
-    for p in ordered:
-        lines.append(f"• <b>{p['name']}</b> — {fmt(p['scars'])}⭐")
-
-    g["round"] += 1
-
-    if g["round"] > PVP_ROUNDS:
-        await _pvp_settle(g)
-        await _sync_now()
-        lines.append("")
-        lines.append(_pvp_finish_text(g))
-        try:
-            await bot.send_message(g["chat_id"], "\n".join(lines))
-        except Exception:
-            pass
-        await call.answer("Дуэль завершена!")
-        return
-
-    lines.append("")
-    lines.append(f"Дальше: раунд <b>{g['round']} / {PVP_ROUNDS}</b>")
-    try:
-        await bot.send_message(g["chat_id"], "\n".join(lines), reply_markup=_pvp_rounds_kb(gid))
-    except Exception:
-        pass
-    await call.answer()
-
-
-# ─── УЛУЧШЕНИЕ ──────────────────────────────────────────────
-upg_sessions = {}
-
-
-def upg_chance(bet_val: float, target_val: float) -> float:
-    if bet_val <= 0 or target_val <= 0:
-        return 0.0
-    if target_val <= bet_val:
-        return 0.0
-    return min(0.95, max(0.01, bet_val / target_val))
-
-
-def upg_main_kb(uid: int):
-    kb = InlineKeyboardBuilder()
-    _btn(kb, "⭐ Ставка: звёзды", callback_data="upg_stake:stars")
-    _btn(kb, "🎁 Ставка: NFT", callback_data="upg_stake:nft")
-    _btn(kb, "🎯 Цель: звёзды", callback_data="upg_target:stars")
-    _btn(kb, "🎁 Цель: NFT", callback_data="upg_target:nft")
-    kb.adjust(2, 2)
-    return kb.as_markup()
-
-
-def upg_text(uid: int) -> str:
-    st = upg_sessions.get(uid)
-    if not st:
-        return (
-            "🎡 <b>Улучшение</b>\n\n"
-            "Выбери, что ставишь (⭐ или NFT) и на что хочешь улучшить.\n"
-            "Шанс считается автоматически: чем больше хочешь получить — тем ниже шанс."
-        )
-    stake_type = st.get("stake_type")
-    stake_val = st.get("stake_val", 0)
-    target_type = st.get("target_type")
-    target_val = st.get("target_val", 0)
-    chance = upg_chance(stake_val, target_val)
-    lines = ["🎡 <b>Улучшение</b>", ""]
-    lines.append(f"Ставка: <b>{stake_type or '-'}</b> {fmt(stake_val) if stake_type=='stars' else ''}")
-    lines.append(f"Цель: <b>{target_type or '-'}</b> {fmt(target_val) if target_type=='stars' else ''}")
-    lines.append(f"🎯 Шанс: <b>{round(chance*100)}%</b>")
-    return "\n".join(lines)
-
-
-@dp.message(Command("upgrade"))
-async def cmd_upgrade(message: Message):
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    upg_sessions.setdefault(uid, {})
-    await message.answer(upg_text(uid), reply_markup=upg_main_kb(uid))
-
-
-@dp.callback_query(F.data.startswith("upg_stake:"))
-async def cb_upg_stake(call: CallbackQuery):
-    uid = call.from_user.id
-    kind = call.data.split(":")[1]
-    upg_sessions.setdefault(uid, {})["stake_type"] = kind
-    if kind == "stars":
-        await call.message.edit_text("⭐ <b>Введи сумму ставки в звёздах</b> (например 5):")
-    else:
-        p = await get_profile(uid)
-        inv = p.get("inventory", [])
-        if not inv:
-            await call.answer("Нет NFT в инвентаре", show_alert=True)
-            return
-        kb = InlineKeyboardBuilder()
-        for i, item in enumerate(inv[:10]):
-            _btn(kb, f"🎁 {item['name']} ({fmt(item['sell'])}⭐)", callback_data=f"upg_pick_nft:{i}")
-        kb.adjust(1)
-        await call.message.edit_text("🎁 <b>Выбери NFT для ставки:</b>", reply_markup=kb.as_markup())
-    await call.answer()
-
-
-@dp.callback_query(F.data.startswith("upg_pick_nft:"))
-async def cb_upg_pick_nft(call: CallbackQuery):
-    uid = call.from_user.id
-    idx = int(call.data.split(":")[1])
-    p = await get_profile(uid)
-    inv = p.get("inventory", [])
-    if idx < 0 or idx >= len(inv):
-        await call.answer("Нет такого NFT", show_alert=True)
-        return
-    item = inv[idx]
-    st = upg_sessions.setdefault(uid, {})
-    st["stake_type"] = "nft"
-    st["stake_idx"] = idx
-    st["stake_val"] = float(item.get("sell", 0))
-    await call.answer("NFT выбран")
-    await call.message.edit_text(
-        upg_text(uid) + "\n\nТеперь выбери цель:",
-        reply_markup=upg_main_kb(uid),
-    )
-
-
-@dp.callback_query(F.data.startswith("upg_target:"))
-async def cb_upg_target(call: CallbackQuery):
-    uid = call.from_user.id
-    kind = call.data.split(":")[1]
-    upg_sessions.setdefault(uid, {})["target_type"] = kind
-    if kind == "stars":
-        await call.message.edit_text("🎯 <b>Введи желаемую сумму в звёздах</b> (например 20):")
-    else:
-        await call.message.edit_text("🎁 <b>Введи название NFT-цели</b> (текстом):")
-    await call.answer()
-
-
-@dp.message(F.text.regexp(r"^\d+([.,]\d+)?$"))
-async def msg_upg_value(message: Message):
-    uid = message.from_user.id
-    st = upg_sessions.get(uid)
-    if not st:
-        return
-    val = float(message.text.replace(",", "."))
-    if st.get("stake_type") == "stars" and "stake_val" not in st:
-        st["stake_val"] = val
-    elif st.get("target_type") == "stars":
-        st["target_val"] = val
-    else:
-        return
-    chance = upg_chance(st.get("stake_val", 0), st.get("target_val", 0))
-    await message.answer(
-        upg_text(uid) + f"\n\n🎯 Шанс: <b>{round(chance*100)}%</b>",
-        reply_markup=upg_main_kb(uid),
-    )
-
-
-@dp.message(Command("upgspin"))
-async def cmd_upgspin(message: Message):
-    uid = message.from_user.id
-    st = upg_sessions.get(uid)
-    if not st or "stake_val" not in st or "target_val" not in st:
-        await message.answer("Сначала настрой ставку и цель: /upgrade")
-        return
-    stake_val = float(st.get("stake_val", 0))
-    target_val = float(st.get("target_val", 0))
-    chance = upg_chance(stake_val, target_val)
-
-    if st.get("stake_type") == "stars":
-        bal = await get_balance(uid)
-        if bal < stake_val:
-            await message.answer("Недостаточно ⭐")
-            return
-        await change_balance(uid, -stake_val)
-        await add_turnover(uid, stake_val)
-    else:
-        item = await remove_nft_from_inventory(uid, int(st.get("stake_idx", -1)))
-        if not item:
-            await message.answer("NFT не найден")
-            return
-
-    win = random.random() < chance
-    if win:
-        if st.get("target_type") == "stars":
-            await change_balance(uid, target_val)
-        else:
-            await message.answer("🎁 Ты улучшил NFT до цели!")
-    await message.answer(
-        f"🎡 <b>Улучшение</b>\n\n"
-        f"Шанс: <b>{round(chance*100)}%</b>\n"
-        f"Результат: <b>{'Победа! 🎉' if win else 'Проигрыш 😔'}</b>"
-    )
-    await _sync_now()
-
-
-# ─── КРАШ-РАКЕТКА ───────────────────────────────────────────
-crash_games = {}
-_crash_seq = 0
-CRASH_LOBBY_SECONDS = 35.0
-CRASH_MIN_PLAYERS = 1
-CRASH_MAX_PLAYERS = 15
-
-
-def crash_kb(gid: str, running: bool):
-    kb = InlineKeyboardBuilder()
-    if not running:
-        _btn(kb, "🚀 Зайти в игру", callback_data=f"crash_join:{gid}")
-    else:
-        _btn(kb, "💰 Забрать", callback_data=f"crash_cashout:{gid}")
-    kb.adjust(1)
-    return kb.as_markup()
-
-
-def crash_text(g: dict, lobby_left: int = 0) -> str:
-    lines = ["🚀 <b>Краш-ракетка</b>", "━━━━━━━━━━━━━━"]
-    if g.get("running"):
-        lines.append(f"Множитель: <b>×{fmt(g.get('mult', 1.0))}</b>")
-    else:
-        lines.append(f"⏳ Набор: <b>{lobby_left} сек</b>")
-    lines.append(f"Игроков: <b>{len(g.get('players', []))} / {CRASH_MAX_PLAYERS}</b>")
-    lines.append("")
-    lines.append("👥 <b>Игроки:</b>")
-    if not g.get("players"):
-        lines.append("• пока никого")
-    for p in g.get("players", []):
-        if p.get("cashed"):
-            status = f"забрал ×{fmt(p.get('cash_mult', 1.0))}"
-        elif g.get("running"):
-            status = "в игре"
-        else:
-            status = "ждёт старта"
-        lines.append(f"• <b>{p['name']}</b> — {fmt(p['bet'])}⭐ ({status})")
-    return "\n".join(lines)
-
-
-async def _safe_edit_crash(g: dict, text: str, kb):
-    try:
-        await bot.edit_message_text(text, chat_id=g["chat_id"], message_id=g["message_id"], reply_markup=kb)
-    except TelegramBadRequest:
-        pass
-    except Exception:
-        pass
-
-
-async def _crash_lobby(gid: str):
-    g = crash_games.get(gid)
-    if not g:
-        return
-    start_ts = time.time()
-    while time.time() - start_ts < CRASH_LOBBY_SECONDS:
-        if gid not in crash_games:
-            return
-        left = int(CRASH_LOBBY_SECONDS - (time.time() - start_ts))
-        if left <= 0:
-            break
-        await _safe_edit_crash(g, crash_text(g, left), crash_kb(gid, False))
-        await asyncio.sleep(1.0)
-    if gid not in crash_games:
-        return
-    if not g["players"]:
-        g["finished"] = True
-        crash_games.pop(gid, None)
-        await _safe_edit_crash(g, "🚀 <b>Краш-ракетка отменена</b>\n\nНикто не зашёл.", InlineKeyboardBuilder().as_markup())
-        return
-    await _crash_run(gid, g)
-
-
-async def _crash_run(gid: str, g: dict):
-    g["running"] = True
-    g["mult"] = 1.0
-    g["started_at"] = time.time()
-    crash_point = random.uniform(1.15, 6.0)
-    g["crash_point"] = crash_point
-    last_edit = 0.0
-    while gid in crash_games and g.get("running"):
-        elapsed = time.time() - g["started_at"]
-        cur_mult = round(1.0 + elapsed * 0.35, 2)
-        if cur_mult >= crash_point:
-            g["mult"] = round(crash_point, 2)
-            g["running"] = False
-            g["crashed"] = True
-            break
-        g["mult"] = cur_mult
-        now = time.time()
-        if now - last_edit >= 0.8:
-            last_edit = now
-            await _safe_edit_crash(g, crash_text(g), crash_kb(gid, True))
-        await asyncio.sleep(0.2)
-    if gid not in crash_games:
-        return
-    crash_games.pop(gid, None)
-    results = []
-    for p in g["players"]:
-        if p.get("cashed"):
-            payout = round(p["bet"] * p.get("cash_mult", 1.0), 2)
-            await change_balance(p["uid"], payout)
-            await add_snowflakes(p["uid"], 1)
-            await add_turnover(p["uid"], p["bet"])
-            results.append(f"✅ <b>{p['name']}</b> забрал {fmt(payout)}⭐ (×{fmt(p.get('cash_mult', 1.0))})")
-        else:
-            await add_turnover(p["uid"], p["bet"])
-            results.append(f"❌ <b>{p['name']}</b> потерял {fmt(p['bet'])}⭐")
-    await _safe_edit_crash(g, f"💥 <b>Краш! Ракета взорвалась на ×{fmt(g['mult'])}</b>\n\n" + "\n".join(results), InlineKeyboardBuilder().as_markup())
-    await _sync_now()
-
-
-@dp.message(Command("crash"))
-async def cmd_crash(message: Message):
-    global _crash_seq
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    args = message.text.split()
-    if len(args) < 2:
-        await message.answer(
-            "🚀 <b>Краш-ракетка</b>\n\n"
-            "Использование: <code>/crash 5</code> — ставка 5⭐\n"
-            f"Набор в игру: <b>{int(CRASH_LOBBY_SECONDS)} секунд</b>. Можно играть одному.\n"
-            "Нажми «Зайти в игру», затем в любой момент — «💰 Забрать».\n"
-            "За игру начисляются ❄️ снежинки."
-        )
-        return
-    try:
-        bet = float(args[1].replace(",", "."))
-    except Exception:
-        await message.answer("Неверная ставка. Пример: <code>/crash 5</code>")
-        return
-    if bet <= 0:
-        await message.answer("Ставка должна быть больше 0")
-        return
-    bal = await get_balance(uid)
-    if bal < bet:
-        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
-        return
-    _crash_seq += 1
-    gid = f"cr{int(time.time())}_{_crash_seq}"
-    g = {
-        "id": gid, "chat_id": message.chat.id, "message_id": None,
-        "players": [{"uid": uid, "name": message.from_user.first_name or "Игрок", "bet": bet, "cashed": False, "cash_mult": 0.0}],
-        "running": False, "mult": 1.0, "crashed": False, "finished": False,
-    }
-    crash_games[gid] = g
-    await change_balance(uid, -bet)
-    sent = await message.answer(crash_text(g, int(CRASH_LOBBY_SECONDS)), reply_markup=crash_kb(gid, False))
-    g["message_id"] = sent.message_id
-    asyncio.create_task(_crash_lobby(gid))
-
-
-@dp.callback_query(F.data.startswith("crash_join:"))
-async def cb_crash_join(call: CallbackQuery):
-    gid = call.data.split(":")[1]
-    g = crash_games.get(gid)
-    if not g or g.get("running") or g.get("crashed") or g.get("finished"):
-        await call.answer("Игра уже началась", show_alert=True)
-        return
-    if len(g["players"]) >= CRASH_MAX_PLAYERS:
-        await call.answer("Игроков уже максимум (15)", show_alert=True)
-        return
-    if any(p["uid"] == call.from_user.id for p in g["players"]):
-        await call.answer("Ты уже в игре")
-        return
-    base_bet = g["players"][0]["bet"] if g["players"] else 0
-    bal = await get_balance(call.from_user.id)
-    if bal < base_bet:
-        await call.answer(f"Нужно {fmt(base_bet)}⭐", show_alert=True)
-        return
-    await change_balance(call.from_user.id, -base_bet)
-    g["players"].append({"uid": call.from_user.id, "name": call.from_user.first_name or "Игрок", "bet": base_bet, "cashed": False, "cash_mult": 0.0})
-    await call.answer("Ты в игре! 🚀")
-    await _safe_edit_crash(g, crash_text(g, int(CRASH_LOBBY_SECONDS)), crash_kb(gid, False))
-
-
-@dp.callback_query(F.data.startswith("crash_cashout:"))
-async def cb_crash_cashout(call: CallbackQuery):
-    gid = call.data.split(":")[1]
-    g = crash_games.get(gid)
-    if not g or not g.get("running"):
-        await call.answer("Игра не идёт", show_alert=True)
-        return
-    for p in g["players"]:
-        if p["uid"] == call.from_user.id:
-            if p.get("cashed"):
-                await call.answer("Ты уже забрал", show_alert=True)
-                return
-            p["cashed"] = True
-            p["cash_mult"] = g["mult"]
-            await call.answer(f"Забрано ×{fmt(g['mult'])}! 💰")
-            await _safe_edit_crash(g, crash_text(g), crash_kb(gid, True))
-            return
-    await call.answer("Ты не в игре", show_alert=True)
-
-
-# ─── МИННОЕ ПОЛЕ ────────────────────────────────────────────
-mine_games = {}
-mine_settings = {}
-
-
-def mine_step_mult(size, mines):
-    total = size * size
-    ratio = mines / total
-    step = 1 + ratio * size * 0.35
-    step = max(1.05, min(1.22, step))
-    return round(step, 2)
-
-
-def mine_max_mult(size, mines):
-    return {3: 1.8, 5: 2.2, 8: 2.8}.get(mines, 2.2)
-
-
-def mine_grid_kb(g):
-    size = g["size"]
-    grid = g["grid"]
-    opened = g["opened"]
-    finished = not g["active"]
-    lost = g.get("lost", False)
-    kb = InlineKeyboardBuilder()
-    for i in range(size * size):
-        if i in opened:
-            _btn(kb, "✅", callback_data="noop")
-        elif finished and lost and grid[i]:
-            _btn(kb, "💥", callback_data="noop")
-        elif finished:
-            _btn(kb, "⬜", callback_data="noop")
-        else:
-            _btn(kb, "🔵", callback_data=f"mine_click:{i}")
-    kb.adjust(*([size] * size))
-    if g["active"] and g["opened"]:
-        _btn(kb, "💰 Забрать", callback_data="mine_cashout")
-        kb.adjust(*([size] * size), 1)
-    return kb.as_markup()
-
-
-def mine_settings_kb(st: dict):
-    kb = InlineKeyboardBuilder()
-    _btn(kb, f"💵 Ставка: {fmt(st['bet'])}⭐", callback_data="noop")
-    _btn(kb, "➖", callback_data="mine_bet:minus")
-    _btn(kb, "➕", callback_data="mine_bet:plus")
-    _btn(kb, f"💣 Мин: {st['mines']}", callback_data="noop")
-    _btn(kb, "3", callback_data="mine_mines:3")
-    _btn(kb, "5", callback_data="mine_mines:5")
-    _btn(kb, "8", callback_data="mine_mines:8")
-    _btn(kb, "▶ Начать игру (5×5)", callback_data="mine_start")
-    kb.adjust(3, 3, 1)
-    return kb.as_markup()
-
-
-@dp.message(Command("mine"))
-async def cmd_mine(message: Message):
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    if uid not in mine_settings:
-        mine_settings[uid] = {"mines": 5, "bet": 1.0}
-    st = mine_settings[uid]
-    bal = await get_balance(uid)
-    await message.answer(
-        f"💣 <b>Минное поле 5×5</b>\n⭐ Баланс: <b>{fmt(bal)}⭐</b>\n\n"
-        "Выбери ставку и количество мин, затем начни игру.\n"
-        "Открывай 🔵, не попади на 💥.",
-        reply_markup=mine_settings_kb(st),
-    )
-
-
-@dp.callback_query(F.data.startswith("mine_bet:"))
-async def cb_mine_bet(call: CallbackQuery):
-    uid = call.from_user.id
-    if uid not in mine_settings:
-        mine_settings[uid] = {"mines": 5, "bet": 1.0}
-    action = call.data.split(":")[1]
-    st = mine_settings[uid]
-    if action == "plus":
-        st["bet"] = round(min(10.0, st["bet"] + 0.5), 2)
-    else:
-        st["bet"] = round(max(0.5, st["bet"] - 0.5), 2)
-    await call.message.edit_reply_markup(reply_markup=mine_settings_kb(st))
-    await call.answer()
-
-
-@dp.callback_query(F.data.startswith("mine_mines:"))
-async def cb_mine_mines(call: CallbackQuery):
-    uid = call.from_user.id
-    if uid not in mine_settings:
-        mine_settings[uid] = {"mines": 5, "bet": 1.0}
-    m = int(call.data.split(":")[1])
-    mine_settings[uid]["mines"] = m
-    await call.message.edit_reply_markup(reply_markup=mine_settings_kb(mine_settings[uid]))
-    await call.answer()
-
-
-@dp.callback_query(F.data == "mine_start")
-async def cb_mine_start(call: CallbackQuery):
-    uid = call.from_user.id
-    st = mine_settings.get(uid, {"mines": 5, "bet": 1.0})
-    bet = float(st["bet"])
-    mines = int(st["mines"])
-    bal = await get_balance(uid)
-    if bal < bet:
-        await call.answer("Недостаточно ⭐", show_alert=True)
-        return
-    size = 5
-    grid = [False] * (size * size)
-    placed = 0
-    while placed < mines:
-        i = random.randrange(size * size)
-        if not grid[i]:
-            grid[i] = True
-            placed += 1
-    mine_games[uid] = {
-        "size": size, "mines": mines, "grid": grid,
-        "opened": set(), "bet": bet, "win": 0,
-        "active": True, "lost": False,
-    }
-    await change_balance(uid, -bet, call.from_user.first_name)
-    await add_turnover(uid, bet)
-    step = mine_step_mult(size, mines)
-    max_m = mine_max_mult(size, mines)
-    g = mine_games[uid]
-    await call.message.edit_text(
-        f"💣 <b>Минное поле</b>\n"
-        f"Ставка: {fmt(bet)}⭐ · Мин: {mines}\n"
-        f"Открыто: 0 / {size*size - mines}\n"
-        f"Множитель за клетку: ×{step} · Максимум ×{max_m}\n\n"
-        "Жми 🔵:",
-        reply_markup=mine_grid_kb(g),
-    )
-    await call.answer()
-    await _sync_now()
-
-
-@dp.callback_query(F.data.startswith("mine_click:"))
-async def cb_mine_click(call: CallbackQuery):
-    uid = call.from_user.id
-    g = mine_games.get(uid)
-    if not g or not g["active"]:
-        await call.answer("Игра не активна", show_alert=True)
-        return
-    idx = int(call.data.split(":")[1])
-    if idx in g["opened"]:
-        await call.answer("Уже открыто")
-        return
-    if g["grid"][idx]:
-        g["active"] = False
-        g["lost"] = True
-        bal = await get_balance(uid)
-        await call.message.edit_text(
-            f"💥 <b>Мина!</b>\nСтавка {fmt(g['bet'])}⭐ потеряна.\n\n"
-            f"⭐ Баланс: <b>{fmt(bal)}⭐</b>",
-            reply_markup=mine_grid_kb(g),
-        )
-        await call.answer("Мина!")
-        await _sync_now()
-        return
-    g["opened"].add(idx)
-    step = mine_step_mult(g["size"], g["mines"])
-    max_m = mine_max_mult(g["size"], g["mines"])
-    mult = min(max_m, step ** len(g["opened"]))
-    g["win"] = round(g["bet"] * mult, 2)
-    safe_total = g["size"] * g["size"] - g["mines"]
-    if len(g["opened"]) >= safe_total:
-        g["active"] = False
-        bal = await change_balance(uid, g["win"], call.from_user.first_name)
-        await call.message.edit_text(
-            f"🎉 <b>Поле пройдено!</b>\nВыигрыш: <b>{fmt(g['win'])}⭐</b>\n\n"
-            f"⭐ Баланс: <b>{fmt(bal)}⭐</b>"
-        )
-        await call.answer("Победа!")
-        await _sync_now()
-        return
-    await call.message.edit_text(
-        f"💣 <b>Минное поле</b>\n"
-        f"Ставка: {fmt(g['bet'])}⭐ · Мин: {g['mines']}\n"
-        f"Открыто: {len(g['opened'])} / {safe_total}\n"
-        f"Выигрыш: <b>{fmt(g['win'])}⭐</b> (×{mult})\n\n"
-        "Жми 🔵:",
-        reply_markup=mine_grid_kb(g),
-    )
-    await call.answer()
-
-
-@dp.callback_query(F.data == "mine_cashout")
-async def cb_mine_cashout(call: CallbackQuery):
-    uid = call.from_user.id
-    g = mine_games.get(uid)
-    if not g or not g["active"] or not g["opened"]:
-        await call.answer("Нечего забирать", show_alert=True)
-        return
-    g["active"] = False
-    bal = await change_balance(uid, g["win"], call.from_user.first_name)
-    await call.message.edit_text(f"💰 Забрано <b>{fmt(g['win'])}⭐</b>\n\n⭐ Баланс: <b>{fmt(bal)}⭐</b>")
-    await call.answer("Забрано")
-    await _sync_now()
-
-
-@dp.callback_query(F.data == "noop")
-async def cb_noop(call: CallbackQuery):
-    await call.answer()
-
-
-# ─── ПОДАРКИ ────────────────────────────────────────────────
-@dp.message(Command("gift"))
-async def cmd_gift(message: Message):
-    args = message.text.split()
-    if len(args) < 2:
-        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/gift 5</code> (сумма в ⭐)")
-        return
-    try:
-        amount = float(args[1].replace(",", "."))
-    except Exception:
-        await message.answer("Неверная сумма. Пример: <code>/gift 5</code>")
-        return
-    if amount <= 0:
-        await message.answer("Сумма должна быть больше 0")
-        return
-    if not message.reply_to_message or not message.reply_to_message.from_user:
-        await message.answer("Нужно ответить на сообщение того, кому даришь")
-        return
-    target = message.reply_to_message.from_user
-    if target.id == message.from_user.id:
-        await message.answer("Нельзя подарить самому себе")
-        return
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    await register_user(target.id, target.first_name or "Игрок")
-    bal = await get_balance(uid)
-    if bal < amount:
-        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
-        return
-    await change_balance(uid, -amount, message.from_user.first_name)
-    await add_turnover(uid, amount)
-    new_t_bal = await change_balance(target.id, amount, target.first_name)
-    await message.answer(
-        f"🎁 Подарок отправлен!\n"
-        f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
-        f"Сумма: <b>{fmt(amount)}⭐</b>\n"
-        f"Твой баланс: <b>{fmt(await get_balance(uid))}⭐</b>"
-    )
-    try:
-        await bot.send_message(
-            target.id,
-            f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n"
-            f"Сумма: <b>{fmt(amount)}⭐</b>\n"
-            f"Твой баланс: <b>{fmt(new_t_bal)}⭐</b>"
-        )
-    except Exception:
-        pass
-    await _sync_now()
-
-
-@dp.message(Command("giftnft"))
-async def cmd_giftnft(message: Message):
-    args = message.text.split()
-    if len(args) < 2:
-        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/giftnft 1</code> (номер NFT из /inv)")
-        return
-    try:
-        idx = int(args[1]) - 1
-    except Exception:
-        await message.answer("Неверный номер. Пример: <code>/giftnft 1</code>")
-        return
-    if not message.reply_to_message or not message.reply_to_message.from_user:
-        await message.answer("Нужно ответить на сообщение того, кому даришь")
-        return
-    target = message.reply_to_message.from_user
-    if target.id == message.from_user.id:
-        await message.answer("Нельзя подарить самому себе")
-        return
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    await register_user(target.id, target.first_name or "Игрок")
-    async with _data_lock:
-        data = _load_raw()
-        p = _clean_profile(data.get(str(uid)))
-        inv = p.get("inventory", [])
-        if idx < 0 or idx >= len(inv):
-            await message.answer("Нет такого NFT в инвентаре. Проверь /inv")
-            return
-        item = inv.pop(idx)
-        p["inventory"] = inv
-        data[str(uid)] = p
-        tp = _clean_profile(data.get(str(target.id)))
-        t_inv = tp.get("inventory", [])
-        t_inv.append(item)
-        tp["inventory"] = t_inv
-        data[str(target.id)] = tp
-        _save_raw(data)
-    img = nft_image_url(item["slug"])
-    link = nft_link(item["slug"])
-    await message.answer(
-        f"🎁 NFT подарен!\n"
-        f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
-        f"Подарок: <b>{item['name']}</b>"
-    )
-    try:
-        await send_photo_safe(
-            target.id, img,
-            f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n\n"
-            f"<a href=\"{link}\">Открыть подарок в Telegram</a>",
-        )
-    except Exception:
-        pass
-    await _sync_now()
-
-
-# ─── ПРОЧИЕ КОМАНДЫ ────────────────────────────────────────
+# ─── КОМАНДЫ ───────────────────────────────────────────────
 def profile_text(profile: dict) -> str:
     name = profile.get("name", "Игрок")
     bal = profile.get("balance", 0.0)
@@ -2651,10 +1621,7 @@ def profile_text(profile: dict) -> str:
         f"━━━━━━━━━━━━━━\n"
         f"<b>Команды:</b>\n"
         f"/cases — кейсы\n"
-        f"/mine — минное поле\n"
-        f"/pvp — PvP-дуэль\n"
-        f"/crash — краш-ракетка\n"
-        f"/upgrade — улучшение\n"
+        f"/chicken — коровка на дорожке\n"
         f"/giveaways — активные розыгрыши\n"
         f"/join — присоединиться к розыгрышу\n"
         f"/inv — инвентарь\n"
@@ -2673,7 +1640,6 @@ async def cmd_start(message: Message):
     await register_user(uid, name)
     p = await get_profile(uid)
     await message.answer(profile_text(p))
-    await _sync_now()
 
 
 @dp.message(Command("top"))
@@ -2736,7 +1702,6 @@ async def cmd_bonus(message: Message):
         f"🎁 Бонус получен: <b>+{fmt(BONUS_AMOUNT)}⭐</b>\n"
         f"⭐ Баланс: <b>{fmt(p['balance'])}⭐</b>"
     )
-    await _sync_now()
 
 
 @dp.message(Command("play"))
@@ -2754,10 +1719,7 @@ async def cmd_help(message: Message):
         "<b>Команды:</b>\n"
         "/start — профиль\n"
         "/cases — кейсы\n"
-        "/mine — минное поле\n"
-        "/pvp — PvP-дуэль\n"
-        "/crash — краш-ракетка\n"
-        "/upgrade — улучшение\n"
+        "/chicken — коровка на дорожке\n"
         "/giveaways — активные розыгрыши\n"
         "/join — присоединиться к розыгрышу\n"
         "/inv — инвентарь\n"
@@ -2847,7 +1809,6 @@ async def cb_case_open(call: CallbackQuery):
             f"⭐ Баланс: <b>{fmt(bal)}⭐</b>"
         )
         await call.answer("Крутим...")
-        await _sync_now()
         return
     p = await get_profile(uid)
     inv = p.get("inventory", [])
@@ -2870,7 +1831,6 @@ async def cb_case_open(call: CallbackQuery):
     kb.adjust(1, 1)
     await send_photo_safe(call.message.chat.id, img, caption, reply_markup=kb.as_markup(), delete_msg=call.message)
     await call.answer("Подарок!")
-    await _sync_now()
 
 
 @dp.callback_query(F.data.startswith("sell_inv:"))
@@ -2898,7 +1858,113 @@ async def cb_sell_inv(call: CallbackQuery):
         f"⭐ Баланс: <b>{fmt(new_bal)}⭐</b>\n"
         f"🎒 Осталось NFT: <b>{len(inv)}</b>"
     )
-    await _sync_now()
+
+
+@dp.message(Command("gift"))
+async def cmd_gift(message: Message):
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/gift 5</code> (сумма в ⭐)")
+        return
+    try:
+        amount = float(args[1].replace(",", "."))
+    except Exception:
+        await message.answer("Неверная сумма. Пример: <code>/gift 5</code>")
+        return
+    if amount <= 0:
+        await message.answer("Сумма должна быть больше 0")
+        return
+    if not message.reply_to_message or not message.reply_to_message.from_user:
+        await message.answer("Нужно ответить на сообщение того, кому даришь")
+        return
+    target = message.reply_to_message.from_user
+    if target.id == message.from_user.id:
+        await message.answer("Нельзя подарить самому себе")
+        return
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(target.id, target.first_name or "Игрок")
+    bal = await get_balance(uid)
+    if bal < amount:
+        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
+        return
+    await change_balance(uid, -amount, message.from_user.first_name)
+    await add_turnover(uid, amount)
+    new_t_bal = await change_balance(target.id, amount, target.first_name)
+    await message.answer(
+        f"🎁 Подарок отправлен!\n"
+        f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
+        f"Сумма: <b>{fmt(amount)}⭐</b>\n"
+        f"Твой баланс: <b>{fmt(await get_balance(uid))}⭐</b>"
+    )
+    try:
+        await bot.send_message(
+            target.id,
+            f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n"
+            f"Сумма: <b>{fmt(amount)}⭐</b>\n"
+            f"Твой баланс: <b>{fmt(new_t_bal)}⭐</b>"
+        )
+    except Exception:
+        pass
+
+
+@dp.message(Command("giftnft"))
+async def cmd_giftnft(message: Message):
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/giftnft 1</code> (номер NFT из /inv)")
+        return
+    try:
+        idx = int(args[1]) - 1
+    except Exception:
+        await message.answer("Неверный номер. Пример: <code>/giftnft 1</code>")
+        return
+    if not message.reply_to_message or not message.reply_to_message.from_user:
+        await message.answer("Нужно ответить на сообщение того, кому даришь")
+        return
+    target = message.reply_to_message.from_user
+    if target.id == message.from_user.id:
+        await message.answer("Нельзя подарить самому себе")
+        return
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(target.id, target.first_name or "Игрок")
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        inv = p.get("inventory", [])
+        if idx < 0 or idx >= len(inv):
+            await message.answer("Нет такого NFT в инвентаре. Проверь /inv")
+            return
+        item = inv.pop(idx)
+        p["inventory"] = inv
+        data[str(uid)] = p
+        tp = _clean_profile(data.get(str(target.id)))
+        t_inv = tp.get("inventory", [])
+        t_inv.append(item)
+        tp["inventory"] = t_inv
+        data[str(target.id)] = tp
+        _save_raw(data)
+    img = nft_image_url(item["slug"])
+    link = nft_link(item["slug"])
+    await message.answer(
+        f"🎁 NFT подарен!\n"
+        f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
+        f"Подарок: <b>{item['name']}</b>"
+    )
+    try:
+        await send_photo_safe(
+            target.id, img,
+            f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n\n"
+            f"<a href=\"{link}\">Открыть подарок в Telegram</a>",
+        )
+    except Exception:
+        pass
+
+
+@dp.callback_query(F.data == "noop")
+async def cb_noop(call: CallbackQuery):
+    await call.answer()
 
 
 # ─── ЧАТ-МЕМБЕР ────────────────────────────────────────────
@@ -2918,10 +1984,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "Команды:\n"
                 "/start — профиль\n"
                 "/cases — кейсы\n"
-                "/mine — минное поле\n"
-                "/pvp — PvP-дуэль\n"
-                "/crash — краш-ракетка\n"
-                "/upgrade — улучшение\n"
+                "/chicken — коровка на дорожке\n"
                 "/giveaways — активные розыгрыши\n"
                 "/join — присоединиться к розыгрышу\n"
                 "/inv — инвентарь\n"
@@ -2946,10 +2009,7 @@ async def on_startup():
     await bot.set_my_commands([
         BotCommand(command="start", description="Профиль"),
         BotCommand(command="cases", description="Кейсы"),
-        BotCommand(command="mine", description="Минное поле"),
-        BotCommand(command="pvp", description="PvP-дуэль (2–4 игрока)"),
-        BotCommand(command="crash", description="Краш-ракетка"),
-        BotCommand(command="upgrade", description="Улучшение"),
+        BotCommand(command="chicken", description="Коровка на дорожке"),
         BotCommand(command="giveaways", description="Активные розыгрыши"),
         BotCommand(command="join", description="Присоединиться к розыгрышу"),
         BotCommand(command="inv", description="Инвентарь"),
