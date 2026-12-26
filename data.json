@@ -21,17 +21,32 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 91.38,
+    "balance": 82.06,
     "bonus_last": 1798263303.396788,
     "inventory": [
       {
         "name": "CandyCane #18422",
         "slug": "candycane-18422",
         "sell": 13.2
+      },
+      {
+        "name": "HangingStar #34800",
+        "slug": "hangingstar-34800",
+        "sell": 19.8
+      },
+      {
+        "name": "UFC Strike #7227",
+        "slug": "ufcstrike-7227",
+        "sell": 38.5
+      },
+      {
+        "name": "Lucky Locket #33155",
+        "slug": "luckylocket-33155",
+        "sell": 49.5
       }
     ],
     "snowflakes": 0,
-    "turnover": 87.0
+    "turnover": 139.0
   },
   "8851636989": {
     "name": "Bespredelщik",
