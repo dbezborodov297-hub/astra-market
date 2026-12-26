@@ -22,14 +22,14 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8873838451:AAEMxQVTXw2Lvbjbe0v-SJoslcBmi1bAJlk"
+BOT_TOKEN = "8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
 ADMIN_IDS = {8907438590}
 # ⬆⬆⬆ ВПИШИ СВОЙ TELEGRAM ID ⬆⬆⬆
 
-WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/?v=2"
+WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/?v=3"
 
 bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
@@ -37,11 +37,8 @@ dp = Dispatcher()
 DATA_FILE = "data.json"
 LEADERBOARD_FILE = "leaderboard.json"
 
-# ─── БОНУС ───
-BONUS_INTERVAL = 15 * 60   # 15 минут
-BONUS_AMOUNT = 10.0        # +10⭐
-
-# ─── СТАРТОВЫЙ БАЛАНС ───
+BONUS_INTERVAL = 15 * 60
+BONUS_AMOUNT = 10.0
 START_BALANCE_MIN = 20.0
 START_BALANCE_MAX = 25.0
 
@@ -53,60 +50,127 @@ _giveaway_tasks = {}
 _admin_drafts = {}
 
 
-# ─── УРОВНИ ─────────────────────────────────────────────────
-def level_requirement(level: int) -> float:
-    if level <= 0:
-        return 0.0
-    if level == 1:
-        return 1200.0
-    req = 1200.0
-    for i in range(2, level + 1):
-        factor = 1.0 + 0.12 * (1.0 - (i - 2) * 0.008)
-        req *= factor
-    return round(req, 2)
+# ─── GIT СИНХРОНИЗАЦИЯ ──────────────────────────────────────
+async def _run_git(*args):
+    proc = await asyncio.create_subprocess_exec(
+        "git", *args,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    out, err = await proc.communicate()
+    return proc.returncode, out.decode(errors="ignore"), err.decode(errors="ignore")
 
 
-def level_from_turnover(turnover: float) -> int:
-    lvl = 0
-    total_needed = 0.0
-    for i in range(1, 86):
-        total_needed += level_requirement(i)
-        if turnover >= total_needed:
-            lvl = i
-        else:
-            break
-    return lvl
-
-
-def _btn(kb: InlineKeyboardBuilder, text: str, callback_data: str = None, url: str = None):
-    if callback_data:
-        kb.button(text=text, callback_data=callback_data)
-    elif url:
-        kb.button(text=text, url=url)
-
-
-def nft_image_url(slug: str) -> str:
-    return f"https://nft.fragment.com/gift/{slug.lower()}.medium.jpg"
-
-
-def nft_link(slug: str) -> str:
-    return f"https://t.me/nft/{slug}"
-
-
-async def fetch_nft_price_stars(slug: str) -> float:
-    if not slug:
-        return 15.0
+async def git_pull_data():
+    if not os.path.exists(".git") or os.getenv("GITHUB_ACTIONS") != "true":
+        return
     try:
-        res = await bot.api.raw("getStarGiftValueInfo", {"gift_id": slug})
-        if isinstance(res, dict):
-            for key in ("floor_price", "average_price", "last_sale_price", "value"):
-                if res.get(key):
-                    return round(float(res[key]), 2)
+        await _run_git("pull", "--rebase", "origin", "main")
     except Exception as e:
-        print("fetch_nft_price_stars raw error:", e)
-    base = 15.0
-    seed = sum(ord(c) for c in slug.lower())
-    return round(base + (seed % 200) / 10.0, 2)
+        print("git_pull_data error:", e)
+
+
+async def export_leaderboard():
+    data = _load_raw()
+    rows = []
+    for k, v in data.items():
+        if isinstance(v, dict) and not k.startswith("_") and "balance" in v:
+            turnover = float(v.get("turnover", 0.0))
+            inv = v.get("inventory", [])
+            nft_count = len(inv) if isinstance(inv, list) else 0
+            try:
+                uid_int = int(k)
+            except Exception:
+                uid_int = None
+            rows.append({
+                "id": uid_int,
+                "name": v.get("name", "Игрок"),
+                "avatar": v.get("avatar", ""),
+                "balance": round(float(v.get("balance", 0)), 2),
+                "snowflakes": int(v.get("snowflakes", 0)),
+                "level": level_from_turnover(turnover),
+                "turnover": round(turnover, 2),
+                "nft_count": nft_count,
+            })
+    rows.sort(key=lambda x: x["turnover"], reverse=True)
+    try:
+        with open(LEADERBOARD_FILE, "w", encoding="utf-8") as f:
+            json.dump(rows[:50], f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print("export_leaderboard error:", e)
+
+
+async def git_commit_data(force: bool = False):
+    global _dirty
+    if not force and not _dirty:
+        return
+    if not os.path.exists(".git") or os.getenv("GITHUB_ACTIONS") != "true":
+        _dirty = False
+        return
+    try:
+        await export_leaderboard()
+        await _run_git("config", "user.name", "astra-bot")
+        await _run_git("config", "user.email", "bot@astra.local")
+        await _run_git("pull", "--rebase", "origin", "main")
+        await _run_git("add", DATA_FILE, LEADERBOARD_FILE)
+        code, _, _ = await _run_git("diff", "--cached", "--quiet")
+        if code != 0:
+            await _run_git("commit", "-m", "update data [skip ci]")
+            _, branch_out, _ = await _run_git("rev-parse", "--abbrev-ref", "HEAD")
+            branch = branch_out.strip() or "main"
+            await _run_git("push", "origin", f"HEAD:{branch}")
+        _dirty = False
+    except Exception as e:
+        print("git_commit_data error:", e)
+
+
+async def _sync_now():
+    try:
+        await git_commit_data(force=True)
+    except Exception as e:
+        print("_sync_now error:", e)
+
+
+async def periodic_git_sync():
+    while True:
+        await asyncio.sleep(90)
+        try:
+            await git_pull_data()
+            await _sync_now()
+        except Exception as e:
+            print("periodic_git_sync error:", e)
+
+
+# ─── ПРОФИЛЬ ────────────────────────────────────────────────
+def _start_balance() -> float:
+    return round(random.uniform(START_BALANCE_MIN, START_BALANCE_MAX), 2)
+
+
+def _default_profile(name: str = "Игрок") -> dict:
+    return {
+        "name": name,
+        "balance": _start_balance(),
+        "bonus_last": 0,
+        "inventory": [],
+        "snowflakes": 0,
+        "turnover": 0.0,
+        "avatar": "",
+    }
+
+
+def _clean_profile(rec: dict) -> dict:
+    if not isinstance(rec, dict):
+        rec = _default_profile()
+    rec.setdefault("name", "Игрок")
+    if "balance" not in rec:
+        rec["balance"] = _start_balance()
+    rec.setdefault("bonus_last", 0)
+    if not isinstance(rec.get("inventory"), list):
+        rec["inventory"] = []
+    rec.setdefault("snowflakes", 0)
+    rec.setdefault("turnover", 0.0)
+    rec.setdefault("avatar", "")
+    return rec
 
 
 def _load_raw() -> dict:
@@ -130,109 +194,6 @@ def _save_raw(data: dict):
         print("save error:", e)
 
 
-async def _run_git(*args):
-    proc = await asyncio.create_subprocess_exec(
-        "git", *args,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    out, err = await proc.communicate()
-    return proc.returncode, out.decode(errors="ignore"), err.decode(errors="ignore")
-
-
-async def export_leaderboard():
-    """Создаёт leaderboard.json с топ-50 игроков для HTML-таблицы."""
-    data = _load_raw()
-    rows = []
-    for k, v in data.items():
-        if isinstance(v, dict) and not k.startswith("_") and "balance" in v:
-            turnover = float(v.get("turnover", 0.0))
-            rows.append({
-                "name": v.get("name", "Игрок"),
-                "balance": round(float(v.get("balance", 0)), 2),
-                "snowflakes": int(v.get("snowflakes", 0)),
-                "level": level_from_turnover(turnover),
-                "turnover": round(turnover, 2),
-            })
-    rows.sort(key=lambda x: x["level"], reverse=True)
-    try:
-        with open(LEADERBOARD_FILE, "w", encoding="utf-8") as f:
-            json.dump(rows[:50], f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        print("export_leaderboard error:", e)
-
-
-async def git_commit_data(force: bool = False):
-    global _dirty
-    if not force and not _dirty:
-        return
-    if not os.path.exists(".git") or os.getenv("GITHUB_ACTIONS") != "true":
-        _dirty = False
-        return
-    try:
-        await export_leaderboard()
-        await _run_git("config", "user.name", "astra-bot")
-        await _run_git("config", "user.email", "bot@astra.local")
-        await _run_git("add", DATA_FILE, LEADERBOARD_FILE)
-        code, _, _ = await _run_git("diff", "--cached", "--quiet")
-        if code != 0:
-            await _run_git("commit", "-m", "update data [skip ci]")
-            _, branch_out, _ = await _run_git("rev-parse", "--abbrev-ref", "HEAD")
-            branch = branch_out.strip() or "main"
-            await _run_git("pull", "--rebase", "origin", branch)
-            await _run_git("push", "origin", f"HEAD:{branch}")
-        _dirty = False
-    except Exception as e:
-        print("git_commit_data error:", e)
-
-
-async def _sync_now():
-    """Мгновенно пушит data.json + leaderboard.json в GitHub."""
-    try:
-        await git_commit_data(force=True)
-    except Exception as e:
-        print("_sync_now error:", e)
-
-
-async def periodic_git_sync():
-    # каждые 30 секунд — быстрее обновляется leaderboard.json
-    while True:
-        await asyncio.sleep(30)
-        try:
-            await _sync_now()
-        except Exception as e:
-            print("periodic_git_sync error:", e)
-
-
-def _start_balance() -> float:
-    return round(random.uniform(START_BALANCE_MIN, START_BALANCE_MAX), 2)
-
-
-def _default_profile(name: str = "Игрок") -> dict:
-    return {
-        "name": name,
-        "balance": _start_balance(),
-        "bonus_last": 0,
-        "inventory": [],
-        "snowflakes": 0,
-        "turnover": 0.0,
-    }
-
-
-def _clean_profile(rec: dict) -> dict:
-    if not isinstance(rec, dict):
-        rec = _default_profile()
-    rec.setdefault("name", "Игрок")
-    if "balance" not in rec:
-        rec["balance"] = _start_balance()
-    rec.setdefault("bonus_last", 0)
-    if not isinstance(rec.get("inventory"), list):
-        rec["inventory"] = []
-    rec.setdefault("snowflakes", 0)
-    rec.setdefault("turnover", 0.0)
-    return rec
-
-
 def get_profile_sync(uid: int) -> dict:
     data = _load_raw()
     return _clean_profile(data.get(str(uid)))
@@ -250,8 +211,7 @@ async def set_profile(uid: int, profile: dict):
 
 
 async def get_balance(uid: int) -> float:
-    prof = get_profile_sync(uid)
-    return float(prof.get("balance", 0.0))
+    return float(get_profile_sync(uid).get("balance", 0.0))
 
 
 async def change_balance(uid: int, delta: float, name: str = None) -> float:
@@ -314,6 +274,18 @@ async def remove_nft_from_inventory(uid: int, idx: int):
         return item
 
 
+async def fetch_avatar_url(uid: int) -> str:
+    try:
+        photos = await bot.get_user_profile_photos(uid, limit=1)
+        if photos.total_count > 0:
+            file_id = photos.photos[0][0].file_id
+            file = await bot.get_file(file_id)
+            return f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file.file_path}"
+    except Exception as e:
+        print("fetch_avatar_url error:", e)
+    return ""
+
+
 async def register_user(user_id: int, name: str):
     async with _data_lock:
         data = _load_raw()
@@ -328,6 +300,15 @@ async def register_user(user_id: int, name: str):
         users[key] = name or p.get("name", "Игрок")
         data["_users"] = users
         _save_raw(data)
+    try:
+        p2 = get_profile_sync(user_id)
+        if not p2.get("avatar"):
+            av = await fetch_avatar_url(user_id)
+            if av:
+                p2["avatar"] = av
+                await set_profile(user_id, p2)
+    except Exception as e:
+        print("register_user avatar error:", e)
 
 
 async def add_chat(chat_id: int, title: str):
@@ -349,6 +330,63 @@ async def remove_chat(chat_id: int):
             del chats[str(chat_id)]
             data["_chats"] = chats
             _save_raw(data)
+
+
+# ─── УРОВНИ ─────────────────────────────────────────────────
+def level_requirement(level: int) -> float:
+    if level <= 0:
+        return 0.0
+    if level == 1:
+        return 1200.0
+    req = 1200.0
+    for i in range(2, level + 1):
+        factor = 1.0 + 0.12 * (1.0 - (i - 2) * 0.008)
+        req *= factor
+    return round(req, 2)
+
+
+def level_from_turnover(turnover: float) -> int:
+    lvl = 1
+    total_needed = 0.0
+    for i in range(1, 86):
+        total_needed += level_requirement(i)
+        if turnover >= total_needed:
+            lvl = i
+        else:
+            break
+    return lvl
+
+
+# ─── ОБЩИЕ ──────────────────────────────────────────────────
+def _btn(kb: InlineKeyboardBuilder, text: str, callback_data: str = None, url: str = None):
+    if callback_data:
+        kb.button(text=text, callback_data=callback_data)
+    elif url:
+        kb.button(text=text, url=url)
+
+
+def nft_image_url(slug: str) -> str:
+    return f"https://nft.fragment.com/gift/{slug.lower()}.medium.jpg"
+
+
+def nft_link(slug: str) -> str:
+    return f"https://t.me/nft/{slug}"
+
+
+async def fetch_nft_price_stars(slug: str) -> float:
+    if not slug:
+        return 15.0
+    try:
+        res = await bot.api.raw("getStarGiftValueInfo", {"gift_id": slug})
+        if isinstance(res, dict):
+            for key in ("floor_price", "average_price", "last_sale_price", "value"):
+                if res.get(key):
+                    return round(float(res[key]), 2)
+    except Exception as e:
+        print("fetch_nft_price_stars raw error:", e)
+    base = 15.0
+    seed = sum(ord(c) for c in slug.lower())
+    return round(base + (seed % 200) / 10.0, 2)
 
 
 def fmt(n: float) -> str:
@@ -529,7 +567,6 @@ async def notify_new_giveaway(g: dict):
 
     data = _load_raw()
     targets = set()
-
     chats = data.get("_chats")
     if isinstance(chats, dict):
         for cid in chats.keys():
@@ -537,7 +574,6 @@ async def notify_new_giveaway(g: dict):
                 targets.add(int(cid))
             except Exception:
                 pass
-
     users = data.get("_users")
     if isinstance(users, dict):
         for uid in users.keys():
@@ -556,7 +592,6 @@ async def notify_new_giveaway(g: dict):
                 targets.add(uid_int)
         except Exception:
             pass
-
     origin_chat = g.get("chat_id")
     if origin_chat:
         targets.discard(int(origin_chat))
@@ -616,10 +651,7 @@ async def _finish_giveaway(gid: str):
 
     for w in winner_ids:
         try:
-            await add_nft_to_inventory(
-                int(w),
-                {"name": name, "slug": slug, "sell": sell},
-            )
+            await add_nft_to_inventory(int(w), {"name": name, "slug": slug, "sell": sell})
         except Exception as e:
             print("add_nft_to_inventory error:", w, e)
 
@@ -1318,9 +1350,7 @@ async def cmd_join(message: Message):
             for g_id in active:
                 gg = giveaways[g_id]
                 left = max(0, int(gg["ends_at"]) - int(time.time()))
-                lines.append(
-                    f"• <code>{g_id}</code> — {gg['name']} — до {fmt_time(left)}"
-                )
+                lines.append(f"• <code>{g_id}</code> — {gg['name']} — до {fmt_time(left)}")
             lines.append("\nНапиши <code>/join &lt;id&gt;</code>, чтобы выбрать.")
             await message.answer("\n".join(lines))
             return
@@ -2093,7 +2123,6 @@ async def cmd_upgspin(message: Message):
 # ─── КРАШ-РАКЕТКА ───────────────────────────────────────────
 crash_games = {}
 _crash_seq = 0
-
 CRASH_LOBBY_SECONDS = 35.0
 CRASH_MIN_PLAYERS = 1
 CRASH_MAX_PLAYERS = 15
@@ -2110,10 +2139,7 @@ def crash_kb(gid: str, running: bool):
 
 
 def crash_text(g: dict, lobby_left: int = 0) -> str:
-    lines = [
-        "🚀 <b>Краш-ракетка</b>",
-        f"━━━━━━━━━━━━━━",
-    ]
+    lines = ["🚀 <b>Краш-ракетка</b>", "━━━━━━━━━━━━━━"]
     if g.get("running"):
         lines.append(f"Множитель: <b>×{fmt(g.get('mult', 1.0))}</b>")
     else:
@@ -2136,12 +2162,7 @@ def crash_text(g: dict, lobby_left: int = 0) -> str:
 
 async def _safe_edit_crash(g: dict, text: str, kb):
     try:
-        await bot.edit_message_text(
-            text,
-            chat_id=g["chat_id"],
-            message_id=g["message_id"],
-            reply_markup=kb,
-        )
+        await bot.edit_message_text(text, chat_id=g["chat_id"], message_id=g["message_id"], reply_markup=kb)
     except TelegramBadRequest:
         pass
     except Exception:
@@ -2161,19 +2182,13 @@ async def _crash_lobby(gid: str):
             break
         await _safe_edit_crash(g, crash_text(g, left), crash_kb(gid, False))
         await asyncio.sleep(1.0)
-
     if gid not in crash_games:
         return
     if not g["players"]:
         g["finished"] = True
         crash_games.pop(gid, None)
-        await _safe_edit_crash(
-            g,
-            "🚀 <b>Краш-ракетка отменена</b>\n\nНикто не зашёл.",
-            InlineKeyboardBuilder().as_markup(),
-        )
+        await _safe_edit_crash(g, "🚀 <b>Краш-ракетка отменена</b>\n\nНикто не зашёл.", InlineKeyboardBuilder().as_markup())
         return
-
     await _crash_run(gid, g)
 
 
@@ -2183,7 +2198,6 @@ async def _crash_run(gid: str, g: dict):
     g["started_at"] = time.time()
     crash_point = random.uniform(1.15, 6.0)
     g["crash_point"] = crash_point
-
     last_edit = 0.0
     while gid in crash_games and g.get("running"):
         elapsed = time.time() - g["started_at"]
@@ -2199,11 +2213,9 @@ async def _crash_run(gid: str, g: dict):
             last_edit = now
             await _safe_edit_crash(g, crash_text(g), crash_kb(gid, True))
         await asyncio.sleep(0.2)
-
     if gid not in crash_games:
         return
     crash_games.pop(gid, None)
-
     results = []
     for p in g["players"]:
         if p.get("cashed"):
@@ -2215,12 +2227,7 @@ async def _crash_run(gid: str, g: dict):
         else:
             await add_turnover(p["uid"], p["bet"])
             results.append(f"❌ <b>{p['name']}</b> потерял {fmt(p['bet'])}⭐")
-
-    await _safe_edit_crash(
-        g,
-        f"💥 <b>Краш! Ракета взорвалась на ×{fmt(g['mult'])}</b>\n\n" + "\n".join(results),
-        InlineKeyboardBuilder().as_markup(),
-    )
+    await _safe_edit_crash(g, f"💥 <b>Краш! Ракета взорвалась на ×{fmt(g['mult'])}</b>\n\n" + "\n".join(results), InlineKeyboardBuilder().as_markup())
     await _sync_now()
 
 
@@ -2247,29 +2254,19 @@ async def cmd_crash(message: Message):
     if bet <= 0:
         await message.answer("Ставка должна быть больше 0")
         return
-
     bal = await get_balance(uid)
     if bal < bet:
         await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
         return
-
     _crash_seq += 1
     gid = f"cr{int(time.time())}_{_crash_seq}"
     g = {
-        "id": gid,
-        "chat_id": message.chat.id,
-        "message_id": None,
-        "players": [
-            {"uid": uid, "name": message.from_user.first_name or "Игрок", "bet": bet, "cashed": False, "cash_mult": 0.0}
-        ],
-        "running": False,
-        "mult": 1.0,
-        "crashed": False,
-        "finished": False,
+        "id": gid, "chat_id": message.chat.id, "message_id": None,
+        "players": [{"uid": uid, "name": message.from_user.first_name or "Игрок", "bet": bet, "cashed": False, "cash_mult": 0.0}],
+        "running": False, "mult": 1.0, "crashed": False, "finished": False,
     }
     crash_games[gid] = g
     await change_balance(uid, -bet)
-
     sent = await message.answer(crash_text(g, int(CRASH_LOBBY_SECONDS)), reply_markup=crash_kb(gid, False))
     g["message_id"] = sent.message_id
     asyncio.create_task(_crash_lobby(gid))
@@ -2294,13 +2291,7 @@ async def cb_crash_join(call: CallbackQuery):
         await call.answer(f"Нужно {fmt(base_bet)}⭐", show_alert=True)
         return
     await change_balance(call.from_user.id, -base_bet)
-    g["players"].append({
-        "uid": call.from_user.id,
-        "name": call.from_user.first_name or "Игрок",
-        "bet": base_bet,
-        "cashed": False,
-        "cash_mult": 0.0,
-    })
+    g["players"].append({"uid": call.from_user.id, "name": call.from_user.first_name or "Игрок", "bet": base_bet, "cashed": False, "cash_mult": 0.0})
     await call.answer("Ты в игре! 🚀")
     await _safe_edit_crash(g, crash_text(g, int(CRASH_LOBBY_SECONDS)), crash_kb(gid, False))
 
@@ -2325,63 +2316,7 @@ async def cb_crash_cashout(call: CallbackQuery):
     await call.answer("Ты не в игре", show_alert=True)
 
 
-# ─── ТЕКСТЫ / КЛАВИАТУРЫ ────────────────────────────────────
-def profile_text(profile: dict) -> str:
-    name = profile.get("name", "Игрок")
-    bal = profile.get("balance", 0.0)
-    inv = len(profile.get("inventory", []))
-    snow = profile.get("snowflakes", 0)
-    turnover = float(profile.get("turnover", 0.0))
-    lvl = level_from_turnover(turnover)
-    if bonus_available(profile):
-        bonus_line = f"🎁 Бонус доступен — /bonus (+{fmt(BONUS_AMOUNT)}⭐)"
-    else:
-        bonus_line = f"⏳ Бонус через {fmt_time(bonus_left(profile))}"
-    return (
-        f"🎮 <b>Darkgram</b>\n"
-        f"━━━━━━━━━━━━━━\n"
-        f"👤 <b>{name}</b>\n"
-        f"🏅 Уровень: <b>{lvl}</b>\n"
-        f"📈 Оборот: <b>{fmt(turnover)}⭐</b>\n"
-        f"⭐ Баланс: <b>{fmt(bal)}⭐</b>\n"
-        f"❄️ Снежинки: <b>{snow}</b>\n"
-        f"🎒 NFT в инвентаре: <b>{inv}</b>\n"
-        f"{bonus_line}\n"
-        f"━━━━━━━━━━━━━━\n"
-        f"<b>Команды:</b>\n"
-        f"/cases — кейсы\n"
-        f"/mine — минное поле\n"
-        f"/pvp — PvP-дуэль\n"
-        f"/crash — краш-ракетка\n"
-        f"/upgrade — улучшение\n"
-        f"/giveaways — активные розыгрыши\n"
-        f"/join — присоединиться к розыгрышу\n"
-        f"/inv — инвентарь\n"
-        f"/top — топ игроков\n"
-        f"/bonus — бонус\n"
-        f"/gift — подарить ⭐\n"
-        f"/giftnft — подарить NFT\n"
-        f"/play — открыть игру"
-    )
-
-
-def cases_kb():
-    kb = InlineKeyboardBuilder()
-    for k, c in CASES.items():
-        _btn(kb, f"{c['name']} — {fmt(c['price'])}⭐", callback_data=f"case_open:{k}")
-    kb.adjust(1)
-    return kb.as_markup()
-
-
-def inv_kb(profile: dict):
-    kb = InlineKeyboardBuilder()
-    inv = profile.get("inventory", [])
-    for i, item in enumerate(inv[:10]):
-        _btn(kb, f"💰 {item['name']} — {fmt(item['sell'])}⭐", callback_data=f"sell_inv:{i}")
-    kb.adjust(1)
-    return kb.as_markup()
-
-
+# ─── МИННОЕ ПОЛЕ ────────────────────────────────────────────
 mine_games = {}
 mine_settings = {}
 
@@ -2435,41 +2370,6 @@ def mine_settings_kb(st: dict):
     return kb.as_markup()
 
 
-@dp.message(CommandStart())
-async def cmd_start(message: Message):
-    uid = message.from_user.id
-    name = message.from_user.first_name or "друг"
-    await register_user(uid, name)
-    p = await get_profile(uid)
-    await message.answer(profile_text(p))
-
-
-@dp.message(Command("cases"))
-async def cmd_cases(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
-    bal = await get_balance(message.from_user.id)
-    await message.answer(
-        f"🎰 <b>Кейсы</b>\n⭐ Баланс: <b>{fmt(bal)}⭐</b>\n\nВыбери кейс:",
-        reply_markup=cases_kb(),
-    )
-
-
-@dp.message(Command("inv"))
-async def cmd_inv(message: Message):
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    p = await get_profile(uid)
-    inv = p.get("inventory", [])
-    if not inv:
-        await message.answer("🎒 <b>Инвентарь</b>\n\nПока пусто — открой кейс, чтобы получить NFT.")
-        return
-    lines = ["🎒 <b>Инвентарь</b>\n"]
-    for i, item in enumerate(inv[:10]):
-        lines.append(f"{i+1}. <b>{item['name']}</b> — {fmt(item['sell'])}⭐")
-    lines.append("\nНажми на подарок ниже, чтобы продать:")
-    await message.answer("\n".join(lines), reply_markup=inv_kb(p))
-
-
 @dp.message(Command("mine"))
 async def cmd_mine(message: Message):
     uid = message.from_user.id
@@ -2484,305 +2384,6 @@ async def cmd_mine(message: Message):
         "Открывай 🔵, не попади на 💥.",
         reply_markup=mine_settings_kb(st),
     )
-
-
-def render_top_quote(raw: list, field: str) -> str:
-    medals = ["🥇", "🥈", "🥉"]
-    lines = []
-    for i, (name, val) in enumerate(raw[:10], start=1):
-        place = medals[i - 1] if i <= 3 else f"{i}."
-        short_name = (name or "Игрок").replace("\n", " ")[:16]
-        if field == "balance":
-            lines.append(f"{place} <b>{short_name}</b> — <b>{fmt(val)}⭐</b>")
-        elif field == "snowflakes":
-            lines.append(f"{place} <b>{short_name}</b> — <b>{int(val)} ❄️</b>")
-        elif field == "level":
-            lines.append(f"{place} <b>{short_name}</b> — <b>Ур. {int(val)}</b>")
-    body = "\n".join(lines) if lines else "— пока пусто —"
-    return f"<blockquote>{body}</blockquote>"
-
-
-@dp.message(Command("top"))
-async def cmd_top(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
-    data = _load_raw()
-    stars = []
-    snow = []
-    levels = []
-    for k, v in data.items():
-        if isinstance(v, dict) and not k.startswith("_") and "balance" in v:
-            name = v.get("name", "Игрок")
-            stars.append((name, float(v.get("balance", 0))))
-            snow.append((name, int(v.get("snowflakes", 0))))
-            levels.append((name, level_from_turnover(float(v.get("turnover", 0.0)))))
-
-    if not stars:
-        await message.answer(
-            "🏆 <b>Таблица лидеров</b>\n\n"
-            "<blockquote>Пока пусто — сыграй и попади в топ!</blockquote>"
-        )
-        return
-
-    stars.sort(key=lambda x: x[1], reverse=True)
-    snow.sort(key=lambda x: x[1], reverse=True)
-    levels.sort(key=lambda x: x[1], reverse=True)
-
-    await message.answer(
-        f"🏆 <b>Таблица лидеров</b>\n\n"
-        f"🏅 <b>По уровню</b>\n{render_top_quote(levels, 'level')}\n\n"
-        f"⭐ <b>По звёздам</b>\n{render_top_quote(stars, 'balance')}\n\n"
-        f"❄️ <b>Зимнее событие — по снежинкам</b>\n{render_top_quote(snow, 'snowflakes')}"
-    )
-
-
-@dp.message(Command("bonus"))
-async def cmd_bonus(message: Message):
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    p = await get_profile(uid)
-    if not bonus_available(p):
-        await message.answer(
-            f"🎁 Бонус ещё не готов.\nОсталось: <b>{fmt_time(bonus_left(p))}</b>\n"
-            f"⭐ Баланс: <b>{fmt(p.get('balance', 0.0))}⭐</b>"
-        )
-        return
-    p["bonus_last"] = time.time()
-    p["balance"] = round(float(p.get("balance", 0.0)) + BONUS_AMOUNT, 2)
-    await set_profile(uid, p)
-    await message.answer(
-        f"🎁 Бонус получен: <b>+{fmt(BONUS_AMOUNT)}⭐</b>\n"
-        f"⭐ Баланс: <b>{fmt(p['balance'])}⭐</b>"
-    )
-    await _sync_now()
-
-
-@dp.message(Command("play"))
-async def cmd_play(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
-    kb = InlineKeyboardBuilder()
-    _btn(kb, "🎮 Играть", url=WEBAPP_URL)
-    await message.answer("🚀 Открываю игру — жми кнопку ниже:", reply_markup=kb.as_markup())
-
-
-@dp.message(Command("help"))
-async def cmd_help(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
-    base = (
-        "<b>Команды:</b>\n"
-        "/start — профиль\n"
-        "/cases — кейсы\n"
-        "/mine — минное поле\n"
-        "/pvp — PvP-дуэль\n"
-        "/crash — краш-ракетка\n"
-        "/upgrade — улучшение\n"
-        "/giveaways — активные розыгрыши\n"
-        "/join — присоединиться к розыгрышу\n"
-        "/inv — инвентарь\n"
-        "/top — топ игроков\n"
-        "/bonus — бонус\n"
-        "/gift — подарить ⭐\n"
-        "/giftnft — подарить NFT\n"
-        "/play — открыть игру\n"
-        "/help — помощь"
-    )
-    if message.from_user.id in ADMIN_IDS:
-        base += (
-            "\n\n<b>Админ-команды:</b>\n"
-            "/gwpanel — панель управления розыгрышами\n"
-            "/giveaway — создать розыгрыш (пошагово)\n"
-            "/delgiveaway &lt;id&gt; — удалить розыгрыш\n"
-            "/delallgiveaways — удалить все активные\n"
-            "/gw_time &lt;id&gt; &lt;мин&gt; — изменить время\n"
-            "/gw_winners &lt;id&gt; &lt;n&gt; — изменить число победителей"
-        )
-    await message.answer(base)
-
-
-@dp.message(Command("gift"))
-async def cmd_gift(message: Message):
-    args = message.text.split()
-    if len(args) < 2:
-        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/gift 5</code> (сумма в ⭐)")
-        return
-    try:
-        amount = float(args[1].replace(",", "."))
-    except Exception:
-        await message.answer("Неверная сумма. Пример: <code>/gift 5</code>")
-        return
-    if amount <= 0:
-        await message.answer("Сумма должна быть больше 0")
-        return
-    if not message.reply_to_message or not message.reply_to_message.from_user:
-        await message.answer("Нужно ответить на сообщение того, кому даришь")
-        return
-    target = message.reply_to_message.from_user
-    if target.id == message.from_user.id:
-        await message.answer("Нельзя подарить самому себе")
-        return
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    await register_user(target.id, target.first_name or "Игрок")
-    bal = await get_balance(uid)
-    if bal < amount:
-        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
-        return
-    await change_balance(uid, -amount, message.from_user.first_name)
-    await add_turnover(uid, amount)
-    new_t_bal = await change_balance(target.id, amount, target.first_name)
-    await message.answer(
-        f"🎁 Подарок отправлен!\n"
-        f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
-        f"Сумма: <b>{fmt(amount)}⭐</b>\n"
-        f"Твой баланс: <b>{fmt(await get_balance(uid))}⭐</b>"
-    )
-    try:
-        await bot.send_message(
-            target.id,
-            f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n"
-            f"Сумма: <b>{fmt(amount)}⭐</b>\n"
-            f"Твой баланс: <b>{fmt(new_t_bal)}⭐</b>"
-        )
-    except Exception:
-        pass
-    await _sync_now()
-
-
-@dp.message(Command("giftnft"))
-async def cmd_giftnft(message: Message):
-    args = message.text.split()
-    if len(args) < 2:
-        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/giftnft 1</code> (номер NFT из /inv)")
-        return
-    try:
-        idx = int(args[1]) - 1
-    except Exception:
-        await message.answer("Неверный номер. Пример: <code>/giftnft 1</code>")
-        return
-    if not message.reply_to_message or not message.reply_to_message.from_user:
-        await message.answer("Нужно ответить на сообщение того, кому даришь")
-        return
-    target = message.reply_to_message.from_user
-    if target.id == message.from_user.id:
-        await message.answer("Нельзя подарить самому себе")
-        return
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    await register_user(target.id, target.first_name or "Игрок")
-    async with _data_lock:
-        data = _load_raw()
-        p = _clean_profile(data.get(str(uid)))
-        inv = p.get("inventory", [])
-        if idx < 0 or idx >= len(inv):
-            await message.answer("Нет такого NFT в инвентаре. Проверь /inv")
-            return
-        item = inv.pop(idx)
-        p["inventory"] = inv
-        data[str(uid)] = p
-        tp = _clean_profile(data.get(str(target.id)))
-        t_inv = tp.get("inventory", [])
-        t_inv.append(item)
-        tp["inventory"] = t_inv
-        data[str(target.id)] = tp
-        _save_raw(data)
-    img = nft_image_url(item["slug"])
-    link = nft_link(item["slug"])
-    await message.answer(
-        f"🎁 NFT подарен!\n"
-        f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
-        f"Подарок: <b>{item['name']}</b>"
-    )
-    try:
-        await send_photo_safe(
-            target.id, img,
-            f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n\n"
-            f"<a href=\"{link}\">Открыть подарок в Telegram</a>",
-        )
-    except Exception:
-        pass
-    await _sync_now()
-
-
-@dp.callback_query(F.data.startswith("case_open:"))
-async def cb_case_open(call: CallbackQuery):
-    key = call.data.split(":")[1]
-    c = CASES[key]
-    uid = call.from_user.id
-    bal = await get_balance(uid)
-    if bal < c["price"]:
-        await call.answer(f"Недостаточно ⭐. Нужно {fmt(c['price'])}⭐", show_alert=True)
-        return
-
-    player_name = call.from_user.first_name or "Игрок"
-    await register_user(uid, player_name)
-    await change_balance(uid, -c["price"], player_name)
-    await add_turnover(uid, c["price"])
-
-    nft_bonus = _nft_bonus_multiplier(uid)
-    prize = pick(c["pool"], nft_bonus)
-
-    if prize["type"] == "money":
-        bal = await change_balance(uid, prize["amount"], player_name)
-        await call.message.edit_text(
-            f"🎰 <b>{c['name']}</b>\n\n"
-            f"💰 <b>{prize['name']}</b>\nЗачислено на баланс.\n\n"
-            f"⭐ Баланс: <b>{fmt(bal)}⭐</b>"
-        )
-        await call.answer("Крутим...")
-        await _sync_now()
-        return
-
-    p = await get_profile(uid)
-    inv = p.get("inventory", [])
-    inv.append({"name": prize["name"], "slug": prize["slug"], "sell": prize["sell"]})
-    p["inventory"] = inv
-    await set_profile(uid, p)
-    bal = p.get("balance", 0.0)
-    new_idx = len(inv) - 1
-
-    img = nft_image_url(prize["slug"])
-    link = nft_link(prize["slug"])
-    caption = (
-        f'🎁 <b>{prize["name"]}</b>\n\n'
-        f'<a href="{link}">Открыть подарок в Telegram</a>\n'
-        f'В инвентаре · Продажа: <b>{fmt(prize["sell"])}⭐</b>\n\n'
-        f'⭐ Баланс: <b>{fmt(bal)}⭐</b>'
-    )
-    kb = InlineKeyboardBuilder()
-    _btn(kb, f"💰 Продать за {fmt(prize['sell'])}⭐", callback_data=f"sell_inv:{new_idx}")
-    _btn(kb, "🎁 Открыть NFT", url=link)
-    kb.adjust(1, 1)
-
-    await send_photo_safe(call.message.chat.id, img, caption, reply_markup=kb.as_markup(), delete_msg=call.message)
-    await call.answer("Подарок!")
-    await _sync_now()
-
-
-@dp.callback_query(F.data.startswith("sell_inv:"))
-async def cb_sell_inv(call: CallbackQuery):
-    uid = call.from_user.id
-    idx = int(call.data.split(":")[1])
-    async with _data_lock:
-        data = _load_raw()
-        p = _clean_profile(data.get(str(uid)))
-        inv = p.get("inventory", [])
-        if idx < 0 or idx >= len(inv):
-            await call.answer("Подарок уже продан", show_alert=True)
-            return
-        item = inv.pop(idx)
-        p["balance"] = round(float(p.get("balance", 0.0)) + float(item["sell"]), 2)
-        p["inventory"] = inv
-        data[str(uid)] = p
-        _save_raw(data)
-    new_bal = p["balance"]
-    await call.answer(f"+{fmt(item['sell'])}⭐!", show_alert=True)
-    await edit_or_photo(
-        call, nft_image_url(item["slug"]),
-        f"💸 <b>Продано:</b> {item['name']}\n"
-        f"Зачислено: <b>+{fmt(item['sell'])}⭐</b>\n\n"
-        f"⭐ Баланс: <b>{fmt(new_bal)}⭐</b>\n"
-        f"🎒 Осталось NFT: <b>{len(inv)}</b>"
-    )
-    await _sync_now()
 
 
 @dp.callback_query(F.data.startswith("mine_bet:"))
@@ -2910,9 +2511,7 @@ async def cb_mine_cashout(call: CallbackQuery):
         return
     g["active"] = False
     bal = await change_balance(uid, g["win"], call.from_user.first_name)
-    await call.message.edit_text(
-        f"💰 Забрано <b>{fmt(g['win'])}⭐</b>\n\n⭐ Баланс: <b>{fmt(bal)}⭐</b>"
-    )
+    await call.message.edit_text(f"💰 Забрано <b>{fmt(g['win'])}⭐</b>\n\n⭐ Баланс: <b>{fmt(bal)}⭐</b>")
     await call.answer("Забрано")
     await _sync_now()
 
@@ -2922,6 +2521,387 @@ async def cb_noop(call: CallbackQuery):
     await call.answer()
 
 
+# ─── ПОДАРКИ ────────────────────────────────────────────────
+@dp.message(Command("gift"))
+async def cmd_gift(message: Message):
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/gift 5</code> (сумма в ⭐)")
+        return
+    try:
+        amount = float(args[1].replace(",", "."))
+    except Exception:
+        await message.answer("Неверная сумма. Пример: <code>/gift 5</code>")
+        return
+    if amount <= 0:
+        await message.answer("Сумма должна быть больше 0")
+        return
+    if not message.reply_to_message or not message.reply_to_message.from_user:
+        await message.answer("Нужно ответить на сообщение того, кому даришь")
+        return
+    target = message.reply_to_message.from_user
+    if target.id == message.from_user.id:
+        await message.answer("Нельзя подарить самому себе")
+        return
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(target.id, target.first_name or "Игрок")
+    bal = await get_balance(uid)
+    if bal < amount:
+        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
+        return
+    await change_balance(uid, -amount, message.from_user.first_name)
+    await add_turnover(uid, amount)
+    new_t_bal = await change_balance(target.id, amount, target.first_name)
+    await message.answer(
+        f"🎁 Подарок отправлен!\n"
+        f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
+        f"Сумма: <b>{fmt(amount)}⭐</b>\n"
+        f"Твой баланс: <b>{fmt(await get_balance(uid))}⭐</b>"
+    )
+    try:
+        await bot.send_message(
+            target.id,
+            f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n"
+            f"Сумма: <b>{fmt(amount)}⭐</b>\n"
+            f"Твой баланс: <b>{fmt(new_t_bal)}⭐</b>"
+        )
+    except Exception:
+        pass
+    await _sync_now()
+
+
+@dp.message(Command("giftnft"))
+async def cmd_giftnft(message: Message):
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer("Использование: ответь на сообщение пользователя и напиши <code>/giftnft 1</code> (номер NFT из /inv)")
+        return
+    try:
+        idx = int(args[1]) - 1
+    except Exception:
+        await message.answer("Неверный номер. Пример: <code>/giftnft 1</code>")
+        return
+    if not message.reply_to_message or not message.reply_to_message.from_user:
+        await message.answer("Нужно ответить на сообщение того, кому даришь")
+        return
+    target = message.reply_to_message.from_user
+    if target.id == message.from_user.id:
+        await message.answer("Нельзя подарить самому себе")
+        return
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(target.id, target.first_name or "Игрок")
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        inv = p.get("inventory", [])
+        if idx < 0 or idx >= len(inv):
+            await message.answer("Нет такого NFT в инвентаре. Проверь /inv")
+            return
+        item = inv.pop(idx)
+        p["inventory"] = inv
+        data[str(uid)] = p
+        tp = _clean_profile(data.get(str(target.id)))
+        t_inv = tp.get("inventory", [])
+        t_inv.append(item)
+        tp["inventory"] = t_inv
+        data[str(target.id)] = tp
+        _save_raw(data)
+    img = nft_image_url(item["slug"])
+    link = nft_link(item["slug"])
+    await message.answer(
+        f"🎁 NFT подарен!\n"
+        f"Кому: <b>{target.first_name or 'Игрок'}</b>\n"
+        f"Подарок: <b>{item['name']}</b>"
+    )
+    try:
+        await send_photo_safe(
+            target.id, img,
+            f"🎁 Тебе подарок от <b>{message.from_user.first_name or 'Игрока'}</b>!\n\n"
+            f"<a href=\"{link}\">Открыть подарок в Telegram</a>",
+        )
+    except Exception:
+        pass
+    await _sync_now()
+
+
+# ─── ПРОЧИЕ КОМАНДЫ ────────────────────────────────────────
+def profile_text(profile: dict) -> str:
+    name = profile.get("name", "Игрок")
+    bal = profile.get("balance", 0.0)
+    inv = len(profile.get("inventory", []))
+    snow = profile.get("snowflakes", 0)
+    turnover = float(profile.get("turnover", 0.0))
+    lvl = level_from_turnover(turnover)
+    if bonus_available(profile):
+        bonus_line = f"🎁 Бонус доступен — /bonus (+{fmt(BONUS_AMOUNT)}⭐)"
+    else:
+        bonus_line = f"⏳ Бонус через {fmt_time(bonus_left(profile))}"
+    return (
+        f"🎮 <b>Darkgram</b>\n"
+        f"━━━━━━━━━━━━━━\n"
+        f"👤 <b>{name}</b>\n"
+        f"🏅 Уровень: <b>{lvl}</b>\n"
+        f"📈 Оборот: <b>{fmt(turnover)}⭐</b>\n"
+        f"⭐ Баланс: <b>{fmt(bal)}⭐</b>\n"
+        f"❄️ Снежинки: <b>{snow}</b>\n"
+        f"🎒 NFT в инвентаре: <b>{inv}</b>\n"
+        f"{bonus_line}\n"
+        f"━━━━━━━━━━━━━━\n"
+        f"<b>Команды:</b>\n"
+        f"/cases — кейсы\n"
+        f"/mine — минное поле\n"
+        f"/pvp — PvP-дуэль\n"
+        f"/crash — краш-ракетка\n"
+        f"/upgrade — улучшение\n"
+        f"/giveaways — активные розыгрыши\n"
+        f"/join — присоединиться к розыгрышу\n"
+        f"/inv — инвентарь\n"
+        f"/top — топ игроков\n"
+        f"/bonus — бонус\n"
+        f"/gift — подарить ⭐\n"
+        f"/giftnft — подарить NFT\n"
+        f"/play — открыть игру"
+    )
+
+
+@dp.message(CommandStart())
+async def cmd_start(message: Message):
+    uid = message.from_user.id
+    name = message.from_user.first_name or "друг"
+    await register_user(uid, name)
+    p = await get_profile(uid)
+    await message.answer(profile_text(p))
+    await _sync_now()
+
+
+@dp.message(Command("top"))
+async def cmd_top(message: Message):
+    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    data = _load_raw()
+    stars = []
+    snow = []
+    levels = []
+    for k, v in data.items():
+        if isinstance(v, dict) and not k.startswith("_") and "balance" in v:
+            name = v.get("name", "Игрок")
+            stars.append((name, float(v.get("balance", 0))))
+            snow.append((name, int(v.get("snowflakes", 0))))
+            levels.append((name, level_from_turnover(float(v.get("turnover", 0.0)))))
+    if not stars:
+        await message.answer("🏆 <b>Таблица лидеров</b>\n\n<blockquote>Пока пусто — сыграй и попади в топ!</blockquote>")
+        return
+    stars.sort(key=lambda x: x[1], reverse=True)
+    snow.sort(key=lambda x: x[1], reverse=True)
+    levels.sort(key=lambda x: x[1], reverse=True)
+
+    def render_top(raw, field):
+        medals = ["🥇", "🥈", "🥉"]
+        lines = []
+        for i, (name, val) in enumerate(raw[:10], start=1):
+            place = medals[i - 1] if i <= 3 else f"{i}."
+            short = (name or "Игрок").replace("\n", " ")[:16]
+            if field == "balance":
+                lines.append(f"{place} <b>{short}</b> — <b>{fmt(val)}⭐</b>")
+            elif field == "snowflakes":
+                lines.append(f"{place} <b>{short}</b> — <b>{int(val)} ❄️</b>")
+            else:
+                lines.append(f"{place} <b>{short}</b> — <b>Ур. {int(val)}</b>")
+        return "<blockquote>" + ("\n".join(lines) if lines else "— пока пусто —") + "</blockquote>"
+
+    await message.answer(
+        f"🏆 <b>Таблица лидеров</b>\n\n"
+        f"🏅 <b>По уровню</b>\n{render_top(levels, 'level')}\n\n"
+        f"⭐ <b>По звёздам</b>\n{render_top(stars, 'balance')}\n\n"
+        f"❄️ <b>По снежинкам</b>\n{render_top(snow, 'snowflakes')}"
+    )
+
+
+@dp.message(Command("bonus"))
+async def cmd_bonus(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    p = await get_profile(uid)
+    if not bonus_available(p):
+        await message.answer(
+            f"🎁 Бонус ещё не готов.\nОсталось: <b>{fmt_time(bonus_left(p))}</b>\n"
+            f"⭐ Баланс: <b>{fmt(p.get('balance', 0.0))}⭐</b>"
+        )
+        return
+    p["bonus_last"] = time.time()
+    p["balance"] = round(float(p.get("balance", 0.0)) + BONUS_AMOUNT, 2)
+    await set_profile(uid, p)
+    await message.answer(
+        f"🎁 Бонус получен: <b>+{fmt(BONUS_AMOUNT)}⭐</b>\n"
+        f"⭐ Баланс: <b>{fmt(p['balance'])}⭐</b>"
+    )
+    await _sync_now()
+
+
+@dp.message(Command("play"))
+async def cmd_play(message: Message):
+    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    kb = InlineKeyboardBuilder()
+    _btn(kb, "🎮 Играть", url=WEBAPP_URL)
+    await message.answer("🚀 Открываю игру — жми кнопку ниже:", reply_markup=kb.as_markup())
+
+
+@dp.message(Command("help"))
+async def cmd_help(message: Message):
+    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    base = (
+        "<b>Команды:</b>\n"
+        "/start — профиль\n"
+        "/cases — кейсы\n"
+        "/mine — минное поле\n"
+        "/pvp — PvP-дуэль\n"
+        "/crash — краш-ракетка\n"
+        "/upgrade — улучшение\n"
+        "/giveaways — активные розыгрыши\n"
+        "/join — присоединиться к розыгрышу\n"
+        "/inv — инвентарь\n"
+        "/top — топ игроков\n"
+        "/bonus — бонус\n"
+        "/gift — подарить ⭐\n"
+        "/giftnft — подарить NFT\n"
+        "/play — открыть игру\n"
+        "/help — помощь"
+    )
+    if message.from_user.id in ADMIN_IDS:
+        base += (
+            "\n\n<b>Админ-команды:</b>\n"
+            "/gwpanel — панель управления розыгрышами\n"
+            "/giveaway — создать розыгрыш (пошагово)\n"
+            "/delgiveaway &lt;id&gt; — удалить розыгрыш\n"
+            "/delallgiveaways — удалить все активные\n"
+            "/gw_time &lt;id&gt; &lt;мин&gt; — изменить время\n"
+            "/gw_winners &lt;id&gt; &lt;n&gt; — изменить число победителей"
+        )
+    await message.answer(base)
+
+
+@dp.message(Command("cases"))
+async def cmd_cases(message: Message):
+    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    bal = await get_balance(message.from_user.id)
+    await message.answer(
+        f"🎰 <b>Кейсы</b>\n⭐ Баланс: <b>{fmt(bal)}⭐</b>\n\nВыбери кейс:",
+        reply_markup=cases_kb(),
+    )
+
+
+def cases_kb():
+    kb = InlineKeyboardBuilder()
+    for k, c in CASES.items():
+        _btn(kb, f"{c['name']} — {fmt(c['price'])}⭐", callback_data=f"case_open:{k}")
+    kb.adjust(1)
+    return kb.as_markup()
+
+
+def inv_kb(profile: dict):
+    kb = InlineKeyboardBuilder()
+    inv = profile.get("inventory", [])
+    for i, item in enumerate(inv[:10]):
+        _btn(kb, f"💰 {item['name']} — {fmt(item['sell'])}⭐", callback_data=f"sell_inv:{i}")
+    kb.adjust(1)
+    return kb.as_markup()
+
+
+@dp.message(Command("inv"))
+async def cmd_inv(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    p = await get_profile(uid)
+    inv = p.get("inventory", [])
+    if not inv:
+        await message.answer("🎒 <b>Инвентарь</b>\n\nПока пусто — открой кейс, чтобы получить NFT.")
+        return
+    lines = ["🎒 <b>Инвентарь</b>\n"]
+    for i, item in enumerate(inv[:10]):
+        lines.append(f"{i+1}. <b>{item['name']}</b> — {fmt(item['sell'])}⭐")
+    lines.append("\nНажми на подарок ниже, чтобы продать:")
+    await message.answer("\n".join(lines), reply_markup=inv_kb(p))
+
+
+@dp.callback_query(F.data.startswith("case_open:"))
+async def cb_case_open(call: CallbackQuery):
+    key = call.data.split(":")[1]
+    c = CASES[key]
+    uid = call.from_user.id
+    bal = await get_balance(uid)
+    if bal < c["price"]:
+        await call.answer(f"Недостаточно ⭐. Нужно {fmt(c['price'])}⭐", show_alert=True)
+        return
+    player_name = call.from_user.first_name or "Игрок"
+    await register_user(uid, player_name)
+    await change_balance(uid, -c["price"], player_name)
+    await add_turnover(uid, c["price"])
+    nft_bonus = _nft_bonus_multiplier(uid)
+    prize = pick(c["pool"], nft_bonus)
+    if prize["type"] == "money":
+        bal = await change_balance(uid, prize["amount"], player_name)
+        await call.message.edit_text(
+            f"🎰 <b>{c['name']}</b>\n\n"
+            f"💰 <b>{prize['name']}</b>\nЗачислено на баланс.\n\n"
+            f"⭐ Баланс: <b>{fmt(bal)}⭐</b>"
+        )
+        await call.answer("Крутим...")
+        await _sync_now()
+        return
+    p = await get_profile(uid)
+    inv = p.get("inventory", [])
+    inv.append({"name": prize["name"], "slug": prize["slug"], "sell": prize["sell"]})
+    p["inventory"] = inv
+    await set_profile(uid, p)
+    bal = p.get("balance", 0.0)
+    new_idx = len(inv) - 1
+    img = nft_image_url(prize["slug"])
+    link = nft_link(prize["slug"])
+    caption = (
+        f'🎁 <b>{prize["name"]}</b>\n\n'
+        f'<a href="{link}">Открыть подарок в Telegram</a>\n'
+        f'В инвентаре · Продажа: <b>{fmt(prize["sell"])}⭐</b>\n\n'
+        f'⭐ Баланс: <b>{fmt(bal)}⭐</b>'
+    )
+    kb = InlineKeyboardBuilder()
+    _btn(kb, f"💰 Продать за {fmt(prize['sell'])}⭐", callback_data=f"sell_inv:{new_idx}")
+    _btn(kb, "🎁 Открыть NFT", url=link)
+    kb.adjust(1, 1)
+    await send_photo_safe(call.message.chat.id, img, caption, reply_markup=kb.as_markup(), delete_msg=call.message)
+    await call.answer("Подарок!")
+    await _sync_now()
+
+
+@dp.callback_query(F.data.startswith("sell_inv:"))
+async def cb_sell_inv(call: CallbackQuery):
+    uid = call.from_user.id
+    idx = int(call.data.split(":")[1])
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        inv = p.get("inventory", [])
+        if idx < 0 or idx >= len(inv):
+            await call.answer("Подарок уже продан", show_alert=True)
+            return
+        item = inv.pop(idx)
+        p["balance"] = round(float(p.get("balance", 0.0)) + float(item["sell"]), 2)
+        p["inventory"] = inv
+        data[str(uid)] = p
+        _save_raw(data)
+    new_bal = p["balance"]
+    await call.answer(f"+{fmt(item['sell'])}⭐!", show_alert=True)
+    await edit_or_photo(
+        call, nft_image_url(item["slug"]),
+        f"💸 <b>Продано:</b> {item['name']}\n"
+        f"Зачислено: <b>+{fmt(item['sell'])}⭐</b>\n\n"
+        f"⭐ Баланс: <b>{fmt(new_bal)}⭐</b>\n"
+        f"🎒 Осталось NFT: <b>{len(inv)}</b>"
+    )
+    await _sync_now()
+
+
+# ─── ЧАТ-МЕМБЕР ────────────────────────────────────────────
 @dp.my_chat_member()
 async def on_my_chat_member(event: ChatMemberUpdated):
     chat = event.chat
@@ -2939,7 +2919,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "/start — профиль\n"
                 "/cases — кейсы\n"
                 "/mine — минное поле\n"
-                "/pvp — PvP-дуэль (2–4 игрока)\n"
+                "/pvp — PvP-дуэль\n"
                 "/crash — краш-ракетка\n"
                 "/upgrade — улучшение\n"
                 "/giveaways — активные розыгрыши\n"
@@ -2957,6 +2937,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
         await remove_chat(chat.id)
 
 
+# ─── STARTUP / MAIN ────────────────────────────────────────
 async def on_startup():
     await _resume_giveaways()
     await bot.set_chat_menu_button(
@@ -2983,6 +2964,7 @@ async def on_startup():
 
 
 async def main():
+    await git_pull_data()
     await on_startup()
     sync_task = asyncio.create_task(periodic_git_sync())
     print("Бот запущен")
@@ -2998,7 +2980,6 @@ async def main():
             await dp.stop_polling()
         except Exception:
             pass
-        await export_leaderboard()
         await git_commit_data(force=True)
 
 
