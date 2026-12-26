@@ -1,11 +1,11 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 171.18,
+    "balance": 79.77,
     "bonus_last": 1798277076.4304101,
     "inventory": [],
     "snowflakes": 13,
-    "turnover": 270.5
+    "turnover": 280.5
   },
   "_users": {
     "8907438590": "Вarkichn",
@@ -21,7 +21,7 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 28.6,
+    "balance": 19.18,
     "bonus_last": 1798285601.5600295,
     "inventory": [
       {
@@ -48,10 +48,15 @@
         "name": "HolidayDrink #19673",
         "slug": "holidaydrink-19673",
         "sell": 16.5
+      },
+      {
+        "name": "UFC Strike #7227",
+        "slug": "ufcstrike-7227",
+        "sell": 38.5
       }
     ],
     "snowflakes": 0,
-    "turnover": 243.0
+    "turnover": 272.0
   },
   "8851636989": {
     "name": "Bespredelщik",
