@@ -21,7 +21,7 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 251.43,
+    "balance": 278.93,
     "bonus_last": 1798285601.5600295,
     "inventory": [
       {
@@ -38,11 +38,6 @@
         "name": "Lucky Locket #18201",
         "slug": "luckylocket-18201",
         "sell": 49.5
-      },
-      {
-        "name": "Fine Pen #22177",
-        "slug": "finepen-22177",
-        "sell": 27.5
       },
       {
         "name": "Fine Pen #37749",
