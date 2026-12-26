@@ -26,7 +26,7 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 1.18,
+    "balance": 2.01,
     "bonus_last": 1798213547.8587098,
     "inventory": [],
     "snowflakes": 2
@@ -153,6 +153,40 @@
       "ends_at": 1798209314,
       "finished": true,
       "deleted": true,
+      "winner_ids": []
+    },
+    "gw1798263650_414": {
+      "id": "gw1798263650_414",
+      "slug": "WitchHat-71788",
+      "name": "WitchHat #71788",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [],
+      "participants_names": {},
+      "created_at": 1798263650,
+      "ends_at": 1798267250,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": []
+    },
+    "gw1798263670_772": {
+      "id": "gw1798263670_772",
+      "slug": "WitchHat-75834",
+      "name": "WitchHat #75834",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [
+        "8851636989"
+      ],
+      "participants_names": {
+        "8851636989": "Bespredelщik"
+      },
+      "created_at": 1798263670,
+      "ends_at": 1798267270,
+      "finished": false,
+      "deleted": false,
       "winner_ids": []
     }
   }
