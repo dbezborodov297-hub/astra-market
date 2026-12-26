@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8720082091:AAHJD6dnFMc_IugrmgRtpqnVZrmycN5_HeA"
+BOT_TOKEN = "8720082091:AAEYAy21Z71t9mhrBrEEH5PaAjZrA2cwses"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -50,6 +50,7 @@ _giveaway_tasks = {}
 _admin_drafts = {}
 chicken_games = {}
 upg_sessions = {}
+pvp_lobbies = {}
 
 
 # ─── GIT ────────────────────────────────────────────────────
@@ -533,43 +534,31 @@ def pick(pool, nft_bonus: float = 1.0):
     return adjusted[-1][0]
 
 
-# ─── КОРОВКА (CHICKEN) С УРОВНЯМИ ───────────────────────────
+# ─── КОРОВКА С МАШИНОЙ ──────────────────────────────────────
 CHICKEN_DIFFS = {
     "easy": {
-        "name": "Легко",
-        "emoji": "🟢",
+        "name": "Легко", "emoji": "🟢",
         "mult": [1.1, 1.25, 1.45, 1.7, 2.0, 2.4, 2.9, 3.5, 4.2, 5.0],
-        "base_crash": 0.06,
-        "crash_step": 0.015,
-        "max_lanes": 10,
-        "min_bet": 1.0,
+        "base_crash": 0.06, "crash_step": 0.015,
+        "max_lanes": 10, "min_bet": 1.0,
     },
     "medium": {
-        "name": "Средне",
-        "emoji": "🟡",
+        "name": "Средне", "emoji": "🟡",
         "mult": [1.2, 1.5, 1.9, 2.4, 3.1, 4.0, 5.2, 6.8, 9.0, 12.0],
-        "base_crash": 0.12,
-        "crash_step": 0.03,
-        "max_lanes": 10,
-        "min_bet": 2.0,
+        "base_crash": 0.12, "crash_step": 0.03,
+        "max_lanes": 10, "min_bet": 2.0,
     },
     "hard": {
-        "name": "Сложно",
-        "emoji": "🟠",
+        "name": "Сложно", "emoji": "🟠",
         "mult": [1.35, 1.8, 2.4, 3.3, 4.5, 6.2, 8.6, 12.0, 17.0, 24.0],
-        "base_crash": 0.20,
-        "crash_step": 0.05,
-        "max_lanes": 10,
-        "min_bet": 5.0,
+        "base_crash": 0.20, "crash_step": 0.05,
+        "max_lanes": 10, "min_bet": 5.0,
     },
     "hardcore": {
-        "name": "Хардкор",
-        "emoji": "🔴",
+        "name": "Хардкор", "emoji": "🔴",
         "mult": [1.5, 2.2, 3.3, 5.0, 7.5, 11.5, 17.5, 27.0, 42.0, 65.0],
-        "base_crash": 0.32,
-        "crash_step": 0.08,
-        "max_lanes": 10,
-        "min_bet": 10.0,
+        "base_crash": 0.32, "crash_step": 0.08,
+        "max_lanes": 10, "min_bet": 10.0,
     },
 }
 
@@ -598,19 +587,43 @@ def chicken_text(g: dict) -> str:
     mult = g["mult"]
     win = round(bet * mult, 2)
     max_lanes = diff["max_lanes"]
-    lines = [
-        f"🐄 <b>Коровка на дорожке — {diff['emoji']} {diff['name']}</b>",
-        "━━━━━━━━━━━━━━",
-        f"Ставка: <b>{fmt(bet)}⭐</b>",
-        f"Полоса: <b>{lane} / {max_lanes}</b>",
-        f"Множитель: <b>×{fmt(mult)}</b>",
-        f"Потенциальный выигрыш: <b>{fmt(win)}⭐</b>",
-        "",
-        "Жми «🐔 Прыгнуть» — коровка перепрыгнет полосу.",
-        "В любой момент можно «💰 Забрать».",
-        "Машина на полосе = проигрыш.",
-    ]
-    return "\n".join(lines)
+    return (
+        f"🐄 <b>Коровка на дорожке — {diff['emoji']} {diff['name']}</b>\n"
+        f"━━━━━━━━━━━━━━\n"
+        f"Ставка: <b>{fmt(bet)}⭐</b>\n"
+        f"Полоса: <b>{lane} / {max_lanes}</b>\n"
+        f"Множитель: <b>×{fmt(mult)}</b>\n"
+        f"Потенциальный выигрыш: <b>{fmt(win)}⭐</b>\n"
+        f"━━━━━━━━━━━━━━\n"
+        f"Жми «🐔 Прыгнуть» — коровка перепрыгнет полосу.\n"
+        f"В любой момент можно «💰 Забрать».\n"
+        f"Машина на полосе = проигрыш."
+    )
+
+
+async def _chicken_anim(call: CallbackQuery, g: dict, diff: dict, will_crash: bool):
+    """Анимация: машина едет по полосе, потом коровка прыгает."""
+    lane = g["lane"] + 1
+    if will_crash:
+        frames = [
+            f"🚗💨  Машина едет по полосе {lane}...\n<code>▱▱▱▱▱▱▱▱▱▱</code>",
+            f"🚗💨💨 Машина близко...\n<code>▰▰▰▱▱▱▱▱▱▱</code>",
+            f"🚗💨💨💨 Машина прямо перед коровкой!\n<code>▰▰▰▰▰▰▱▱▱▱</code>",
+            f"💥 <b>Машина!</b> Коровка не успела перепрыгнуть полосу {lane}.",
+        ]
+    else:
+        frames = [
+            f"🚗💨  Машина едет по полосе {lane}...\n<code>▱▱▱▱▱▱▱▱▱▱</code>",
+            f"🚗💨💨 Машина проезжает...\n<code>▰▰▰▰▱▱▱▱▱▱</code>",
+            f"🚗💨💨💨 Машина проехала!\n<code>▰▰▰▰▰▰▰▱▱▱</code>",
+            f"🐄💨 <b>Коровка прыгает!</b> Полоса {lane} пройдена!",
+        ]
+    for fr in frames:
+        try:
+            await call.message.edit_text(fr)
+        except Exception:
+            pass
+        await asyncio.sleep(0.45)
 
 
 @dp.message(Command("chicken"))
@@ -685,21 +698,26 @@ async def cb_ch_jump(call: CallbackQuery):
         await call.answer("Дошёл до конца — забирай выигрыш!", show_alert=True)
         return
     crash_chance = diff["base_crash"] + g["lane"] * diff["crash_step"]
-    if random.random() < crash_chance:
+    will_crash = random.random() < crash_chance
+
+    await call.answer("Машина едет...")
+    await _chicken_anim(call, g, diff, will_crash)
+
+    if will_crash:
         g["finished"] = True
         g["won"] = False
         await call.message.edit_text(
-            f"🚗 <b>Машина!</b>\n\nКоровка не перепрыгнула полосу {g['lane'] + 1}.\n"
+            f"💥 <b>Машина!</b>\n\n"
+            f"Коровка не перепрыгнула полосу {g['lane'] + 1}.\n"
             f"Ставка <b>{fmt(g['bet'])}⭐</b> потеряна.\n"
             f"Сложность: <b>{diff['name']}</b>",
             reply_markup=InlineKeyboardBuilder().as_markup(),
         )
-        await call.answer("Машина!")
         return
+
     g["lane"] += 1
     g["mult"] = diff["mult"][g["lane"] - 1]
     await call.message.edit_text(chicken_text(g), reply_markup=chicken_kb(gid))
-    await call.answer(f"Полоса {g['lane']} пройдена!")
 
 
 @dp.callback_query(F.data.startswith("ch_cash:"))
@@ -744,7 +762,471 @@ async def cb_ch_exit(call: CallbackQuery):
     await call.answer("Вышел")
 
 
-# ─── АПГРЕЙД (УЛУЧШЕНИЕ) ────────────────────────────────────
+# ─── PVP ЛОББИ (2–5 ИГРОКОВ, 1 МИНУТА НАБОРА) ───────────────
+PVP_LOBBY_SECONDS = 60
+PVP_MIN_PLAYERS = 2
+PVP_MAX_PLAYERS = 5
+PVP_ROUNDS = 5
+PVP_ROUND_DURATION = 4.5
+pvp_games = {}
+_pvp_seq = 0
+
+
+def pvp_lobby_kb(lid: str):
+    kb = InlineKeyboardBuilder()
+    _btn(kb, "✅ Присоединиться", callback_data=f"pvp_join:{lid}")
+    _btn(kb, "🚀 Начать (если ≥2)", callback_data=f"pvp_start:{lid}")
+    _btn(kb, "❌ Отменить", callback_data=f"pvp_cancel:{lid}")
+    kb.adjust(1, 1, 1)
+    return kb.as_markup()
+
+
+def pvp_lobby_text(lb: dict, left: int = 0) -> str:
+    players = lb["players"]
+    bet = lb["bet"]
+    bank = round(bet * len(players), 2)
+    lines = [
+        "⚔️ <b>PvP-дуэль</b>",
+        "━━━━━━━━━━━━━━",
+        f"Кейс: <b>{CASES[lb['case']]['name']}</b>",
+        f"Ставка: <b>{fmt(bet)}⭐</b> с каждого",
+        f"Игроков: <b>{len(players)} / {PVP_MAX_PLAYERS}</b>",
+        f"Банк: <b>{fmt(bank)}⭐</b>",
+        f"⏳ Набор: <b>{left} сек</b>" if not lb.get("started") else "",
+        "",
+        "👥 <b>Участники:</b>",
+    ]
+    for p in players:
+        lines.append(f"• <b>{p['name']}</b>")
+    if not lb.get("started"):
+        lines.append("")
+        lines.append("Жми «✅ Присоединиться» или «🚀 Начать» (минимум 2).")
+        lines.append("Набор закроется через 1 минуту, сообщение исчезнет.")
+    return "\n".join(l for l in lines if l is not None)
+
+
+def _pvp_multiplier(scars: float) -> float:
+    if scars >= 350: return 6.0
+    if scars >= 200: return 5.0
+    if scars >= 120: return 4.2
+    if scars >= 80: return 3.4
+    if scars >= 50: return 2.8
+    if scars >= 30: return 2.2
+    return 1.0
+
+
+def _case_value(item: dict) -> float:
+    if item.get("type") == "money":
+        return float(item.get("amount", 0))
+    return float(item.get("sell", 0))
+
+
+def _pvp_finish_text(g: dict) -> str:
+    players = g["players"]
+    ordered = sorted(players, key=lambda p: p["scars"], reverse=True)
+    lines = ["🏁 <b>Дуэль завершена!</b>", "", "🩸 <b>Шрамы:</b>"]
+    for i, p in enumerate(ordered, 1):
+        lines.append(f"{i}. <b>{p['name']}</b> — {fmt(p['scars'])}⭐")
+    lines.append("")
+    top = ordered[0]["scars"]
+    winners = [p for p in ordered if abs(p["scars"] - top) < 1e-9]
+    bet = g["bet"]
+    bank = g["bank"]
+    if len(winners) == len(players):
+        lines.append("🤝 <b>Ничья!</b> Ставки возвращаются.")
+    elif len(winners) == 1:
+        w = winners[0]
+        mult = _pvp_multiplier(w["scars"])
+        payout = round(bank * mult, 2)
+        lines.append(f"🏆 Победитель: <b>{w['name']}</b>!")
+        lines.append(f"🩸 Шрамы: <b>{fmt(w['scars'])}⭐</b> → <b>×{fmt(mult)}</b>")
+        lines.append(f"💰 Получает: <b>{fmt(payout)}⭐</b>")
+    else:
+        share = round(bank / len(winners), 2)
+        lines.append(f"🤝 Ничья лидеров: по <b>{fmt(share)}⭐</b> каждому")
+    return "\n".join(lines)
+
+
+async def _pvp_settle(g: dict):
+    if g.get("settled"):
+        return
+    g["settled"] = True
+    players = g["players"]
+    bet = g["bet"]
+    bank = g["bank"]
+    top = max(p["scars"] for p in players)
+    winners = [p for p in players if abs(p["scars"] - top) < 1e-9]
+    if len(winners) == len(players):
+        for p in players:
+            await change_balance(p["uid"], bet)
+        return
+    if len(winners) == 1:
+        w = winners[0]
+        mult = _pvp_multiplier(w["scars"])
+        payout = round(bank * mult, 2)
+        await change_balance(w["uid"], payout)
+        return
+    share = round(bank / len(winners), 2)
+    for w in winners:
+        await change_balance(w["uid"], share)
+
+
+async def _pvp_lobby_timer(lid: str):
+    lb = pvp_lobbies.get(lid)
+    if not lb:
+        return
+    start_ts = time.time()
+    last_edit = 0
+    while time.time() - start_ts < PVP_LOBBY_SECONDS:
+        if lid not in pvp_lobbies or lb.get("started"):
+            return
+        left = int(PVP_LOBBY_SECONDS - (time.time() - start_ts))
+        if left <= 0:
+            break
+        if time.time() - last_edit >= 3:
+            last_edit = time.time()
+            try:
+                await bot.edit_message_text(
+                    pvp_lobby_text(lb, left),
+                    chat_id=lb["chat_id"],
+                    message_id=lb["message_id"],
+                    reply_markup=pvp_lobby_kb(lid),
+                )
+            except Exception:
+                pass
+        await asyncio.sleep(1)
+
+    if lid not in pvp_lobbies or lb.get("started"):
+        return
+    # время вышло — удаляем сообщение
+    try:
+        await bot.delete_message(lb["chat_id"], lb["message_id"])
+    except Exception:
+        pass
+    if len(lb["players"]) < PVP_MIN_PLAYERS:
+        pvp_lobbies.pop(lid, None)
+        try:
+            await bot.send_message(lb["chat_id"], "⏰ Набор не собрал 2 игрока — дуэль отменена.")
+        except Exception:
+            pass
+        return
+    await _start_pvp_game(lid)
+
+
+async def _start_pvp_game(lid: str):
+    lb = pvp_lobbies.get(lid)
+    if not lb or lb.get("started"):
+        return
+    players = list(lb["players"].values())
+    bet = lb["bet"]
+    for p in players:
+        bal = await get_balance(p["uid"])
+        if bal < bet:
+            try:
+                await bot.send_message(lb["chat_id"], f"❌ У {p['name']} недостаточно ⭐ — дуэль отменена.")
+            except Exception:
+                pass
+            pvp_lobbies.pop(lid, None)
+            return
+    for p in players:
+        await change_balance(p["uid"], -bet, p["name"])
+        await add_turnover(p["uid"], bet)
+    lb["started"] = True
+
+    global _pvp_seq
+    _pvp_seq += 1
+    gid = f"g{int(time.time())}_{_pvp_seq}"
+    g = {
+        "id": gid,
+        "players": [{"uid": p["uid"], "name": p["name"], "scars": 0.0, "nfts": 0} for p in players],
+        "bet": bet,
+        "bank": round(bet * len(players), 2),
+        "case": lb["case"],
+        "round": 1,
+        "settled": False,
+        "chat_id": lb["chat_id"],
+        "animating": False,
+        "is_bot_game": lb.get("is_bot_game", False),
+    }
+    pvp_games[gid] = g
+    pvp_lobbies.pop(lid, None)
+    try:
+        await bot.delete_message(lb["chat_id"], lb["message_id"])
+    except Exception:
+        pass
+    names = "\n".join(f"• <b>{p['name']}</b>" for p in g["players"])
+    kb = InlineKeyboardBuilder()
+    _btn(kb, "▶️ Следующий раунд", callback_data=f"pvp_round:{gid}")
+    kb.adjust(1)
+    await bot.send_message(
+        lb["chat_id"],
+        f"⚔️ <b>Дуэль началась!</b>\n\n"
+        f"Кейс: <b>{CASES[g['case']]['name']}</b>\n"
+        f"Банк: <b>{fmt(g['bank'])}⭐</b>\n"
+        f"Участники:\n{names}\n\n"
+        f"Раунд <b>1 / {PVP_ROUNDS}</b> — жми «Следующий раунд».",
+        reply_markup=kb.as_markup(),
+    )
+    await _sync_now()
+
+
+@dp.message(Command("pvp"))
+async def cmd_pvp(message: Message):
+    global _pvp_seq
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer(
+            "⚔️ <b>PvP-дуэль (2–5 игроков)</b>\n\n"
+            "Использование:\n"
+            "• Ответь на сообщение игрока и напиши <code>/pvp 5</code> — ставка 5⭐\n"
+            "• <code>/pvp 5 2</code> — ставка 5⭐, кейс 2\n"
+            "• <code>/pvp 5 bot</code> — играть против бота\n\n"
+            "Набор в игру — <b>1 минута</b>, потом сообщение исчезает.\n"
+            "Минимум 2 игрока. Максимум 5.\n"
+            "Победитель получает банк × множитель от шрамов."
+        )
+        return
+    try:
+        bet = float(args[1].replace(",", "."))
+    except Exception:
+        await message.answer("Неверная ставка. Пример: <code>/pvp 5</code>")
+        return
+    if bet <= 0:
+        await message.answer("Ставка должна быть больше 0")
+        return
+
+    case_key = None
+    if len(args) >= 3 and args[2] in CASES:
+        case_key = args[2]
+    elif len(args) >= 3 and args[2].lower() == "bot":
+        case_key = min(CASES.keys(), key=lambda k: abs(CASES[k]["price"] - bet))
+    else:
+        case_key = min(CASES.keys(), key=lambda k: abs(CASES[k]["price"] - bet))
+
+    is_bot_game = (len(args) >= 3 and args[2].lower() == "bot")
+
+    if is_bot_game:
+        target = None
+    else:
+        if not message.reply_to_message or not message.reply_to_message.from_user:
+            await message.answer("Нужно ответить на сообщение игрока, которого вызываешь. Или напиши <code>/pvp 5 bot</code> для игры с ботом.")
+            return
+        target = message.reply_to_message.from_user
+        if target.id == message.from_user.id:
+            await message.answer("Нельзя вызвать самого себя")
+            return
+        if target.is_bot:
+            await message.answer("Нельзя вызвать бота. Для игры с ботом напиши <code>/pvp 5 bot</code>.")
+            return
+
+    bal = await get_balance(uid)
+    if bal < bet:
+        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
+        return
+
+    _pvp_seq += 1
+    lid = f"pvp{int(time.time())}_{_pvp_seq}"
+    players = {
+        str(uid): {"uid": uid, "name": message.from_user.first_name or "Игрок"}
+    }
+    if is_bot_game:
+        bot_uid = -1
+        players[str(bot_uid)] = {"uid": bot_uid, "name": "🤖 Bot", "is_bot": True}
+
+    lb = {
+        "id": lid,
+        "chat_id": message.chat.id,
+        "message_id": None,
+        "creator": uid,
+        "bet": bet,
+        "case": case_key,
+        "players": players,
+        "created": time.time(),
+        "started": False,
+        "is_bot_game": is_bot_game,
+    }
+    pvp_lobbies[lid] = lb
+
+    sent = await message.answer(pvp_lobby_text(lb, PVP_LOBBY_SECONDS), reply_markup=pvp_lobby_kb(lid))
+    lb["message_id"] = sent.message_id
+    asyncio.create_task(_pvp_lobby_timer(lid))
+
+
+@dp.callback_query(F.data.startswith("pvp_join:"))
+async def cb_pvp_join(call: CallbackQuery):
+    lid = call.data.split(":")[1]
+    lb = pvp_lobbies.get(lid)
+    if not lb or lb.get("started"):
+        await call.answer("Дуэль уже стартовала или отменена", show_alert=True)
+        return
+    uid = call.from_user.id
+    if str(uid) in lb["players"]:
+        await call.answer("Ты уже в дуэли")
+        return
+    if len(lb["players"]) >= PVP_MAX_PLAYERS:
+        await call.answer("Дуэль заполнена (макс. 5)", show_alert=True)
+        return
+    bal = await get_balance(uid)
+    if bal < lb["bet"]:
+        await call.answer(f"Недостаточно ⭐ ({fmt(bal)}⭐)", show_alert=True)
+        return
+    name = call.from_user.first_name or "Игрок"
+    await register_user(uid, name)
+    lb["players"][str(uid)] = {"uid": uid, "name": name}
+    await call.answer("Ты в дуэли!")
+    try:
+        await call.message.edit_text(
+            pvp_lobby_text(lb, PVP_LOBBY_SECONDS),
+            reply_markup=pvp_lobby_kb(lid),
+        )
+    except Exception:
+        pass
+
+
+@dp.callback_query(F.data.startswith("pvp_start:"))
+async def cb_pvp_start(call: CallbackQuery):
+    lid = call.data.split(":")[1]
+    lb = pvp_lobbies.get(lid)
+    if not lb or lb.get("started"):
+        await call.answer("Дуэль уже стартовала", show_alert=True)
+        return
+    if call.from_user.id != lb["creator"]:
+        await call.answer("Только создатель может начать", show_alert=True)
+        return
+    if len(lb["players"]) < PVP_MIN_PLAYERS:
+        await call.answer("Нужно минимум 2 игрока", show_alert=True)
+        return
+    await call.answer("Дуэль начинается!")
+    await _start_pvp_game(lid)
+
+
+@dp.callback_query(F.data.startswith("pvp_cancel:"))
+async def cb_pvp_cancel(call: CallbackQuery):
+    lid = call.data.split(":")[1]
+    lb = pvp_lobbies.get(lid)
+    if not lb or lb.get("started"):
+        await call.answer("Нельзя отменить", show_alert=True)
+        return
+    if call.from_user.id != lb["creator"]:
+        await call.answer("Только создатель может отменить", show_alert=True)
+        return
+    pvp_lobbies.pop(lid, None)
+    await call.answer("Отменено")
+    try:
+        await call.message.edit_text("❌ Дуэль отменена.")
+    except Exception:
+        pass
+
+
+async def _pvp_animate_round(game_id: str, game: dict, round_no: int):
+    c = CASES[game["case"]]
+    try:
+        msg = await bot.send_message(
+            game["chat_id"],
+            f"🎰 <b>Раунд {round_no} / {PVP_ROUNDS}</b>\n\n"
+            f"Кейс: <b>{c['name']}</b>\n"
+            f"🎡 Крутим рулетку...\n\n"
+            f"<code>▱▱▱▱▱▱▱▱▱▱▱▱▱▱</code> 0%"
+        )
+    except Exception:
+        return
+    steps = 4
+    total_delay = PVP_ROUND_DURATION
+    for i in range(steps):
+        progress = int((i + 1) / steps * 100)
+        bar_len = int(progress / 100 * 14)
+        bar = "▰" * bar_len + "▱" * (14 - bar_len)
+        try:
+            await msg.edit_text(
+                f"🎰 <b>Раунд {round_no} / {PVP_ROUNDS}</b>\n\n"
+                f"Кейс: <b>{c['name']}</b>\n"
+                f"🎡 Крутим рулетку...\n"
+                f"<code>{bar}</code> {progress}%"
+            )
+        except Exception:
+            pass
+        await asyncio.sleep(total_delay / steps)
+    game["animating"] = False
+    try:
+        await msg.delete()
+    except Exception:
+        pass
+
+
+@dp.callback_query(F.data.startswith("pvp_round:"))
+async def cb_pvp_round(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    g = pvp_games.get(gid)
+    if not g or g.get("settled"):
+        await call.answer("Дуэль уже завершена", show_alert=True)
+        return
+    uid = call.from_user.id
+    if uid not in [p["uid"] for p in g["players"]]:
+        await call.answer("Ты не участник", show_alert=True)
+        return
+    if g["round"] > PVP_ROUNDS:
+        await call.answer("Все раунды сыграны", show_alert=True)
+        return
+    if g.get("animating"):
+        await call.answer("Раунд уже идёт", show_alert=True)
+        return
+    g["animating"] = True
+    round_no = g["round"]
+    await call.answer("Крутим...")
+    await _pvp_animate_round(gid, g, round_no)
+
+    c = CASES[g["case"]]
+    lines = [f"🎰 <b>Раунд {round_no} / {PVP_ROUNDS}</b> — результат!", f"Кейс: <b>{c['name']}</b>", ""]
+    for p in g["players"]:
+        if p.get("is_bot"):
+            nft_bonus = 1.25
+        else:
+            nft_bonus = _nft_bonus_multiplier(p["uid"])
+        prize = pick(c["pool"], nft_bonus)
+        val = _case_value(prize)
+        p["scars"] = round(p["scars"] + val, 2)
+        if prize["type"] == "nft":
+            p["nfts"] = p.get("nfts", 0) + 1
+            if not p.get("is_bot"):
+                await add_nft_to_inventory(p["uid"], prize)
+            lines.append(f"👤 <b>{p['name']}</b>: 🎁 {prize['name']} (+{fmt(val)}⭐)")
+        else:
+            lines.append(f"👤 <b>{p['name']}</b>: 💰 {prize['name']} (+{fmt(val)}⭐)")
+    lines.append("")
+    lines.append("🩸 <b>Шрамы:</b>")
+    ordered = sorted(g["players"], key=lambda x: x["scars"], reverse=True)
+    for p in ordered:
+        lines.append(f"• <b>{p['name']}</b> — {fmt(p['scars'])}⭐")
+    g["round"] += 1
+
+    if g["round"] > PVP_ROUNDS:
+        await _pvp_settle(g)
+        await _sync_now()
+        lines.append("")
+        lines.append(_pvp_finish_text(g))
+        kb = InlineKeyboardBuilder().as_markup()
+        try:
+            await bot.send_message(g["chat_id"], "\n".join(lines), reply_markup=kb)
+        except Exception:
+            pass
+        await call.answer("Дуэль завершена!")
+        return
+
+    kb = InlineKeyboardBuilder()
+    _btn(kb, "▶️ Следующий раунд", callback_data=f"pvp_round:{gid}")
+    kb.adjust(1)
+    lines.append("")
+    lines.append(f"Дальше: раунд <b>{g['round']} / {PVP_ROUNDS}</b>")
+    try:
+        await bot.send_message(g["chat_id"], "\n".join(lines), reply_markup=kb.as_markup())
+    except Exception:
+        pass
+    await call.answer()
+
+
+# ─── АПГРЕЙД ────────────────────────────────────────────────
 def upg_chance(bet_val: float, target_val: float) -> float:
     if bet_val <= 0 or target_val <= 0:
         return 0.0
@@ -925,6 +1407,35 @@ async def cb_upg_spin(call: CallbackQuery):
         f"Результат: <b>{'Победа! 🎉' if win else 'Проигрыш 😔'}</b>"
     )
     await call.answer("Готово!")
+
+
+# ─── ИНВЕНТАРЬ: ПРОДАТЬ ВСЁ ────────────────────────────────
+@dp.callback_query(F.data == "sell_all")
+async def cb_sell_all(call: CallbackQuery):
+    uid = call.from_user.id
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        inv = p.get("inventory", [])
+        if not inv:
+            await call.answer("Инвентарь пуст", show_alert=True)
+            return
+        total = round(sum(float(i.get("sell", 0)) for i in inv), 2)
+        count = len(inv)
+        p["balance"] = round(float(p.get("balance", 0.0)) + total, 2)
+        p["inventory"] = []
+        data[str(uid)] = p
+        _save_raw(data)
+    await call.answer(f"+{fmt(total)}⭐ за {count} NFT!", show_alert=True)
+    try:
+        await call.message.edit_text(
+            f"💸 <b>Продано всё!</b>\n\n"
+            f"NFT: <b>{count}</b>\n"
+            f"Зачислено: <b>+{fmt(total)}⭐</b>\n\n"
+            f"⭐ Баланс: <b>{fmt(p['balance'])}⭐</b>"
+        )
+    except Exception:
+        pass
 
 
 # ─── РОЗЫГРЫШИ ─────────────────────────────────────────────
@@ -1186,7 +1697,7 @@ async def _resume_giveaways():
             await _schedule_giveaway(gid, ends_at)
 
 
-# ─── АДМИН-ПАНЕЛЬ РОЗЫГРЫШЕЙ ────────────────────────────────
+# ─── АДМИН-ПАНЕЛЬ ──────────────────────────────────────────
 def admin_panel_kb():
     kb = InlineKeyboardBuilder()
     _btn(kb, "➕ Создать розыгрыш", callback_data="gw_create")
@@ -1875,7 +2386,8 @@ def profile_text(profile: dict) -> str:
         f"━━━━━━━━━━━━━━\n"
         f"<b>Команды:</b>\n"
         f"/cases — кейсы\n"
-        f"/chicken — коровка (с уровнями)\n"
+        f"/chicken — коровка (с уровнями и машиной)\n"
+        f"/pvp — PvP-дуэль (2–5 игроков или бот)\n"
         f"/upgrade — улучшение\n"
         f"/giveaways — активные розыгрыши\n"
         f"/join — присоединиться к розыгрышу\n"
@@ -1974,7 +2486,8 @@ async def cmd_help(message: Message):
         "<b>Команды:</b>\n"
         "/start — профиль\n"
         "/cases — кейсы\n"
-        "/chicken — коровка (с уровнями)\n"
+        "/chicken — коровка (с уровнями и машиной)\n"
+        "/pvp — PvP-дуэль (2–5 игроков или бот)\n"
         "/upgrade — улучшение\n"
         "/giveaways — активные розыгрыши\n"
         "/join — присоединиться к розыгрышу\n"
@@ -2022,6 +2535,8 @@ def inv_kb(profile: dict):
     inv = profile.get("inventory", [])
     for i, item in enumerate(inv[:10]):
         _btn(kb, f"💰 {item['name']} — {fmt(item['sell'])}⭐", callback_data=f"sell_inv:{i}")
+    if inv:
+        _btn(kb, f"💸 Продать все ({len(inv)})", callback_data="sell_all")
     kb.adjust(1)
     return kb.as_markup()
 
@@ -2038,7 +2553,7 @@ async def cmd_inv(message: Message):
     lines = ["🎒 <b>Инвентарь</b>\n"]
     for i, item in enumerate(inv[:10]):
         lines.append(f"{i+1}. <b>{item['name']}</b> — {fmt(item['sell'])}⭐")
-    lines.append("\nНажми на подарок ниже, чтобы продать:")
+    lines.append("\nНажми на подарок ниже, чтобы продать, или «💸 Продать все»:")
     await message.answer("\n".join(lines), reply_markup=inv_kb(p))
 
 
@@ -2240,7 +2755,8 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "Команды:\n"
                 "/start — профиль\n"
                 "/cases — кейсы\n"
-                "/chicken — коровка (с уровнями)\n"
+                "/chicken — коровка (с уровнями и машиной)\n"
+                "/pvp — PvP-дуэль (2–5 игроков или бот)\n"
                 "/upgrade — улучшение\n"
                 "/giveaways — активные розыгрыши\n"
                 "/join — присоединиться к розыгрышу\n"
@@ -2266,7 +2782,8 @@ async def on_startup():
     await bot.set_my_commands([
         BotCommand(command="start", description="Профиль"),
         BotCommand(command="cases", description="Кейсы"),
-        BotCommand(command="chicken", description="Коровка (с уровнями)"),
+        BotCommand(command="chicken", description="Коровка (с уровнями и машиной)"),
+        BotCommand(command="pvp", description="PvP-дуэль (2–5 игроков)"),
         BotCommand(command="upgrade", description="Улучшение"),
         BotCommand(command="giveaways", description="Активные розыгрыши"),
         BotCommand(command="join", description="Присоединиться к розыгрышу"),
