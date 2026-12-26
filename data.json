@@ -470,6 +470,26 @@
       ],
       "sell": 14.39,
       "ended_at": 1798276241.2328172
+    },
+    "gw1798277274_534": {
+      "id": "gw1798277274_534",
+      "slug": "SurgeBoard-31387",
+      "name": "SurgeBoard #31387",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 3,
+      "participants": [
+        "8907438590"
+      ],
+      "participants_names": {
+        "8907438590": "Вarkichn"
+      },
+      "created_at": 1798277274,
+      "ends_at": 1798363674,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": [],
+      "sell": 25.0
     }
   },
   "8089517133": {
