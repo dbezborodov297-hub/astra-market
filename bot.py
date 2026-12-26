@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8720082091:AAEYAy21Z71t9mhrBrEEH5PaAjZrA2cwses"
+BOT_TOKEN = "8720082091:AAHsVUO7Vh6b_2Gauc32mhw5LUPa5qfobZg"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -85,6 +85,8 @@ async def export_leaderboard():
                 uid_int = int(k)
             except Exception:
                 uid_int = None
+            equipped = v.get("equipped")
+            eq_slug = equipped.get("slug") if isinstance(equipped, dict) else ""
             rows.append({
                 "id": uid_int,
                 "name": v.get("name", "Игрок"),
@@ -94,6 +96,7 @@ async def export_leaderboard():
                 "level": level_from_turnover(turnover),
                 "turnover": round(turnover, 2),
                 "nft_count": nft_count,
+                "equipped_slug": eq_slug or "",
             })
     rows.sort(key=lambda x: x["turnover"], reverse=True)
     try:
@@ -155,6 +158,7 @@ def _default_profile(name: str = "Игрок") -> dict:
         "snowflakes": 0,
         "turnover": 0.0,
         "avatar": "",
+        "equipped": None,
     }
 
 
@@ -170,6 +174,7 @@ def _clean_profile(rec: dict) -> dict:
     rec.setdefault("snowflakes", 0)
     rec.setdefault("turnover", 0.0)
     rec.setdefault("avatar", "")
+    rec.setdefault("equipped", None)
     return rec
 
 
@@ -272,6 +277,31 @@ async def remove_nft_from_inventory(uid: int, idx: int):
         data[str(uid)] = p
         _save_raw(data)
         return item
+
+
+async def equip_nft(uid: int, idx: int):
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        inv = p.get("inventory", [])
+        if idx < 0 or idx >= len(inv):
+            return None
+        item = inv[idx]
+        p["equipped"] = {"name": item["name"], "slug": item["slug"], "sell": item.get("sell", 0)}
+        data[str(uid)] = p
+        _save_raw(data)
+        return item
+
+
+async def unequip_nft(uid: int):
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        eq = p.get("equipped")
+        p["equipped"] = None
+        data[str(uid)] = p
+        _save_raw(data)
+        return eq
 
 
 async def register_user(user_id: int, name: str):
@@ -602,7 +632,6 @@ def chicken_text(g: dict) -> str:
 
 
 async def _chicken_anim(call: CallbackQuery, g: dict, diff: dict, will_crash: bool):
-    """Анимация: машина едет по полосе, потом коровка прыгает."""
     lane = g["lane"] + 1
     if will_crash:
         frames = [
@@ -762,7 +791,7 @@ async def cb_ch_exit(call: CallbackQuery):
     await call.answer("Вышел")
 
 
-# ─── PVP ЛОББИ (2–5 ИГРОКОВ, 1 МИНУТА НАБОРА) ───────────────
+# ─── PVP ЛОББИ ──────────────────────────────────────────────
 PVP_LOBBY_SECONDS = 60
 PVP_MIN_PLAYERS = 2
 PVP_MAX_PLAYERS = 5
@@ -898,7 +927,6 @@ async def _pvp_lobby_timer(lid: str):
 
     if lid not in pvp_lobbies or lb.get("started"):
         return
-    # время вышло — удаляем сообщение
     try:
         await bot.delete_message(lb["chat_id"], lb["message_id"])
     except Exception:
@@ -1409,7 +1437,272 @@ async def cb_upg_spin(call: CallbackQuery):
     await call.answer("Готово!")
 
 
-# ─── ИНВЕНТАРЬ: ПРОДАТЬ ВСЁ ────────────────────────────────
+# ─── ИНВЕНТАРЬ: НАДЕТЬ / ПРОДАТЬ ────────────────────────────
+def inv_kb(profile: dict):
+    kb = InlineKeyboardBuilder()
+    inv = profile.get("inventory", [])
+    eq = profile.get("equipped")
+    eq_slug = eq.get("slug") if isinstance(eq, dict) else None
+
+    for i, item in enumerate(inv[:10]):
+        mark = "✅ " if item.get("slug") == eq_slug else ""
+        _btn(kb, f"{mark}🎁 {item['name']} — {fmt(item['sell'])}⭐", callback_data=f"inv_item:{i}")
+
+    if eq:
+        _btn(kb, "🛑 Снять надетый NFT", callback_data="unequip")
+    if inv:
+        _btn(kb, f"💸 Продать все ({len(inv)})", callback_data="sell_all")
+    kb.adjust(1)
+    return kb.as_markup()
+
+
+def inv_item_kb(profile: dict, idx: int):
+    kb = InlineKeyboardBuilder()
+    inv = profile.get("inventory", [])
+    eq = profile.get("equipped")
+    eq_slug = eq.get("slug") if isinstance(eq, dict) else None
+    item = inv[idx] if 0 <= idx < len(inv) else None
+
+    if item and item.get("slug") != eq_slug:
+        _btn(kb, "👕 Надеть", callback_data=f"equip:{idx}")
+    if item and item.get("slug") == eq_slug:
+        _btn(kb, "🛑 Снять", callback_data="unequip")
+    if item:
+        _btn(kb, f"💰 Продать за {fmt(item['sell'])}⭐", callback_data=f"sell_inv:{idx}")
+    _btn(kb, "⬅️ К инвентарю", callback_data="inv_back")
+    kb.adjust(1)
+    return kb.as_markup()
+
+
+@dp.message(Command("inv"))
+async def cmd_inv(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    p = await get_profile(uid)
+    inv = p.get("inventory", [])
+    if not inv:
+        await message.answer("🎒 <b>Инвентарь</b>\n\nПока пусто — открой кейс, чтобы получить NFT.")
+        return
+
+    eq = p.get("equipped")
+    eq_line = f"👕 Надето: <b>{eq['name']}</b>" if isinstance(eq, dict) else "👕 Надето: <i>ничего</i>"
+
+    lines = ["🎒 <b>Инвентарь</b>", eq_line, ""]
+    for i, item in enumerate(inv[:10]):
+        mark = "✅ " if isinstance(eq, dict) and item.get("slug") == eq.get("slug") else ""
+        lines.append(f"{i+1}. {mark}<b>{item['name']}</b> — {fmt(item['sell'])}⭐")
+    lines.append("\nНажми на подарок, чтобы надеть / продать:")
+    await message.answer("\n".join(lines), reply_markup=inv_kb(p))
+
+
+@dp.callback_query(F.data.startswith("inv_item:"))
+async def cb_inv_item(call: CallbackQuery):
+    uid = call.from_user.id
+    idx = int(call.data.split(":")[1])
+    p = await get_profile(uid)
+    inv = p.get("inventory", [])
+    if idx < 0 or idx >= len(inv):
+        await call.answer("Подарок не найден", show_alert=True)
+        return
+    item = inv[idx]
+    link = nft_link(item["slug"])
+    img = nft_image_url(item["slug"])
+    eq = p.get("equipped")
+    eq_slug = eq.get("slug") if isinstance(eq, dict) else None
+    status = "✅ Надето" if eq_slug == item.get("slug") else "— не надето"
+    caption = (
+        f"🎁 <b>{item['name']}</b>\n"
+        f"<a href=\"{link}\">Открыть подарок в Telegram</a>\n"
+        f"Продажа: <b>{fmt(item['sell'])}⭐</b>\n"
+        f"Статус: <b>{status}</b>"
+    )
+    await edit_or_photo(call, img, caption, reply_markup=inv_item_kb(p, idx))
+    await call.answer()
+
+
+@dp.callback_query(F.data.startswith("equip:"))
+async def cb_equip(call: CallbackQuery):
+    uid = call.from_user.id
+    idx = int(call.data.split(":")[1])
+    item = await equip_nft(uid, idx)
+    if not item:
+        await call.answer("Подарок не найден", show_alert=True)
+        return
+    await call.answer(f"Надето: {item['name']} 👕")
+    p = await get_profile(uid)
+    await edit_or_photo(
+        call, nft_image_url(item["slug"]),
+        f"👕 <b>Надето!</b>\n\n"
+        f"🎁 <b>{item['name']}</b>\n"
+        f"Теперь этот подарок показывается в профиле и в топе.",
+        reply_markup=inv_item_kb(p, idx),
+    )
+
+
+@dp.callback_query(F.data == "unequip")
+async def cb_unequip(call: CallbackQuery):
+    uid = call.from_user.id
+    eq = await unequip_nft(uid)
+    await call.answer("Снято")
+    p = await get_profile(uid)
+    if eq:
+        await edit_or_photo(
+            call, nft_image_url(eq.get("slug", "")),
+            f"🛑 <b>Снято:</b> {eq.get('name', 'NFT')}\n\nПрофиль снова без подарка.",
+            reply_markup=inv_kb(p),
+        )
+    else:
+        try:
+            await call.message.edit_text("🎒 <b>Инвентарь</b>", reply_markup=inv_kb(p))
+        except Exception:
+            pass
+
+
+@dp.callback_query(F.data == "inv_back")
+async def cb_inv_back(call: CallbackQuery):
+    uid = call.from_user.id
+    p = await get_profile(uid)
+    await call.answer()
+    try:
+        await call.message.edit_text("🎒 <b>Инвентарь</b>", reply_markup=inv_kb(p))
+    except Exception:
+        pass
+
+
+@dp.message(Command("equip"))
+async def cmd_equip(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer("Использование: <code>/equip 1</code> (номер NFT из /inv)")
+        return
+    try:
+        idx = int(args[1]) - 1
+    except Exception:
+        await message.answer("Неверный номер. Пример: <code>/equip 1</code>")
+        return
+    item = await equip_nft(uid, idx)
+    if not item:
+        await message.answer("Нет такого NFT в инвентаре. Проверь /inv")
+        return
+    link = nft_link(item["slug"])
+    await message.answer(
+        f"👕 <b>Надето!</b>\n\n"
+        f"🎁 <b>{item['name']}</b>\n"
+        f"<a href=\"{link}\">Открыть подарок в Telegram</a>"
+    )
+
+
+@dp.message(Command("unequip"))
+async def cmd_unequip(message: Message):
+    uid = message.from_user.id
+    eq = await unequip_nft(uid)
+    if not eq:
+        await message.answer("На тебе ничего не надето.")
+        return
+    await message.answer(f"🛑 Снято: <b>{eq.get('name', 'NFT')}</b>")
+
+
+# ─── АДМИН: ВЫДАТЬ NFT ПО ССЫЛКЕ ────────────────────────────
+@dp.message(Command("addnft"))
+async def cmd_addnft(message: Message):
+    if message.from_user.id not in ADMIN_IDS:
+        await message.answer("Эта команда только для админа.")
+        return
+
+    args = message.text.split(maxsplit=2)
+    if len(args) < 2:
+        await message.answer(
+            "🎁 <b>Выдать NFT в инвентарь</b>\n\n"
+            "Использование:\n"
+            "<code>/addnft &lt;ссылка&gt;</code> — себе, авто-цена\n"
+            "<code>/addnft &lt;ссылка&gt; &lt;цена&gt;</code> — себе, своя цена\n"
+            "<code>/addnft &lt;ссылка&gt; &lt;цена&gt; @username</code> — другому\n"
+            "<code>/addnft &lt;ссылка&gt; &lt;цена&gt; &lt;id&gt;</code> — другому\n\n"
+            "Пример:\n"
+            "<code>/addnft https://t.me/nft/WitchHat-23079 250</code>"
+        )
+        return
+
+    slug, name = parse_nft_slug(args[1])
+    if not slug:
+        await message.answer("Неверная ссылка. Пример: <code>https://t.me/nft/WitchHat-23079</code>")
+        return
+
+    target_id = message.from_user.id
+    target_name = message.from_user.first_name or "Админ"
+    sell = None
+
+    if len(args) >= 3:
+        tail = args[2].strip().split()
+        if tail and re.match(r"^\d+([.,]\d+)?$", tail[0]):
+            sell = round(float(tail[0].replace(",", ".")), 2)
+            tail = tail[1:]
+        if tail:
+            tgt = tail[0]
+            if tgt.startswith("@"):
+                uname = tgt[1:].lower()
+                data = _load_raw()
+                found = None
+                for k, v in data.items():
+                    if k.startswith("_") or not isinstance(v, dict):
+                        continue
+                    nm = str(v.get("name", "")).lower()
+                    if nm == uname:
+                        found = int(k)
+                        break
+                if not found:
+                    await message.answer(f"Пользователь {tgt} не найден в базе.")
+                    return
+                target_id = found
+                target_name = data[str(found)].get("name", "Игрок")
+            elif tgt.lstrip("-").isdigit():
+                target_id = int(tgt)
+                target_name = "Игрок"
+                data = _load_raw()
+                if str(target_id) in data:
+                    target_name = data[str(target_id)].get("name", "Игрок")
+            else:
+                await message.answer("Не понял цель. Укажи @username или числовой id.")
+                return
+
+    if sell is None:
+        sell = await fetch_nft_price_stars(slug)
+
+    await register_user(target_id, target_name)
+    await add_nft_to_inventory(target_id, {"name": name, "slug": slug, "sell": sell})
+
+    img = nft_image_url(slug)
+    link = nft_link(slug)
+    kb = InlineKeyboardBuilder()
+    _btn(kb, "🎁 Открыть NFT", url=link)
+    kb.adjust(1)
+
+    caption = (
+        f"🎁 <b>NFT выдан!</b>\n\n"
+        f"Кому: <b>{target_name}</b> (<code>{target_id}</code>)\n"
+        f"Подарок: <b>{name}</b>\n"
+        f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n"
+        f"<a href=\"{link}\">Открыть в Telegram</a>\n\n"
+        f"Надеть: <code>/inv</code> → «👕 Надеть» или <code>/equip 1</code>"
+    )
+    await send_photo_safe(message.chat.id, img, caption, reply_markup=kb.as_markup())
+
+    if target_id != message.from_user.id:
+        try:
+            await bot.send_message(
+                target_id,
+                f"🎁 Тебе выдан NFT-подарок от админа!\n"
+                f"Подарок: <b>{name}</b>\n"
+                f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n\n"
+                f"Проверь /inv и надень: «👕 Надеть»."
+            )
+        except Exception:
+            pass
+
+
+# ─── ПРОДАТЬ ВСЁ ───────────────────────────────────────────
 @dp.callback_query(F.data == "sell_all")
 async def cb_sell_all(call: CallbackQuery):
     uid = call.from_user.id
@@ -1424,6 +1717,7 @@ async def cb_sell_all(call: CallbackQuery):
         count = len(inv)
         p["balance"] = round(float(p.get("balance", 0.0)) + total, 2)
         p["inventory"] = []
+        p["equipped"] = None
         data[str(uid)] = p
         _save_raw(data)
     await call.answer(f"+{fmt(total)}⭐ за {count} NFT!", show_alert=True)
@@ -1697,7 +1991,7 @@ async def _resume_giveaways():
             await _schedule_giveaway(gid, ends_at)
 
 
-# ─── АДМИН-ПАНЕЛЬ ──────────────────────────────────────────
+# ─── АДМИН-ПАНЕЛЬ РОЗЫГРЫШЕЙ ───────────────────────────────
 def admin_panel_kb():
     kb = InlineKeyboardBuilder()
     _btn(kb, "➕ Создать розыгрыш", callback_data="gw_create")
@@ -2369,6 +2663,8 @@ def profile_text(profile: dict) -> str:
     snow = profile.get("snowflakes", 0)
     turnover = float(profile.get("turnover", 0.0))
     lvl = level_from_turnover(turnover)
+    eq = profile.get("equipped")
+    eq_name = eq.get("name") if isinstance(eq, dict) else "ничего"
     if bonus_available(profile):
         bonus_line = f"🎁 Бонус доступен — /bonus (+{fmt(BONUS_AMOUNT)}⭐)"
     else:
@@ -2382,6 +2678,7 @@ def profile_text(profile: dict) -> str:
         f"⭐ Баланс: <b>{fmt(bal)}⭐</b>\n"
         f"❄️ Снежинки: <b>{snow}</b>\n"
         f"🎒 NFT в инвентаре: <b>{inv}</b>\n"
+        f"👕 Надето: <b>{eq_name}</b>\n"
         f"{bonus_line}\n"
         f"━━━━━━━━━━━━━━\n"
         f"<b>Команды:</b>\n"
@@ -2392,6 +2689,8 @@ def profile_text(profile: dict) -> str:
         f"/giveaways — активные розыгрыши\n"
         f"/join — присоединиться к розыгрышу\n"
         f"/inv — инвентарь\n"
+        f"/equip — надеть NFT\n"
+        f"/unequip — снять NFT\n"
         f"/top — топ игроков\n"
         f"/bonus — бонус\n"
         f"/gift — подарить ⭐\n"
@@ -2406,7 +2705,19 @@ async def cmd_start(message: Message):
     name = message.from_user.first_name or "друг"
     await register_user(uid, name)
     p = await get_profile(uid)
-    await message.answer(profile_text(p))
+    eq = p.get("equipped")
+    if isinstance(eq, dict) and eq.get("slug"):
+        caption = profile_text(p)
+        await send_photo_safe(
+            message.chat.id,
+            nft_image_url(eq["slug"]),
+            caption,
+            reply_markup=InlineKeyboardBuilder().button(
+                text="🎁 Открыть NFT", url=nft_link(eq["slug"])
+            ).as_markup(),
+        )
+    else:
+        await message.answer(profile_text(p))
 
 
 @dp.message(Command("top"))
@@ -2492,6 +2803,8 @@ async def cmd_help(message: Message):
         "/giveaways — активные розыгрыши\n"
         "/join — присоединиться к розыгрышу\n"
         "/inv — инвентарь\n"
+        "/equip — надеть NFT\n"
+        "/unequip — снять NFT\n"
         "/top — топ игроков\n"
         "/bonus — бонус\n"
         "/gift — подарить ⭐\n"
@@ -2502,6 +2815,7 @@ async def cmd_help(message: Message):
     if message.from_user.id in ADMIN_IDS:
         base += (
             "\n\n<b>Админ-команды:</b>\n"
+            "/addnft &lt;ссылка&gt; [цена] [@username|id] — выдать NFT\n"
             "/gwpanel — панель управления розыгрышами\n"
             "/giveaway — создать розыгрыш (пошагово)\n"
             "/delgiveaway &lt;id&gt; — удалить розыгрыш\n"
@@ -2528,33 +2842,6 @@ def cases_kb():
         _btn(kb, f"{c['name']} — {fmt(c['price'])}⭐", callback_data=f"case_open:{k}")
     kb.adjust(1)
     return kb.as_markup()
-
-
-def inv_kb(profile: dict):
-    kb = InlineKeyboardBuilder()
-    inv = profile.get("inventory", [])
-    for i, item in enumerate(inv[:10]):
-        _btn(kb, f"💰 {item['name']} — {fmt(item['sell'])}⭐", callback_data=f"sell_inv:{i}")
-    if inv:
-        _btn(kb, f"💸 Продать все ({len(inv)})", callback_data="sell_all")
-    kb.adjust(1)
-    return kb.as_markup()
-
-
-@dp.message(Command("inv"))
-async def cmd_inv(message: Message):
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    p = await get_profile(uid)
-    inv = p.get("inventory", [])
-    if not inv:
-        await message.answer("🎒 <b>Инвентарь</b>\n\nПока пусто — открой кейс, чтобы получить NFT.")
-        return
-    lines = ["🎒 <b>Инвентарь</b>\n"]
-    for i, item in enumerate(inv[:10]):
-        lines.append(f"{i+1}. <b>{item['name']}</b> — {fmt(item['sell'])}⭐")
-    lines.append("\nНажми на подарок ниже, чтобы продать, или «💸 Продать все»:")
-    await message.answer("\n".join(lines), reply_markup=inv_kb(p))
 
 
 @dp.callback_query(F.data.startswith("case_open:"))
@@ -2761,6 +3048,8 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "/giveaways — активные розыгрыши\n"
                 "/join — присоединиться к розыгрышу\n"
                 "/inv — инвентарь\n"
+                "/equip — надеть NFT\n"
+                "/unequip — снять NFT\n"
                 "/top — топ игроков\n"
                 "/bonus — бонус\n"
                 "/gift — подарить ⭐\n"
@@ -2788,12 +3077,15 @@ async def on_startup():
         BotCommand(command="giveaways", description="Активные розыгрыши"),
         BotCommand(command="join", description="Присоединиться к розыгрышу"),
         BotCommand(command="inv", description="Инвентарь"),
+        BotCommand(command="equip", description="Надеть NFT"),
+        BotCommand(command="unequip", description="Снять NFT"),
         BotCommand(command="top", description="Топ игроков"),
         BotCommand(command="bonus", description="Бонус"),
         BotCommand(command="gift", description="Подарить ⭐"),
         BotCommand(command="giftnft", description="Подарить NFT"),
         BotCommand(command="play", description="Открыть игру"),
         BotCommand(command="help", description="Помощь"),
+        BotCommand(command="addnft", description="Выдать NFT (админ)"),
         BotCommand(command="gwpanel", description="Панель розыгрышей (админ)"),
     ])
 
