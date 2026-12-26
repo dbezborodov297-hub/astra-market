@@ -8,6 +8,11 @@
         "name": "SnoopCigar #64833",
         "slug": "SnoopCigar-64833",
         "sell": 62.0
+      },
+      {
+        "name": "ToyBear #33969",
+        "slug": "ToyBear-33969",
+        "sell": 48.0
       }
     ],
     "snowflakes": 14,
@@ -715,10 +720,13 @@
       },
       "created_at": 1798292234,
       "ends_at": 1798292294,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 48.0
+      "winner_ids": [
+        "8907438590"
+      ],
+      "sell": 48.0,
+      "ended_at": 1798292294.9665165
     }
   },
   "8089517133": {
