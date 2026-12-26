@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8873838451:AAH9fXZ6xhBkBMzsN3Rgu33IxwNw4h-PBYk"
+BOT_TOKEN = "8873838451:AAG9FnPvlU5dNeE8fHb7g9KCF2uauPBkIMk"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
