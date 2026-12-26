@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8706998547:AAFSjFd4YJNsJkNeY2OpncvAJ1vFfQ2i8RU"
+BOT_TOKEN = "8706998547:AAH3SdiaMB1KHbKVw3h0tG9VmlWOjtfUcKo"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -59,6 +59,19 @@ def nft_image_url(slug: str) -> str:
 
 def nft_link(slug: str) -> str:
     return f"https://t.me/nft/{slug}"
+
+
+def nft_estimate_stars(slug: str) -> float:
+    """
+    Примерная оценка стоимости NFT в звёздах.
+    Детерминированная оценка по slug (можно заменить на парсинг Fragment).
+    """
+    if not slug:
+        return 0.0
+    base = 15.0
+    seed = sum(ord(c) for c in slug.lower())
+    spread = (seed % 200) / 10.0  # 0..19.9
+    return round(base + spread, 2)
 
 
 def _load_raw() -> dict:
@@ -298,7 +311,7 @@ async def edit_or_photo(call: CallbackQuery, photo: str, caption: str, reply_mar
             pass
 
 
-# ─── РОЗЫГРЫШИ (ИСПРАВЛЕНО) ─────────────────────────────────────────────
+# ─── РОЗЫГРЫШИ ─────────────────────────────────────────────
 _NFT_LINK_RE = re.compile(r"t\.me/nft/([A-Za-z0-9_\-]+)", re.I)
 
 
@@ -344,7 +357,6 @@ def load_giveaways():
 
 
 def giveaway_kb(gid: str, participants_count: int):
-    """Кнопка участия всегда видна всем."""
     kb = InlineKeyboardBuilder()
     _btn(kb, f"🎉 Участвовать ({participants_count})", callback_data=f"gw_join:{gid}")
     kb.adjust(1)
@@ -352,7 +364,6 @@ def giveaway_kb(gid: str, participants_count: int):
 
 
 def giveaway_admin_kb(gid: str):
-    """Кнопки управления для админа."""
     kb = InlineKeyboardBuilder()
     _btn(kb, "⏱ Изменить время", callback_data=f"gw_time:{gid}")
     _btn(kb, "🏆 Изменить победителей", callback_data=f"gw_winners:{gid}")
@@ -368,6 +379,7 @@ def giveaway_text(g: dict, finished: bool = False) -> str:
     end_ts = int(g.get("ends_at", 0))
     winners_n = int(g.get("winners", 1))
     parts = g.get("participants", [])
+    sell = float(g.get("sell", nft_estimate_stars(slug)))
     if finished:
         wins = g.get("winner_ids", [])
         wins_txt = "\n".join(
@@ -377,9 +389,11 @@ def giveaway_text(g: dict, finished: bool = False) -> str:
             f"🏁 <b>Розыгрыш завершён!</b>\n"
             f"━━━━━━━━━━━━━━\n"
             f"🎁 Приз: <a href=\"{link}\">{name}</a>\n"
+            f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n"
             f"👥 Участников: <b>{len(parts)}</b>\n"
             f"🏆 Победители:\n{wins_txt}\n"
             f"━━━━━━━━━━━━━━\n"
+            f"Подарок зачислен победителям в инвентарь 🎒\n"
             f"Поздравляем! 🎉"
         )
     left = max(0, end_ts - int(time.time()))
@@ -390,12 +404,79 @@ def giveaway_text(g: dict, finished: bool = False) -> str:
         f"🎁 <b>Розыгрыш NFT!</b>\n"
         f"━━━━━━━━━━━━━━\n"
         f"Приз: <a href=\"{link}\">{name}</a>\n"
+        f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n"
         f"👥 Участников: <b>{len(parts)}</b>\n"
         f"🏆 Победителей: <b>{winners_n}</b>\n"
         f"⏳ До конца: <b>{timer}</b>\n"
         f"━━━━━━━━━━━━━━\n"
         f"Жми «🎉 Участвовать» или пиши /join"
     )
+
+
+async def notify_new_giveaway(g: dict):
+    """Рассылка уведомления о новом розыгрыше во все группы и в личку пользователям."""
+    gid = g["id"]
+    slug = g["slug"]
+    name = g["name"]
+    link = nft_link(slug)
+    img = nft_image_url(slug)
+    end_ts = int(g.get("ends_at", 0))
+    left = max(0, end_ts - int(time.time()))
+    sell = float(g.get("sell", nft_estimate_stars(slug)))
+    text = (
+        f"🎁 <b>Новый розыгрыш!</b>\n"
+        f"━━━━━━━━━━━━━━\n"
+        f"Приз: <a href=\"{link}\">{name}</a>\n"
+        f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n"
+        f"🏆 Победителей: <b>{int(g.get('winners', 1))}</b>\n"
+        f"⏳ До конца: <b>{fmt_time(left)}</b>\n"
+        f"━━━━━━━━━━━━━━\n"
+        f"Нажми «🎉 Участвовать», чтобы сразу попасть в список!"
+    )
+    kb = giveaway_kb(gid, 0)
+
+    data = _load_raw()
+    targets = set()
+
+    chats = data.get("_chats")
+    if isinstance(chats, dict):
+        for cid in chats.keys():
+            try:
+                targets.add(int(cid))
+            except Exception:
+                pass
+
+    users = data.get("_users")
+    if isinstance(users, dict):
+        for uid in users.keys():
+            try:
+                uid_int = int(uid)
+                if uid_int > 0:
+                    targets.add(uid_int)
+            except Exception:
+                pass
+    for k in data.keys():
+        if k.startswith("_") or not str(k).isdigit():
+            continue
+        try:
+            uid_int = int(k)
+            if uid_int > 0:
+                targets.add(uid_int)
+        except Exception:
+            pass
+
+    origin_chat = g.get("chat_id")
+    if origin_chat:
+        targets.discard(int(origin_chat))
+
+    for t in targets:
+        try:
+            await bot.send_photo(t, img, caption=text, reply_markup=kb)
+        except (TelegramForbiddenError, TelegramBadRequest):
+            pass
+        except Exception as e:
+            print("notify_new_giveaway error:", t, e)
+        await asyncio.sleep(0.05)
 
 
 async def _delete_giveaway(gid: str, by_admin: bool = False):
@@ -438,7 +519,18 @@ async def _finish_giveaway(gid: str):
     name = g["name"]
     link = nft_link(slug)
     img = nft_image_url(slug)
+    sell = float(g.get("sell", nft_estimate_stars(slug)))
     text = giveaway_text(g, finished=True)
+
+    # выдаём NFT победителям в инвентарь
+    for w in winner_ids:
+        try:
+            await add_nft_to_inventory(
+                int(w),
+                {"name": name, "slug": slug, "sell": sell},
+            )
+        except Exception as e:
+            print("add_nft_to_inventory error:", w, e)
 
     try:
         kb = InlineKeyboardBuilder()
@@ -451,7 +543,11 @@ async def _finish_giveaway(gid: str):
         try:
             await bot.send_message(
                 int(w),
-                f"🏆 Ты выиграл розыгрыш!\nПриз: <a href=\"{link}\">{name}</a>"
+                f"🏆 Ты выиграл розыгрыш!\n"
+                f"Приз: <a href=\"{link}\">{name}</a>\n"
+                f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n\n"
+                f"Подарок уже в твоём инвентаре 🎒\n"
+                f"Проверь /inv"
             )
         except Exception:
             pass
@@ -520,7 +616,7 @@ async def cmd_giveaway(message: Message):
         await message.answer("Эта команда только для админа.")
         return
     uid = message.from_user.id
-    _admin_drafts[uid] = {"chat_id": message.chat.id, "mode": None}
+    _admin_drafts[uid] = {"chat_id": message.chat.id, "mode": "wait_nft"}
     await message.answer(
         "🎁 <b>Создание розыгрыша</b>\n\n"
         "Отправь ссылку на NFT (например <code>https://t.me/nft/WitchHat-23079</code>):",
@@ -583,9 +679,11 @@ async def cb_gw_manage(call: CallbackQuery):
         await call.answer("Розыгрыш не найден", show_alert=True)
         return
     left = max(0, int(g["ends_at"]) - int(time.time()))
+    sell = float(g.get("sell", nft_estimate_stars(g["slug"])))
     text = (
         f"⚙️ <b>Управление розыгрышем</b>\n\n"
         f"Приз: {g['name']}\n"
+        f"💰 Оценка: {fmt(sell)}⭐\n"
         f"Участников: {len(g.get('participants', []))}\n"
         f"Победителей: {g.get('winners', 1)}\n"
         f"До конца: {fmt_time(left)}\n"
@@ -649,7 +747,9 @@ def _draft_text(d: dict) -> str:
     win = d.get("winners")
     lines = ["🎁 <b>Настройка розыгрыша</b>", ""]
     if slug:
+        sell = nft_estimate_stars(slug)
         lines.append(f"Приз: <a href=\"{nft_link(slug)}\">{name}</a>")
+        lines.append(f"💰 Оценка: <b>{fmt(sell)}⭐</b>")
     else:
         lines.append("Приз: <i>не выбран</i>")
     lines.append(f"Время: <b>{fmt_time(sec) if sec else 'не выбрано'}</b>")
@@ -672,8 +772,11 @@ async def msg_nft_link(message: Message):
     d["slug"] = slug
     d["name"] = name
     d["mode"] = "wait_time"
+    sell = nft_estimate_stars(slug)
     await message.answer(
-        f"✅ Приз выбран: <b>{name}</b>\n\n⏱ Выбери время розыгрыша:",
+        f"✅ Приз выбран: <b>{name}</b>\n"
+        f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n\n"
+        f"⏱ Выбери время розыгрыша:",
         reply_markup=_draft_time_kb(),
     )
 
@@ -708,8 +811,11 @@ async def cb_gw_back_to_time(call: CallbackQuery):
         await call.answer("Нет активного создания", show_alert=True)
         return
     d["mode"] = "wait_time"
+    sell = nft_estimate_stars(d["slug"])
     await call.message.edit_text(
-        f"✅ Приз выбран: <b>{d['name']}</b>\n\n⏱ Выбери время розыгрыша:",
+        f"✅ Приз выбран: <b>{d['name']}</b>\n"
+        f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n\n"
+        f"⏱ Выбери время розыгрыша:",
         reply_markup=_draft_time_kb(),
     )
     await call.answer()
@@ -877,6 +983,7 @@ async def cb_gw_launch(call: CallbackQuery):
         "finished": False,
         "deleted": False,
         "winner_ids": [],
+        "sell": nft_estimate_stars(d["slug"]),
     }
     giveaways[gid] = g
     save_giveaways_sync()
@@ -887,8 +994,11 @@ async def cb_gw_launch(call: CallbackQuery):
     await send_photo_safe(g["chat_id"], img, giveaway_text(g), reply_markup=kb)
     _admin_drafts.pop(uid, None)
 
+    # рассылка всем о новом розыгрыше
+    asyncio.create_task(notify_new_giveaway(g))
+
     try:
-        await call.message.edit_text("🚀 Розыгрыш запущен!")
+        await call.message.edit_text("🚀 Розыгрыш запущен! Уведомления разосланы.")
     except Exception:
         pass
     await call.answer("Запущен!")
@@ -1038,7 +1148,19 @@ async def cmd_join(message: Message):
             await message.answer("Розыгрыш с таким ID не найден или уже завершён.")
             return
     else:
-        gid = active[-1]
+        if len(active) == 1:
+            gid = active[0]
+        else:
+            lines = ["🎁 <b>Активные розыгрыши</b>\n"]
+            for g_id in active:
+                gg = giveaways[g_id]
+                left = max(0, int(gg["ends_at"]) - int(time.time()))
+                lines.append(
+                    f"• <code>{g_id}</code> — {gg['name']} — до {fmt_time(left)}"
+                )
+            lines.append("\nНапиши <code>/join &lt;id&gt;</code>, чтобы выбрать.")
+            await message.answer("\n".join(lines))
+            return
 
     g = giveaways[gid]
     uid = str(message.from_user.id)
@@ -1072,7 +1194,6 @@ async def cmd_giveaways(message: Message):
     lines = ["🎁 <b>Активные розыгрыши</b>\n"]
     for g in active:
         left = max(0, int(g["ends_at"]) - int(time.time()))
-        m, s = divmod(left, 60)
         lines.append(
             f"• <code>{g['id']}</code> — <a href=\"{nft_link(g['slug'])}\">{g['name']}</a> — "
             f"{len(g.get('participants', []))} участн., до конца {fmt_time(left)}"
@@ -1081,7 +1202,7 @@ async def cmd_giveaways(message: Message):
     await message.answer("\n".join(lines))
 
 
-# ─── ДАЛЬШЕ БЕЗ ИЗМЕНЕНИЙ (КЕЙСЫ, PVP, КРАШ, МАЙН, ИНВЕНТАРЬ и т.д.) ───
+# ─── КЕЙСЫ ───────────────────────────────────────────────────
 CASES = {
     "1": {"name": "Кейс 1", "price": 0.55, "pool": [
         {"name": "Vice Cream #116662", "type": "nft", "sell": 9.9, "weight": 2, "slug": "vicecream-116662"},
@@ -2251,7 +2372,7 @@ async def cmd_play(message: Message):
 @dp.message(Command("help"))
 async def cmd_help(message: Message):
     await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
-    await message.answer(
+    base = (
         "<b>Команды:</b>\n"
         "/start — профиль\n"
         "/cases — кейсы\n"
@@ -2269,6 +2390,17 @@ async def cmd_help(message: Message):
         "/play — открыть игру\n"
         "/help — помощь"
     )
+    if message.from_user.id in ADMIN_IDS:
+        base += (
+            "\n\n<b>Админ-команды:</b>\n"
+            "/gwpanel — панель управления розыгрышами\n"
+            "/giveaway — создать розыгрыш (пошагово)\n"
+            "/delgiveaway &lt;id&gt; — удалить розыгрыш\n"
+            "/delallgiveaways — удалить все активные\n"
+            "/gw_time &lt;id&gt; &lt;сек&gt; — изменить время\n"
+            "/gw_winners &lt;id&gt; &lt;n&gt; — изменить число победителей"
+        )
+    await message.answer(base)
 
 
 @dp.message(Command("gift"))
