@@ -1,192 +1,397 @@
-<!-- БАННЕРЫ ТЕХОБНОВЛЕНИЙ -->
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Inter:wght@500;600&display=swap" rel="stylesheet">
-<div style="position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; pointer-events:none;">
-  <div style="width:calc(100% - 32px); max-width:420px; display:flex; flex-direction:column; gap:10px;">
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Astra Market — Таблица лидеров</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #070d18;
+    color: #e6f1ff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
 
-    <!-- ВЕРХНИЙ БАННЕР -->
-    <div style="position:relative; height:130px; border-radius:26px; overflow:hidden; border:1px solid rgba(255,255,255,0.25); background:#1c1c1e; box-shadow:inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.06), 0 12px 40px rgba(0,0,0,0.5);">
-      <div class="tb-frame tb-top1">
-        <img class="tb-zoom tb-top1z" src="https://nft.fragment.com/gift/luckylocket-33155.medium.jpg" referrerpolicy="no-referrer" alt="">
-        <div class="tb-overlay"></div>
-        <div class="tb-text">
-          <div class="tb-label">Что нового</div>
-          <div class="tb-title">PvP-дуэли 2–4 игрока</div>
-          <div class="tb-sub">5 раундов · NFT в инвентарь · победитель забирает банк</div>
-        </div>
+  .frost-lb {
+    position: relative;
+    max-width: 720px;
+    margin: 16px auto;
+    padding: 0;
+    background: linear-gradient(180deg, #0a1120 0%, #0d1a2c 100%);
+    border: 1px solid rgba(147, 197, 253, 0.14);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .frost-snow-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .frost-lb-inner {
+    position: relative;
+    z-index: 1;
+    padding: 22px 16px 16px;
+  }
+
+  .frost-lb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding: 0 4px;
+  }
+  .frost-lb-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .frost-ico { color: #7dd3fc; flex-shrink: 0; }
+  .frost-lb-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: #f0f9ff;
+  }
+
+  .frost-lb-refresh {
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(147,197,253,0.18);
+    border-radius: 50%;
+    background: rgba(10, 25, 45, 0.6);
+    color: #7dd3fc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: background .15s, transform .15s, border-color .15s;
+  }
+  .frost-lb-refresh:active {
+    background: rgba(56, 189, 248, 0.25);
+    border-color: rgba(147,197,253,0.4);
+    transform: scale(0.94);
+  }
+
+  .frost-lb-seg {
+    display: flex;
+    background: rgba(10, 25, 45, 0.65);
+    border: 1px solid rgba(147,197,253,0.12);
+    border-radius: 12px;
+    padding: 3px;
+    margin-bottom: 16px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .frost-seg-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: #8ea9c8;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 9px 4px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all .15s;
+    font-family: inherit;
+  }
+  .frost-seg-btn.active {
+    background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+    color: #0c1a2e;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+  }
+
+  .frost-lb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .frost-lb-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    background: rgba(15, 30, 52, 0.72);
+    border: 1px solid rgba(147,197,253,0.1);
+    border-radius: 14px;
+    transition: background .12s, border-color .12s;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .frost-lb-row:active {
+    background: rgba(30, 58, 95, 0.8);
+    border-color: rgba(147,197,253,0.25);
+  }
+
+  .frost-lb-row.top1 {
+    background: linear-gradient(180deg, rgba(56,189,248,0.18) 0%, rgba(15,30,52,0.75) 100%);
+    border-color: rgba(125,211,252,0.4);
+  }
+  .frost-lb-row.top2 {
+    background: linear-gradient(180deg, rgba(147,197,253,0.13) 0%, rgba(15,30,52,0.75) 100%);
+    border-color: rgba(147,197,253,0.3);
+  }
+  .frost-lb-row.top3 {
+    background: linear-gradient(180deg, rgba(96,165,250,0.13) 0%, rgba(15,30,52,0.75) 100%);
+    border-color: rgba(96,165,250,0.28);
+  }
+
+  .frost-lb-place {
+    width: 26px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: #7b98b8;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .frost-lb-row.top1 .frost-lb-place { color: #bae6fd; }
+  .frost-lb-row.top2 .frost-lb-place { color: #e0f2fe; }
+  .frost-lb-row.top3 .frost-lb-place { color: #93c5fd; }
+
+  .frost-lb-ava {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+    color: #0c1a2e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .frost-lb-row.top1 .frost-lb-ava {
+    background: linear-gradient(180deg, #ffffff 0%, #bae6fd 100%);
+  }
+
+  .frost-lb-info { flex: 1; min-width: 0; }
+  .frost-lb-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #f0f9ff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .frost-lb-sub {
+    font-size: 12px;
+    color: #7b98b8;
+    margin-top: 2px;
+  }
+
+  .frost-lb-val {
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .frost-lb-val.lvl { color: #7dd3fc; }
+  .frost-lb-val.stars { color: #bae6fd; }
+  .frost-lb-val.snow { color: #e0f2fe; }
+
+  .frost-lb-empty {
+    text-align: center;
+    padding: 30px 16px;
+    color: #7b98b8;
+    font-size: 15px;
+    background: rgba(15, 30, 52, 0.55);
+    border: 1px solid rgba(147,197,253,0.08);
+    border-radius: 14px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+</style>
+</head>
+<body>
+
+<div class="frost-lb">
+  <canvas id="frost-snow" class="frost-snow-canvas"></canvas>
+
+  <div class="frost-lb-inner">
+    <div class="frost-lb-head">
+      <div class="frost-lb-title-wrap">
+        <svg class="frost-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="2" x2="12" y2="22"/>
+          <line x1="2" y1="12" x2="22" y2="12"/>
+          <line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/>
+          <line x1="19.1" y1="4.9" x2="4.9" y2="19.1"/>
+          <polyline points="9 5 12 8 15 5"/>
+          <polyline points="9 19 12 16 15 19"/>
+          <polyline points="5 9 8 12 5 15"/>
+          <polyline points="19 9 16 12 19 15"/>
+        </svg>
+        <h2 class="frost-lb-title">Таблица лидеров</h2>
       </div>
-      <div class="tb-frame tb-top2">
-        <img class="tb-zoom tb-top2z" src="https://nft.fragment.com/gift/vicecream-116662.medium.jpg" referrerpolicy="no-referrer" alt="">
-        <div class="tb-overlay"></div>
-        <div class="tb-text">
-          <div class="tb-label">Что нового</div>
-          <div class="tb-title">Новые кейсы</div>
-          <div class="tb-sub">Больше NFT и крупных выигрышей ГРАМ</div>
-        </div>
-      </div>
+      <button class="frost-lb-refresh" onclick="loadLeaderboard()" aria-label="Обновить">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </button>
     </div>
 
-    <!-- ОСНОВНОЙ БАННЕР -->
-    <div style="position:relative; height:170px; border-radius:26px; overflow:hidden; border:1px solid rgba(255,255,255,0.25); background:#1c1c1e; box-shadow:inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.06), 0 12px 40px rgba(0,0,0,0.5);">
-      <div class="tb-frame tb-mid1">
-        <img class="tb-zoom tb-mid1z" src="https://nft.fragment.com/gift/diamondring-17084.medium.jpg" referrerpolicy="no-referrer" alt="">
-        <div class="tb-overlay"></div>
-        <div class="tb-text">
-          <div class="tb-title">PvP-дуэли 2–4 игрока</div>
-          <div class="tb-sub">5 раундов · NFT в инвентарь · победитель забирает банк</div>
-        </div>
-      </div>
-      <div class="tb-frame tb-mid2">
-        <img class="tb-zoom tb-mid2z" src="https://nft.fragment.com/gift/candycane-91530.medium.jpg" referrerpolicy="no-referrer" alt="">
-        <div class="tb-overlay"></div>
-        <div class="tb-text">
-          <div class="tb-title">Технические обновления</div>
-          <div class="tb-sub">Улучшаем стабильность и готовим новые функции</div>
-        </div>
-      </div>
-      <div class="tb-frame tb-mid3">
-        <img class="tb-zoom tb-mid3z" src="https://nft.fragment.com/gift/hangingstar-16265.medium.jpg" referrerpolicy="no-referrer" alt="">
-        <div class="tb-overlay"></div>
-        <div class="tb-text">
-          <div class="tb-title">Мини-игры</div>
-          <div class="tb-sub">Минное поле · Лестница 1→50 · Улучшение</div>
-        </div>
-      </div>
-      <div class="tb-frame tb-mid4">
-        <img class="tb-zoom tb-mid4z" src="https://nft.fragment.com/gift/winterwreath-3931.medium.jpg" referrerpolicy="no-referrer" alt="">
-        <div class="tb-overlay"></div>
-        <div class="tb-text">
-          <div class="tb-title">Ожидайте функций</div>
-          <div class="tb-sub">Новые кейсы · Бонусы · Улучшение интерфейса</div>
-        </div>
-      </div>
+    <div class="frost-lb-seg">
+      <button class="frost-seg-btn active" data-sort="level" onclick="switchLbTab(this)">Уровень</button>
+      <button class="frost-seg-btn" data-sort="balance" onclick="switchLbTab(this)">Звёзды</button>
+      <button class="frost-seg-btn" data-sort="snowflakes" onclick="switchLbTab(this)">Снежинки</button>
     </div>
 
-    <!-- НИЖНИЙ БАННЕР -->
-    <div style="position:relative; height:130px; border-radius:26px; overflow:hidden; border:1px solid rgba(255,255,255,0.25); background:#1c1c1e; box-shadow:inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.06), 0 12px 40px rgba(0,0,0,0.5);">
-      <div class="tb-frame tb-bot1">
-        <img class="tb-zoom tb-bot1z" src="https://nft.fragment.com/gift/holidaydrink-19673.medium.jpg" referrerpolicy="no-referrer" alt="">
-        <div class="tb-overlay"></div>
-        <div class="tb-text">
-          <div class="tb-label">Зачем обновления</div>
-          <div class="tb-title">Технические обновления</div>
-          <div class="tb-sub">Стабильность · Безопасность · Подготовка новых функций</div>
-        </div>
-      </div>
-      <div class="tb-frame tb-bot2">
-        <img class="tb-zoom tb-bot2z" src="https://nft.fragment.com/gift/finepen-37749.medium.jpg" referrerpolicy="no-referrer" alt="">
-        <div class="tb-overlay"></div>
-        <div class="tb-text">
-          <div class="tb-label">Зачем обновления</div>
-          <div class="tb-title">Улучшение интерфейса</div>
-          <div class="tb-sub">Делаем приложение быстрее и удобнее</div>
-        </div>
-      </div>
+    <div id="frost-lb-list" class="frost-lb-list">
+      <div class="frost-lb-empty">Загрузка…</div>
     </div>
-
   </div>
 </div>
 
-<style>
-.tb-frame {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-}
-.tb-zoom {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.tb-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.82));
-}
-.tb-text {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
-  padding: 0 20px 20px;
-  text-align: center;
-}
-.tb-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #5ac8fa;
-  text-shadow: 0 1px 6px rgba(0,0,0,0.7);
-}
-.tb-title {
-  font-family: 'Unbounded', 'Inter', sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  text-shadow: 0 2px 10px rgba(0,0,0,0.7);
-}
-.tb-sub {
-  font-family: 'Inter', -apple-system, sans-serif;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: rgba(255,255,255,0.88);
-  line-height: 1.35;
-  text-shadow: 0 1px 6px rgba(0,0,0,0.7);
+<script>
+let astraLbData = [];
+let astraLbSort = 'level';
+
+function astraRenderLeaderboard() {
+  const list = document.getElementById('frost-lb-list');
+  if (!astraLbData.length) {
+    list.innerHTML = '<div class="frost-lb-empty">Пока пусто — сыграй и попади в топ</div>';
+    return;
+  }
+  const sorted = [...astraLbData].sort((a, b) => (b[astraLbSort] || 0) - (a[astraLbSort] || 0));
+
+  list.innerHTML = sorted.map((r, i) => {
+    const place = i + 1;
+    const topClass = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
+    const letter = (r.name || 'И').trim().charAt(0).toUpperCase();
+
+    let valHtml = '';
+    if (astraLbSort === 'level') {
+      valHtml = `<div class="frost-lb-val lvl">Ур. ${r.level}</div>`;
+    } else if (astraLbSort === 'balance') {
+      valHtml = `<div class="frost-lb-val stars">${(r.balance || 0).toFixed(2)}</div>`;
+    } else {
+      valHtml = `<div class="frost-lb-val snow">${r.snowflakes || 0}</div>`;
+    }
+
+    return `
+      <div class="frost-lb-row ${topClass}">
+        <div class="frost-lb-place">${place}</div>
+        <div class="frost-lb-ava">${letter}</div>
+        <div class="frost-lb-info">
+          <div class="frost-lb-name">${r.name || 'Игрок'}</div>
+          <div class="frost-lb-sub">Оборот ${(r.turnover || 0).toFixed(0)}</div>
+        </div>
+        ${valHtml}
+      </div>
+    `;
+  }).join('');
 }
 
-/* Верхний баннер: 2 кадра, цикл 8с */
-.tb-top1 { animation: tbA1 8s infinite; }
-.tb-top2 { animation: tbA2 8s infinite; }
-.tb-top1z { animation: tbZ1 8s infinite; }
-.tb-top2z { animation: tbZ2 8s infinite; }
+function switchLbTab(btn) {
+  document.querySelectorAll('.frost-seg-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  astraLbSort = btn.dataset.sort;
+  astraRenderLeaderboard();
+}
 
-/* Средний: 4 кадра, цикл 16с */
-.tb-mid1 { animation: tbA1 16s infinite; }
-.tb-mid2 { animation: tbA2 16s infinite; animation-delay: 4s; }
-.tb-mid3 { animation: tbA1 16s infinite; animation-delay: 8s; }
-.tb-mid4 { animation: tbA2 16s infinite; animation-delay: 12s; }
-.tb-mid1z { animation: tbZ1 16s infinite; }
-.tb-mid2z { animation: tbZ2 16s infinite; animation-delay: 4s; }
-.tb-mid3z { animation: tbZ1 16s infinite; animation-delay: 8s; }
-.tb-mid4z { animation: tbZ2 16s infinite; animation-delay: 12s; }
+async function loadLeaderboard() {
+  try {
+    const res = await fetch('leaderboard.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    astraLbData = await res.json();
+    astraRenderLeaderboard();
+  } catch (e) {
+    document.getElementById('frost-lb-list').innerHTML =
+      '<div class="frost-lb-empty">Ошибка загрузки таблицы</div>';
+    console.error('leaderboard:', e);
+  }
+}
 
-/* Нижний: 2 кадра, цикл 8с */
-.tb-bot1 { animation: tbA1 8s infinite; }
-.tb-bot2 { animation: tbA2 8s infinite; }
-.tb-bot1z { animation: tbZ1 8s infinite; }
-.tb-bot2z { animation: tbZ2 8s infinite; }
+/* ─── ПАДАЮЩИЙ СНЕГ ─── */
+(function snowInit() {
+  const canvas = document.getElementById('frost-snow');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, flakes = [], raf = null;
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
-@keyframes tbA1 {
-  0%   { opacity: 0; }
-  6%   { opacity: 1; }
-  50%  { opacity: 1; }
-  56%  { opacity: 0; }
-  100% { opacity: 0; }
-}
-@keyframes tbA2 {
-  0%   { opacity: 0; }
-  50%  { opacity: 0; }
-  56%  { opacity: 1; }
-  94%  { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes tbZ1 {
-  0%   { transform: scale(1.0); }
-  56%  { transform: scale(1.08); }
-  100% { transform: scale(1.0); }
-}
-@keyframes tbZ2 {
-  0%   { transform: scale(1.0); }
-  56%  { transform: scale(1.08); }
-  100% { transform: scale(1.0); }
-}
-</style>
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const count = Math.max(35, Math.min(90, Math.floor(W * H / 9000)));
+    flakes = Array.from({ length: count }, makeFlake);
+  }
+
+  function makeFlake() {
+    const depth = Math.random();
+    return {
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 0.6 + depth * 2.2,
+      speed: 0.25 + depth * 0.9,
+      drift: (Math.random() - 0.5) * 0.35,
+      alpha: 0.25 + depth * 0.55,
+      phase: Math.random() * Math.PI * 2,
+      phaseSpeed: 0.006 + Math.random() * 0.012
+    };
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.phase += f.phaseSpeed;
+      f.y += f.speed;
+      f.x += f.drift + Math.sin(f.phase) * 0.35;
+
+      if (f.y > H + 5) {
+        f.y = -5;
+        f.x = Math.random() * W;
+      }
+      if (f.x < -5) f.x = W + 5;
+      if (f.x > W + 5) f.x = -5;
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(224, 242, 254, ${f.alpha})`;
+      ctx.fill();
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  tick();
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+    } else if (!raf) {
+      tick();
+    }
+  });
+})();
+
+loadLeaderboard();
+setInterval(loadLeaderboard, 30000);
+</script>
+
+</body>
+</html>
