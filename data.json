@@ -8,6 +8,11 @@
         "name": "JellyBunny #55233",
         "slug": "JellyBunny-55233",
         "sell": 15.3
+      },
+      {
+        "name": "CloverPin #58750",
+        "slug": "CloverPin-58750",
+        "sell": 22.0
       }
     ],
     "snowflakes": 10
@@ -25,14 +30,14 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 14.56,
+    "balance": 9.06,
     "bonus_last": 1798263303.396788,
     "inventory": [],
     "snowflakes": 0
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 2.61,
+    "balance": 0.96,
     "bonus_last": 1798272272.2742226,
     "inventory": [],
     "snowflakes": 2
@@ -347,6 +352,31 @@
       ],
       "sell": 18.11,
       "ended_at": 1798272876.178456
+    },
+    "gw1798273211_559": {
+      "id": "gw1798273211_559",
+      "slug": "CloverPin-58750",
+      "name": "CloverPin #58750",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [
+        "8907438590",
+        "7969734487"
+      ],
+      "participants_names": {
+        "8907438590": "Вarkichn",
+        "7969734487": "kosovaa"
+      },
+      "created_at": 1798273211,
+      "ends_at": 1798273271,
+      "finished": true,
+      "deleted": false,
+      "winner_ids": [
+        "8907438590"
+      ],
+      "sell": 22.0,
+      "ended_at": 1798273271.6734347
     }
   }
 }
