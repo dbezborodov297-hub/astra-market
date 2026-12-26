@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Darkgram — Player Tournament</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -13,14 +11,17 @@
     background: #040a12;
     color: #eaf3ff;
     font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
     min-height: 100vh;
     overflow-x: hidden;
   }
 
+  /* ─── ФОН ─── */
   .bg {
     position: fixed; inset: 0; z-index: 0;
-    background: linear-gradient(180deg, #071526 0%, #040e19 58%, #02070f 100%);
+    background:
+      radial-gradient(900px 500px at 30% 0%, rgba(56, 120, 200, 0.35), transparent 65%),
+      radial-gradient(700px 500px at 90% 40%, rgba(120, 180, 255, 0.18), transparent 60%),
+      linear-gradient(180deg, #071526 0%, #040e19 58%, #02070f 100%);
     pointer-events: none;
   }
   .bg::before, .bg::after {
@@ -46,25 +47,61 @@
     padding: 20px 16px 110px;
   }
 
-  .hero { padding: 4px 2px 16px; }
+  /* ─── СТЕКЛО (общий класс) ─── */
+  .glass {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .dia {
+    display: inline-block;
+    width: 14px; height: 14px;
+    vertical-align: -2px;
+    margin-left: 4px;
+    color: #7dd3fc;
+    flex-shrink: 0;
+  }
+
+  /* ─── НИКИ ТОП-3 ─── */
+  .top-name {
+    font-weight: 900;
+    letter-spacing: -0.2px;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    text-align: center;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-name.p1 { background-image: linear-gradient(90deg, #ffffff 0%, #bae6fd 50%, #7dd3fc 100%); }
+  .top-name.p2 { background-image: linear-gradient(90deg, #f0f9ff 0%, #cbd5e1 50%, #93c5fd 100%); }
+  .top-name.p3 { background-image: linear-gradient(90deg, #e0f2fe 0%, #7dd3fc 50%, #3b82f6 100%); }
+
+  /* ─── ЗАГОЛОВОК ─── */
+  .hero { padding: 4px 2px 20px; }
   .hero-title {
     font-size: 34px; line-height: 0.98; font-weight: 900;
-    letter-spacing: -1px; color: #eaf4ff;
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, #eaf4ff 0%, #bae6fd 50%, #7dd3fc 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
   .hero-sub {
     margin-top: 10px; max-width: 330px;
-    font-size: 13px; line-height: 1.4; font-weight: 500; color: #819dbe;
+    font-size: 13px; line-height: 1.4; font-weight: 600;
+    color: #bae6fd;
   }
 
-  .timer { display: flex; justify-content: center; gap: 8px; margin: 0 0 20px; }
-  .t-box {
-    min-width: 58px; padding: 9px 6px 8px;
-    border-radius: 14px; background: #0e1624; border: 1px solid #1c2a3f;
-    text-align: center;
-  }
-  .t-num { font-size: 20px; font-weight: 800; color: #eaf4ff; font-variant-numeric: tabular-nums; line-height: 1; }
-  .t-lab { margin-top: 5px; font-size: 10px; font-weight: 600; color: #7189a8; }
-
+  /* ─── КОЛОННЫ ТОП-3 (стеклянные) ─── */
   .col-stage {
     display: flex; align-items: flex-end; justify-content: center;
     gap: 10px; padding: 8px 0 12px; min-height: 300px;
@@ -75,99 +112,188 @@
   }
   .col-ava-wrap {
     width: 68px; height: 68px; border-radius: 50%;
-    padding: 3px; background: #1a2b42; flex-shrink: 0;
+    padding: 3px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.35);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    flex-shrink: 0;
+    position: relative;
   }
-  .col.p1 .col-ava-wrap { width: 84px; height: 84px; background: #d9a520; }
-  .col.p2 .col-ava-wrap { background: #8fa4bb; }
-  .col.p3 .col-ava-wrap { background: #a86a35; }
+  .col.p1 .col-ava-wrap {
+    width: 84px; height: 84px;
+    background: rgba(255,255,255,0.22);
+    border-color: rgba(255,255,255,0.6);
+  }
+  .col.p2 .col-ava-wrap {
+    background: rgba(200, 225, 255, 0.18);
+    border-color: rgba(200, 225, 255, 0.4);
+  }
+  .col.p3 .col-ava-wrap {
+    background: rgba(160, 200, 255, 0.16);
+    border-color: rgba(160, 200, 255, 0.35);
+  }
 
   .col-ava {
     width: 100%; height: 100%; border-radius: 50%;
-    background: #12243a; color: #dcecff;
+    background: #12243a; color: #eaf4ff;
     display: flex; align-items: center; justify-content: center;
     font-weight: 900; font-size: 22px; overflow: hidden;
+    border: 2px solid #0e1624;
   }
   .col-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-  .col-name {
-    margin-top: 8px; font-size: 12px; font-weight: 800;
-    color: #eaf4ff; text-align: center;
-    max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
+  .col-name { margin-top: 8px; font-size: 13px; max-width: 100%; }
   .col-val {
-    margin-top: 3px; font-size: 11px; font-weight: 800;
-    color: #ffd60a; font-variant-numeric: tabular-nums;
+    margin-top: 3px; font-size: 11px; font-weight: 900;
+    color: #bae6fd; font-variant-numeric: tabular-nums;
+    display: inline-flex; align-items: center; gap: 2px;
   }
   .col-bar {
-    width: 100%; border-radius: 12px 12px 4px 4px;
+    width: 100%;
+    border-radius: 14px 14px 6px 6px;
     display: flex; flex-direction: column; align-items: center;
     justify-content: flex-end; padding-bottom: 10px;
     margin-top: 10px; position: relative; overflow: hidden;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
-  .col-bar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 10px; }
-  .col.p1 .col-bar { height: 120px; background: linear-gradient(180deg, #2a3442 0%, #101823 68%); color: #ffd23f; }
-  .col.p1 .col-bar::before { background: #d9a520; }
-  .col.p2 .col-bar { height: 88px; background: linear-gradient(180deg, #26303d 0%, #0e1621 68%); color: #b8c8da; }
-  .col.p2 .col-bar::before { background: #8fa4bb; }
-  .col.p3 .col-bar { height: 70px; background: linear-gradient(180deg, #2a2520 0%, #100e0b 68%); color: #d59a5e; }
-  .col.p3 .col-bar::before { background: #a86a35; }
+  .col-bar::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 10px;
+  }
+  .col-bar::after {
+    content: ""; position: absolute; top: 0; left: -50%; width: 40%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.25), transparent);
+    transform: skewX(-18deg);
+    animation: sheen 4.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes sheen {
+    0%   { left: -50%; }
+    55%  { left: 120%; }
+    100% { left: 120%; }
+  }
+  .col.p1 .col-bar { height: 120px; color: #eaf4ff; }
+  .col.p1 .col-bar::before { background: rgba(255,255,255,0.55); }
+  .col.p2 .col-bar { height: 88px; color: #bae6fd; }
+  .col.p2 .col-bar::before { background: rgba(200,225,255,0.4); }
+  .col.p3 .col-bar { height: 70px; color: #7dd3fc; }
+  .col.p3 .col-bar::before { background: rgba(160,200,255,0.35); }
 
-  .col-place { font-size: 40px; font-weight: 900; line-height: 1; }
-  .col-turnover { font-size: 10px; font-weight: 700; margin-top: 4px; opacity: 0.85; }
+  .col-place { font-size: 40px; font-weight: 900; line-height: 1; color: #eaf4ff; }
+  .col.p2 .col-place { color: #bae6fd; }
+  .col.p3 .col-place { color: #7dd3fc; }
+  .col-turnover {
+    font-size: 10px; font-weight: 800; margin-top: 4px;
+    color: #bae6fd; opacity: 0.9;
+    display: inline-flex; align-items: center; gap: 2px;
+  }
 
+  /* ─── СПИСОК ─── */
   .sec-head {
     display: flex; align-items: baseline; justify-content: space-between;
     margin: 8px 4px 12px;
   }
-  .sec-title { font-size: 13px; font-weight: 800; color: #8fb2d6; text-transform: uppercase; letter-spacing: 0.6px; }
-  .sec-count { font-size: 11px; font-weight: 600; color: #7189a8; }
+  .sec-title {
+    font-size: 13px; font-weight: 800; color: #eaf4ff;
+    text-transform: uppercase; letter-spacing: 0.6px;
+  }
+  .sec-count { font-size: 11px; font-weight: 700; color: #7dd3fc; }
 
   .list { display: flex; flex-direction: column; gap: 8px; }
   .row {
     display: flex; align-items: center; gap: 12px;
     padding: 11px 14px;
-    background: #0e1624;
-    border: 1px solid #1c2a3f;
     border-radius: 16px;
+    position: relative; overflow: hidden;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .row::before {
+    content: ""; position: absolute; top: 0; left: -40%; width: 35%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.15), transparent);
+    transform: skewX(-18deg);
+    animation: sheen 6s ease-in-out infinite;
+    pointer-events: none;
   }
   .r-place {
     width: 22px; text-align: center;
-    font-size: 14px; font-weight: 900; color: #7189a8;
+    font-size: 14px; font-weight: 900; color: #7dd3fc;
     flex-shrink: 0; font-variant-numeric: tabular-nums;
   }
   .r-ava {
     width: 40px; height: 40px; border-radius: 50%;
-    background: #1a2e48; color: #cfe6ff;
+    background: rgba(255,255,255,0.12); color: #eaf4ff;
     display: flex; align-items: center; justify-content: center;
     font-weight: 800; font-size: 16px; overflow: hidden; flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,0.3);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
   .r-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .r-info { flex: 1; min-width: 0; }
   .r-name { font-size: 14px; font-weight: 800; color: #eaf4ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .r-sub { font-size: 11px; font-weight: 600; color: #7189a8; margin-top: 2px; }
-  .r-val { font-size: 15px; font-weight: 900; color: #ffd60a; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .r-sub { font-size: 11px; font-weight: 700; color: #7dd3fc; margin-top: 2px; }
+  .r-val {
+    font-size: 15px; font-weight: 900; color: #eaf4ff;
+    flex-shrink: 0; font-variant-numeric: tabular-nums;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
 
   .empty {
     text-align: center; padding: 28px 16px;
-    color: #7189a8; font-size: 14px; font-weight: 600;
-    background: #0e1624; border: 1px solid #1c2a3f; border-radius: 16px;
+    color: #bae6fd; font-size: 14px; font-weight: 600;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
   }
 
+  /* ─── НИЖНЕЕ МЕНЮ (стекло) ─── */
   .dock-wrap {
-    position: fixed; left: 0; right: 0; bottom: 12px; z-index: 5;
+    position: fixed; left: 0; right: 0; bottom: 14px; z-index: 5;
     display: flex; justify-content: center; pointer-events: none;
   }
   .dock {
-    pointer-events: auto; display: flex; gap: 4px; padding: 5px;
-    border-radius: 24px; background: #0e1624; border: 1px solid #1c2a3f;
+    pointer-events: auto; display: flex; gap: 4px; padding: 6px;
+    border-radius: 26px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+    position: relative; overflow: hidden;
+  }
+  .dock::before {
+    content: ""; position: absolute; top: 0; left: -50%; width: 45%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.22), transparent);
+    transform: skewX(-18deg);
+    animation: sheen 4.5s ease-in-out infinite;
+    pointer-events: none;
   }
   .dock-btn {
-    border: none; background: transparent; color: #7189a8;
+    border: none; background: transparent; color: #7dd3fc;
     font-family: inherit; font-size: 12px; font-weight: 800;
-    padding: 10px 16px; border-radius: 18px; cursor: pointer;
+    padding: 10px 16px; border-radius: 20px; cursor: pointer;
     transition: background .15s, color .15s;
+    position: relative;
   }
-  .dock-btn.active { background: #263247; color: #ffffff; }
+  .dock-btn.active {
+    background: rgba(255, 255, 255, 0.16);
+    color: #eaf4ff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+  }
 </style>
 </head>
 <body>
@@ -179,13 +305,6 @@
   <div class="hero">
     <div class="hero-title">PLAYER<br>TOURNAMENT</div>
     <div class="hero-sub">Collect. Compete. Win.</div>
-  </div>
-
-  <div class="timer">
-    <div class="t-box"><div class="t-num" id="t-d">7</div><div class="t-lab">Days</div></div>
-    <div class="t-box"><div class="t-num" id="t-h">0</div><div class="t-lab">Hrs</div></div>
-    <div class="t-box"><div class="t-num" id="t-m">0</div><div class="t-lab">Min</div></div>
-    <div class="t-box"><div class="t-num" id="t-s">0</div><div class="t-lab">Sec</div></div>
   </div>
 
   <div class="col-stage" id="col-stage"></div>
@@ -223,18 +342,27 @@ const DEMO = [
 let lbData = [];
 let lbSort = 'turnover';
 
+const DIAMOND = '<svg class="dia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'
+  + '<polygon points="7,3 17,3 22,9 12,21 2,9"/>'
+  + '<polyline points="2,9 22,9"/>'
+  + '<polyline points="12,21 9,9 7,3"/>'
+  + '<polyline points="12,21 15,9 17,3"/>'
+  + '<polyline points="9,9 12,3 15,9"/>'
+  + '</svg>';
+
 function fmtNum(n) { return (Number(n) || 0).toFixed(2); }
 function avatarLetter(name) { return (name || 'P').trim().charAt(0).toUpperCase(); }
+
 function valFor(r, key) {
-  if (key === 'turnover') return fmtNum(r.turnover) + '⭐';
+  if (key === 'turnover') return fmtNum(r.turnover) + DIAMOND;
   if (key === 'level') return 'Lv. ' + (r.level || 0);
   if (key === 'nft_count') return (r.nft_count || 0) + ' NFT';
   return '0';
 }
 function subValFor(r, key) {
   if (key === 'turnover') return 'Lv. ' + (r.level || 0);
-  if (key === 'level') return fmtNum(r.turnover) + '⭐';
-  if (key === 'nft_count') return fmtNum(r.turnover) + '⭐';
+  if (key === 'level') return fmtNum(r.turnover) + DIAMOND;
+  if (key === 'nft_count') return fmtNum(r.turnover) + DIAMOND;
   return '';
 }
 function renderAvatar(r, cls) {
@@ -260,7 +388,7 @@ function renderColumns() {
     return `
       <div class="col ${classes[idx]}">
         <div class="col-ava-wrap">${renderAvatar(r, 'col-ava')}</div>
-        <div class="col-name">${r.name || 'Player'}</div>
+        <div class="col-name top-name ${classes[idx]}">${r.name || 'Player'}</div>
         <div class="col-val">${valFor(r, lbSort)}</div>
         <div class="col-bar">
           <div class="col-place">${places[idx]}</div>
@@ -287,7 +415,7 @@ function renderList() {
   list.innerHTML = rest.map((r, i) => {
     const place = i + 4;
     return `
-      <div class="row">
+      <div class="row" style="animation-delay:${i * 0.12}s">
         <div class="r-place">${place}</div>
         ${renderAvatar(r, 'r-ava')}
         <div class="r-info">
@@ -319,18 +447,6 @@ async function loadLb() {
   renderColumns();
   renderList();
 }
-
-const SEASON_MS = 7 * 24 * 60 * 60 * 1000;
-const SEASON_END = Date.now() + SEASON_MS;
-function updateTimer() {
-  const diff = Math.max(0, SEASON_END - Date.now());
-  document.getElementById('t-d').textContent = Math.floor(diff / 86400000);
-  document.getElementById('t-h').textContent = Math.floor(diff / 3600000) % 24;
-  document.getElementById('t-m').textContent = Math.floor(diff / 60000) % 60;
-  document.getElementById('t-s').textContent = Math.floor(diff / 1000) % 60;
-}
-updateTimer();
-setInterval(updateTimer, 1000);
 
 (function snowInit() {
   const canvas = document.getElementById('snow-canvas');
