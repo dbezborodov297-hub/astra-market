@@ -21,7 +21,7 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 6.95,
+    "balance": 8.41,
     "bonus_last": 1798285601.5600295,
     "inventory": [
       {
@@ -68,10 +68,15 @@
         "name": "HangingStar #34800",
         "slug": "hangingstar-34800",
         "sell": 19.8
+      },
+      {
+        "name": "Fine Pen #3963",
+        "slug": "finepen-3963",
+        "sell": 27.5
       }
     ],
     "snowflakes": 0,
-    "turnover": 296.0
+    "turnover": 326.0
   },
   "8851636989": {
     "name": "Bespredelщik",
@@ -551,6 +556,28 @@
       "deleted": true,
       "winner_ids": [],
       "sell": 1000.5
+    },
+    "gw1798286049_575": {
+      "id": "gw1798286049_575",
+      "slug": "MythMask-111182",
+      "name": "MythMask #111182",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [
+        "7969734487",
+        "8907438590"
+      ],
+      "participants_names": {
+        "7969734487": "kosovaa",
+        "8907438590": "Вarkichn"
+      },
+      "created_at": 1798286049,
+      "ends_at": 1798286109,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": [],
+      "sell": 35.0
     }
   },
   "8089517133": {
