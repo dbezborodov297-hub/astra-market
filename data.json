@@ -3,7 +3,13 @@
     "name": "Вarkichn",
     "balance": 83.95,
     "bonus_last": 1798263373.6862886,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "LowRider #13691",
+        "slug": "LowRider-13691",
+        "sell": 32.7
+      }
+    ],
     "snowflakes": 10
   },
   "_users": {
@@ -291,10 +297,13 @@
       },
       "created_at": 1798270061,
       "ends_at": 1798273661,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 32.7
+      "winner_ids": [
+        "8907438590"
+      ],
+      "sell": 32.7,
+      "ended_at": 1798273661.0987053
     },
     "gw1798272026_418": {
       "id": "gw1798272026_418",
@@ -387,12 +396,14 @@
       "participants": [
         "8851636989",
         "7969734487",
-        "8907438590"
+        "8907438590",
+        "8873673604"
       ],
       "participants_names": {
         "8851636989": "Bespredelщik",
         "7969734487": "kosovaa",
-        "8907438590": "Вarkichn"
+        "8907438590": "Вarkichn",
+        "8873673604": "Wweqww"
       },
       "created_at": 1798273515,
       "ends_at": 1798274415,
