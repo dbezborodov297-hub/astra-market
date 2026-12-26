@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8873838451:AAH_yRx-tyFf-FOobOaLdlt-GyW9320KS1g"
+BOT_TOKEN = "8720082091:AAFaUnfGal0F4DvNO3gW2CHKpJ6WsEG1xjU"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -49,7 +49,6 @@ giveaways = {}
 _giveaway_tasks = {}
 _admin_drafts = {}
 chicken_games = {}
-upg_sessions = {}
 
 
 # ─── GIT ────────────────────────────────────────────────────
@@ -127,6 +126,7 @@ async def git_commit_data(force: bool = False):
 
 
 async def _sync_now():
+    # синхронизация теперь только раз в 180 сек — убрали частые конфликты
     return
 
 
@@ -273,6 +273,18 @@ async def remove_nft_from_inventory(uid: int, idx: int):
         return item
 
 
+async def fetch_avatar_url(uid: int) -> str:
+    try:
+        photos = await bot.get_user_profile_photos(uid, limit=1)
+        if photos.total_count > 0:
+            file_id = photos.photos[0][0].file_id
+            file = await bot.get_file(file_id)
+            return f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file.file_path}"
+    except Exception as e:
+        print("fetch_avatar_url error:", e)
+    return ""
+
+
 async def register_user(user_id: int, name: str):
     async with _data_lock:
         data = _load_raw()
@@ -287,27 +299,6 @@ async def register_user(user_id: int, name: str):
         users[key] = name or p.get("name", "Игрок")
         data["_users"] = users
         _save_raw(data)
-
-
-async def add_chat(chat_id: int, title: str):
-    async with _data_lock:
-        data = _load_raw()
-        chats = data.get("_chats")
-        if not isinstance(chats, dict):
-            chats = {}
-        chats[str(chat_id)] = title
-        data["_chats"] = chats
-        _save_raw(data)
-
-
-async def remove_chat(chat_id: int):
-    async with _data_lock:
-        data = _load_raw()
-        chats = data.get("_chats")
-        if isinstance(chats, dict) and str(chat_id) in chats:
-            del chats[str(chat_id)]
-            data["_chats"] = chats
-            _save_raw(data)
 
 
 # ─── УРОВНИ ─────────────────────────────────────────────────
@@ -533,45 +524,9 @@ def pick(pool, nft_bonus: float = 1.0):
     return adjusted[-1][0]
 
 
-# ─── КОРОВКА (CHICKEN) С УРОВНЯМИ ───────────────────────────
-CHICKEN_DIFFS = {
-    "easy": {
-        "name": "Легко",
-        "emoji": "🟢",
-        "mult": [1.1, 1.25, 1.45, 1.7, 2.0, 2.4, 2.9, 3.5, 4.2, 5.0],
-        "base_crash": 0.06,
-        "crash_step": 0.015,
-        "max_lanes": 10,
-        "min_bet": 1.0,
-    },
-    "medium": {
-        "name": "Средне",
-        "emoji": "🟡",
-        "mult": [1.2, 1.5, 1.9, 2.4, 3.1, 4.0, 5.2, 6.8, 9.0, 12.0],
-        "base_crash": 0.12,
-        "crash_step": 0.03,
-        "max_lanes": 10,
-        "min_bet": 2.0,
-    },
-    "hard": {
-        "name": "Сложно",
-        "emoji": "🟠",
-        "mult": [1.35, 1.8, 2.4, 3.3, 4.5, 6.2, 8.6, 12.0, 17.0, 24.0],
-        "base_crash": 0.20,
-        "crash_step": 0.05,
-        "max_lanes": 10,
-        "min_bet": 5.0,
-    },
-    "hardcore": {
-        "name": "Хардкор",
-        "emoji": "🔴",
-        "mult": [1.5, 2.2, 3.3, 5.0, 7.5, 11.5, 17.5, 27.0, 42.0, 65.0],
-        "base_crash": 0.32,
-        "crash_step": 0.08,
-        "max_lanes": 10,
-        "min_bet": 10.0,
-    },
-}
+# ─── CHICKEN ИГРА ───────────────────────────────────────────
+CHICKEN_LANES = 10
+CHICKEN_MULTS = [1.15, 1.35, 1.6, 1.9, 2.3, 2.8, 3.4, 4.2, 5.2, 6.5]
 
 
 def chicken_kb(gid: str):
@@ -583,26 +538,16 @@ def chicken_kb(gid: str):
     return kb.as_markup()
 
 
-def chicken_diff_kb(uid: int):
-    kb = InlineKeyboardBuilder()
-    for key, d in CHICKEN_DIFFS.items():
-        _btn(kb, f"{d['emoji']} {d['name']} (от {fmt(d['min_bet'])}⭐)", callback_data=f"ch_diff:{key}")
-    kb.adjust(2, 2)
-    return kb.as_markup()
-
-
 def chicken_text(g: dict) -> str:
-    diff = CHICKEN_DIFFS[g["diff"]]
     lane = g["lane"]
     bet = g["bet"]
     mult = g["mult"]
     win = round(bet * mult, 2)
-    max_lanes = diff["max_lanes"]
     lines = [
-        f"🐄 <b>Коровка на дорожке — {diff['emoji']} {diff['name']}</b>",
+        "🐄 <b>Коровка на дорожке</b>",
         "━━━━━━━━━━━━━━",
         f"Ставка: <b>{fmt(bet)}⭐</b>",
-        f"Полоса: <b>{lane} / {max_lanes}</b>",
+        f"Полоса: <b>{lane} / {CHICKEN_LANES}</b>",
         f"Множитель: <b>×{fmt(mult)}</b>",
         f"Потенциальный выигрыш: <b>{fmt(win)}⭐</b>",
         "",
@@ -613,98 +558,33 @@ def chicken_text(g: dict) -> str:
     return "\n".join(lines)
 
 
-@dp.message(Command("chicken"))
-async def cmd_chicken(message: Message):
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    args = message.text.split()
-    if len(args) < 3:
-        await message.answer(
-            "🐄 <b>Коровка на дорожке</b>\n\n"
-            "Выбери сложность, затем ставку:\n"
-            "<code>/chicken easy 5</code> — Легко\n"
-            "<code>/chicken medium 5</code> — Средне\n"
-            "<code>/chicken hard 5</code> — Сложно\n"
-            "<code>/chicken hardcore 5</code> — Хардкор\n\n"
-            "Чем сложнее — тем выше множитель, но выше шанс попасть на машину.",
-            reply_markup=chicken_diff_kb(uid),
-        )
-        return
-    diff_key = args[1].lower()
-    if diff_key not in CHICKEN_DIFFS:
-        await message.answer("Неверная сложность. Доступно: easy, medium, hard, hardcore")
-        return
-    diff = CHICKEN_DIFFS[diff_key]
-    try:
-        bet = float(args[2].replace(",", "."))
-    except Exception:
-        await message.answer("Неверная ставка. Пример: <code>/chicken medium 5</code>")
-        return
-    if bet < diff["min_bet"]:
-        await message.answer(f"Минимальная ставка для «{diff['name']}» — {fmt(diff['min_bet'])}⭐")
-        return
-    bal = await get_balance(uid)
-    if bal < bet:
-        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
-        return
-    await change_balance(uid, -bet)
-    gid = f"ch{int(time.time())}_{random.randint(100,999)}"
-    g = {
-        "id": gid, "uid": uid, "name": message.from_user.first_name or "Игрок",
-        "bet": bet, "lane": 0, "mult": 1.0, "diff": diff_key,
-        "finished": False, "won": False,
-    }
-    chicken_games[gid] = g
-    await message.answer(chicken_text(g), reply_markup=chicken_kb(gid))
-
-
-@dp.callback_query(F.data.startswith("ch_diff:"))
-async def cb_ch_diff(call: CallbackQuery):
-    key = call.data.split(":")[1]
-    if key not in CHICKEN_DIFFS:
-        await call.answer("Ошибка", show_alert=True)
-        return
-    diff = CHICKEN_DIFFS[key]
-    await call.answer()
-    await call.message.answer(
-        f"Выбрана сложность: <b>{diff['emoji']} {diff['name']}</b>\n"
-        f"Мин. ставка: <b>{fmt(diff['min_bet'])}⭐</b>\n\n"
-        f"Напиши: <code>/chicken {key} 5</code> (5 — твоя ставка)"
-    )
-
-
-@dp.callback_query(F.data.startswith("ch_jump:"))
-async def cb_ch_jump(call: CallbackQuery):
-    gid = call.data.split(":")[1]
+async def _chicken_jump(call: CallbackQuery, gid: str):
     g = chicken_games.get(gid)
     if not g or g.get("finished"):
         await call.answer("Игра завершена", show_alert=True)
         return
-    diff = CHICKEN_DIFFS[g["diff"]]
-    if g["lane"] >= diff["max_lanes"]:
+    if g["lane"] >= CHICKEN_LANES:
         await call.answer("Дошёл до конца — забирай выигрыш!", show_alert=True)
         return
-    crash_chance = diff["base_crash"] + g["lane"] * diff["crash_step"]
+    # шанс попасть на машину растёт с каждой полосой
+    crash_chance = 0.12 + g["lane"] * 0.03
     if random.random() < crash_chance:
         g["finished"] = True
         g["won"] = False
         await call.message.edit_text(
             f"🚗 <b>Машина!</b>\n\nКоровка не перепрыгнула полосу {g['lane'] + 1}.\n"
-            f"Ставка <b>{fmt(g['bet'])}⭐</b> потеряна.\n"
-            f"Сложность: <b>{diff['name']}</b>",
+            f"Ставка <b>{fmt(g['bet'])}⭐</b> потеряна.",
             reply_markup=InlineKeyboardBuilder().as_markup(),
         )
         await call.answer("Машина!")
         return
     g["lane"] += 1
-    g["mult"] = diff["mult"][g["lane"] - 1]
+    g["mult"] = CHICKEN_MULTS[g["lane"] - 1]
     await call.message.edit_text(chicken_text(g), reply_markup=chicken_kb(gid))
     await call.answer(f"Полоса {g['lane']} пройдена!")
 
 
-@dp.callback_query(F.data.startswith("ch_cash:"))
-async def cb_ch_cash(call: CallbackQuery):
-    gid = call.data.split(":")[1]
+async def _chicken_cash(call: CallbackQuery, gid: str):
     g = chicken_games.get(gid)
     if not g or g.get("finished"):
         await call.answer("Игра завершена", show_alert=True)
@@ -717,10 +597,8 @@ async def cb_ch_cash(call: CallbackQuery):
     win = round(g["bet"] * g["mult"], 2)
     await change_balance(g["uid"], win, g["name"])
     await add_turnover(g["uid"], g["bet"])
-    diff = CHICKEN_DIFFS[g["diff"]]
     await call.message.edit_text(
         f"💰 <b>Забрано!</b>\n\n"
-        f"Сложность: <b>{diff['name']}</b>\n"
         f"Полос: <b>{g['lane']}</b> · Множитель: <b>×{fmt(g['mult'])}</b>\n"
         f"Выигрыш: <b>{fmt(win)}⭐</b>",
         reply_markup=InlineKeyboardBuilder().as_markup(),
@@ -728,9 +606,7 @@ async def cb_ch_cash(call: CallbackQuery):
     await call.answer(f"+{fmt(win)}⭐!")
 
 
-@dp.callback_query(F.data.startswith("ch_exit:"))
-async def cb_ch_exit(call: CallbackQuery):
-    gid = call.data.split(":")[1]
+async def _chicken_exit(call: CallbackQuery, gid: str):
     g = chicken_games.get(gid)
     if not g or g.get("finished"):
         await call.answer("Игра завершена", show_alert=True)
@@ -744,187 +620,57 @@ async def cb_ch_exit(call: CallbackQuery):
     await call.answer("Вышел")
 
 
-# ─── АПГРЕЙД (УЛУЧШЕНИЕ) ────────────────────────────────────
-def upg_chance(bet_val: float, target_val: float) -> float:
-    if bet_val <= 0 or target_val <= 0:
-        return 0.0
-    if target_val <= bet_val:
-        return 0.0
-    return min(0.95, max(0.01, bet_val / target_val))
-
-
-def upg_main_kb(uid: int):
-    kb = InlineKeyboardBuilder()
-    _btn(kb, "⭐ Ставка: звёзды", callback_data="upg_stake:stars")
-    _btn(kb, "🎁 Ставка: NFT", callback_data="upg_stake:nft")
-    _btn(kb, "🎯 Цель: звёзды", callback_data="upg_target:stars")
-    _btn(kb, "🎁 Цель: NFT", callback_data="upg_target:nft")
-    _btn(kb, "🎡 Крутить", callback_data="upg_spin")
-    kb.adjust(2, 2, 1)
-    return kb.as_markup()
-
-
-def upg_text(uid: int) -> str:
-    st = upg_sessions.get(uid)
-    if not st:
-        return (
-            "🎡 <b>Улучшение</b>\n\n"
-            "Выбери, что ставишь (⭐ или NFT) и на что хочешь улучшить.\n"
-            "Шанс считается автоматически: чем больше хочешь получить — тем ниже шанс."
-        )
-    stake_type = st.get("stake_type")
-    stake_val = st.get("stake_val", 0)
-    target_type = st.get("target_type")
-    target_val = st.get("target_val", 0)
-    chance = upg_chance(stake_val, target_val)
-    lines = ["🎡 <b>Улучшение</b>", ""]
-    lines.append(f"Ставка: <b>{stake_type or '-'}</b> {fmt(stake_val) if stake_type == 'stars' else ''}")
-    lines.append(f"Цель: <b>{target_type or '-'}</b> {fmt(target_val) if target_type == 'stars' else ''}")
-    lines.append(f"🎯 Шанс: <b>{round(chance * 100)}%</b>")
-    return "\n".join(lines)
-
-
-@dp.message(Command("upgrade"))
-async def cmd_upgrade(message: Message):
+@dp.message(Command("chicken"))
+async def cmd_chicken(message: Message):
     uid = message.from_user.id
     await register_user(uid, message.from_user.first_name or "Игрок")
-    upg_sessions.setdefault(uid, {})
-    await message.answer(upg_text(uid), reply_markup=upg_main_kb(uid))
-
-
-@dp.callback_query(F.data.startswith("upg_stake:"))
-async def cb_upg_stake(call: CallbackQuery):
-    uid = call.from_user.id
-    kind = call.data.split(":")[1]
-    upg_sessions.setdefault(uid, {})["stake_type"] = kind
-    if kind == "stars":
-        await call.message.edit_text(
-            "⭐ <b>Введи сумму ставки в звёздах</b> (например 5):\n"
-            "Просто напиши число в чат.",
-            reply_markup=InlineKeyboardBuilder().as_markup(),
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer(
+            "🐄 <b>Коровка на дорожке</b>\n\n"
+            "Использование: <code>/chicken 5</code> — ставка 5⭐\n\n"
+            "Правила: коровка перепрыгивает полосы. Каждая полоса = множитель.\n"
+            "В любой момент можно забрать выигрыш. Машина = проигрыш."
         )
-    else:
-        p = await get_profile(uid)
-        inv = p.get("inventory", [])
-        if not inv:
-            await call.answer("Нет NFT в инвентаре", show_alert=True)
-            return
-        kb = InlineKeyboardBuilder()
-        for i, item in enumerate(inv[:10]):
-            _btn(kb, f"🎁 {item['name']} ({fmt(item['sell'])}⭐)", callback_data=f"upg_pick_nft:{i}")
-        kb.adjust(1)
-        await call.message.edit_text("🎁 <b>Выбери NFT для ставки:</b>", reply_markup=kb.as_markup())
-    await call.answer()
-
-
-@dp.callback_query(F.data.startswith("upg_pick_nft:"))
-async def cb_upg_pick_nft(call: CallbackQuery):
-    uid = call.from_user.id
-    idx = int(call.data.split(":")[1])
-    p = await get_profile(uid)
-    inv = p.get("inventory", [])
-    if idx < 0 or idx >= len(inv):
-        await call.answer("Нет такого NFT", show_alert=True)
         return
-    item = inv[idx]
-    st = upg_sessions.setdefault(uid, {})
-    st["stake_type"] = "nft"
-    st["stake_idx"] = idx
-    st["stake_val"] = float(item.get("sell", 0))
-    await call.answer("NFT выбран")
-    await call.message.edit_text(
-        upg_text(uid) + "\n\nТеперь выбери цель:",
-        reply_markup=upg_main_kb(uid),
-    )
-
-
-@dp.callback_query(F.data.startswith("upg_target:"))
-async def cb_upg_target(call: CallbackQuery):
-    uid = call.from_user.id
-    kind = call.data.split(":")[1]
-    upg_sessions.setdefault(uid, {})["target_type"] = kind
-    if kind == "stars":
-        await call.message.edit_text(
-            "🎯 <b>Введи желаемую сумму в звёздах</b> (например 20):\n"
-            "Просто напиши число в чат."
-        )
-    else:
-        await call.message.edit_text("🎁 <b>Введи название NFT-цели</b> (текстом):")
-    await call.answer()
-
-
-@dp.message(F.text.regexp(r"^\d+([.,]\d+)?$"))
-async def msg_upg_value(message: Message):
-    uid = message.from_user.id
-    st = upg_sessions.get(uid)
-    if not st:
+    try:
+        bet = float(args[1].replace(",", "."))
+    except Exception:
+        await message.answer("Неверная ставка. Пример: <code>/chicken 5</code>")
         return
-    val = float(message.text.replace(",", "."))
-    if st.get("stake_type") == "stars" and "stake_val" not in st:
-        st["stake_val"] = val
-    elif st.get("target_type") == "stars":
-        st["target_val"] = val
-    else:
+    if bet <= 0:
+        await message.answer("Ставка должна быть больше 0")
         return
-    chance = upg_chance(st.get("stake_val", 0), st.get("target_val", 0))
-    await message.answer(
-        upg_text(uid) + f"\n\n🎯 Шанс: <b>{round(chance * 100)}%</b>",
-        reply_markup=upg_main_kb(uid),
-    )
-
-
-@dp.callback_query(F.data == "upg_spin")
-async def cb_upg_spin(call: CallbackQuery):
-    uid = call.from_user.id
-    st = upg_sessions.get(uid)
-    if not st or "stake_val" not in st or "target_val" not in st:
-        await call.answer("Сначала настрой ставку и цель: /upgrade", show_alert=True)
+    bal = await get_balance(uid)
+    if bal < bet:
+        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
         return
-    stake_val = float(st.get("stake_val", 0))
-    target_val = float(st.get("target_val", 0))
-    chance = upg_chance(stake_val, target_val)
-    if chance <= 0:
-        await call.answer("Шанс 0% — увеличь цель или уменьши ставку", show_alert=True)
-        return
+    await change_balance(uid, -bet)
+    gid = f"ch{int(time.time())}_{random.randint(100,999)}"
+    g = {
+        "id": gid, "uid": uid, "name": message.from_user.first_name or "Игрок",
+        "bet": bet, "lane": 0, "mult": 1.0, "finished": False, "won": False,
+    }
+    chicken_games[gid] = g
+    await message.answer(chicken_text(g), reply_markup=chicken_kb(gid))
 
-    if st.get("stake_type") == "stars":
-        bal = await get_balance(uid)
-        if bal < stake_val:
-            await call.answer("Недостаточно ⭐", show_alert=True)
-            return
-        await change_balance(uid, -stake_val)
-        await add_turnover(uid, stake_val)
-    else:
-        item = await remove_nft_from_inventory(uid, int(st.get("stake_idx", -1)))
-        if not item:
-            await call.answer("NFT не найден", show_alert=True)
-            return
 
-    frames = ["🎡", "🎢", "🎠", "🎡", "🎢"]
-    for fr in frames:
-        try:
-            await call.message.edit_text(
-                f"🎡 <b>Крутим...</b>\n\nШанс: <b>{round(chance * 100)}%</b>\n{fr}",
-            )
-            await asyncio.sleep(0.35)
-        except Exception:
-            pass
+@dp.callback_query(F.data.startswith("ch_jump:"))
+async def cb_ch_jump(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    await _chicken_jump(call, gid)
 
-    win = random.random() < chance
-    if win:
-        if st.get("target_type") == "stars":
-            await change_balance(uid, target_val)
-        else:
-            try:
-                await call.message.answer("🎁 Ты улучшил NFT до цели!")
-            except Exception:
-                pass
-    await call.message.edit_text(
-        f"🎡 <b>Улучшение</b>\n\n"
-        f"Шанс: <b>{round(chance * 100)}%</b>\n"
-        f"Результат: <b>{'Победа! 🎉' if win else 'Проигрыш 😔'}</b>"
-    )
-    await call.answer("Готово!")
+
+@dp.callback_query(F.data.startswith("ch_cash:"))
+async def cb_ch_cash(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    await _chicken_cash(call, gid)
+
+
+@dp.callback_query(F.data.startswith("ch_exit:"))
+async def cb_ch_exit(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    await _chicken_exit(call, gid)
 
 
 # ─── РОЗЫГРЫШИ ─────────────────────────────────────────────
@@ -1186,7 +932,7 @@ async def _resume_giveaways():
             await _schedule_giveaway(gid, ends_at)
 
 
-# ─── АДМИН-ПАНЕЛЬ РОЗЫГРЫШЕЙ ────────────────────────────────
+# ─── АДМИН-ПАНЕЛЬ ──────────────────────────────────────────
 def admin_panel_kb():
     kb = InlineKeyboardBuilder()
     _btn(kb, "➕ Создать розыгрыш", callback_data="gw_create")
@@ -1850,7 +1596,7 @@ async def cmd_giveaways(message: Message):
     await message.answer("\n".join(lines))
 
 
-# ─── ПРОЧИЕ КОМАНДЫ ────────────────────────────────────────
+# ─── КОМАНДЫ ───────────────────────────────────────────────
 def profile_text(profile: dict) -> str:
     name = profile.get("name", "Игрок")
     bal = profile.get("balance", 0.0)
@@ -1875,8 +1621,7 @@ def profile_text(profile: dict) -> str:
         f"━━━━━━━━━━━━━━\n"
         f"<b>Команды:</b>\n"
         f"/cases — кейсы\n"
-        f"/chicken — коровка (с уровнями)\n"
-        f"/upgrade — улучшение\n"
+        f"/chicken — коровка на дорожке\n"
         f"/giveaways — активные розыгрыши\n"
         f"/join — присоединиться к розыгрышу\n"
         f"/inv — инвентарь\n"
@@ -1974,8 +1719,7 @@ async def cmd_help(message: Message):
         "<b>Команды:</b>\n"
         "/start — профиль\n"
         "/cases — кейсы\n"
-        "/chicken — коровка (с уровнями)\n"
-        "/upgrade — улучшение\n"
+        "/chicken — коровка на дорожке\n"
         "/giveaways — активные розыгрыши\n"
         "/join — присоединиться к розыгрышу\n"
         "/inv — инвентарь\n"
@@ -2240,8 +1984,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "Команды:\n"
                 "/start — профиль\n"
                 "/cases — кейсы\n"
-                "/chicken — коровка (с уровнями)\n"
-                "/upgrade — улучшение\n"
+                "/chicken — коровка на дорожке\n"
                 "/giveaways — активные розыгрыши\n"
                 "/join — присоединиться к розыгрышу\n"
                 "/inv — инвентарь\n"
@@ -2266,8 +2009,7 @@ async def on_startup():
     await bot.set_my_commands([
         BotCommand(command="start", description="Профиль"),
         BotCommand(command="cases", description="Кейсы"),
-        BotCommand(command="chicken", description="Коровка (с уровнями)"),
-        BotCommand(command="upgrade", description="Улучшение"),
+        BotCommand(command="chicken", description="Коровка на дорожке"),
         BotCommand(command="giveaways", description="Активные розыгрыши"),
         BotCommand(command="join", description="Присоединиться к розыгрышу"),
         BotCommand(command="inv", description="Инвентарь"),
