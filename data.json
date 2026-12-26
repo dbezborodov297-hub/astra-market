@@ -1,15 +1,9 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 83.95,
+    "balance": 63.95,
     "bonus_last": 1798263373.6862886,
-    "inventory": [
-      {
-        "name": "LowRider #13691",
-        "slug": "LowRider-13691",
-        "sell": 32.7
-      }
-    ],
+    "inventory": [],
     "snowflakes": 10
   },
   "_users": {
@@ -27,12 +21,18 @@
     "name": "kosovaa",
     "balance": 9.06,
     "bonus_last": 1798263303.396788,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "LowRider #13691",
+        "slug": "LowRider-13691",
+        "sell": 32.7
+      }
+    ],
     "snowflakes": 0
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 0.96,
+    "balance": 0.74,
     "bonus_last": 1798272272.2742226,
     "inventory": [],
     "snowflakes": 2
