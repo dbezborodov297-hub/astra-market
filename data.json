@@ -209,9 +209,12 @@
       },
       "created_at": 1798265558,
       "ends_at": 1798269158,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": []
+      "winner_ids": [
+        "8907438590"
+      ],
+      "ended_at": 1798269158.0833719
     },
     "gw1798268935_853": {
       "id": "gw1798268935_853",
