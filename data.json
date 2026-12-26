@@ -1,8 +1,8 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 90.8,
-    "bonus_last": 1798277076.4304101,
+    "balance": 46.8,
+    "bonus_last": 1798303355.983165,
     "inventory": [
       {
         "name": "PoolFloat #115011",
@@ -11,7 +11,7 @@
       }
     ],
     "snowflakes": 14,
-    "turnover": 3089.5,
+    "turnover": 3129.5,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_0.jpg"
   },
   "_users": {
@@ -30,112 +30,27 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 249.86,
+    "balance": 1384.59,
     "bonus_last": 1798285601.5600295,
     "inventory": [
       {
-        "name": "Voodoo Doll #7864",
-        "slug": "voodoodoll-7864",
-        "sell": 66.0
-      },
-      {
-        "name": "HolidayDrink #19673",
-        "slug": "holidaydrink-19673",
-        "sell": 16.5
-      },
-      {
-        "name": "HolidayDrink #84346",
-        "slug": "holidaydrink-84346",
-        "sell": 16.5
-      },
-      {
-        "name": "Voodoo Doll #7864",
-        "slug": "voodoodoll-7864",
-        "sell": 66.0
-      },
-      {
-        "name": "Voodoo Doll #16527",
-        "slug": "voodoodoll-16527",
-        "sell": 66.0
-      },
-      {
-        "name": "Voodoo Doll #16527",
-        "slug": "voodoodoll-16527",
-        "sell": 66.0
-      },
-      {
-        "name": "Diamond Ring #17084",
-        "slug": "diamondring-17084",
-        "sell": 88.0
-      },
-      {
-        "name": "HangingStar #34800",
-        "slug": "hangingstar-34800",
-        "sell": 19.8
-      },
-      {
-        "name": "HolidayDrink #84346",
-        "slug": "holidaydrink-84346",
-        "sell": 16.5
-      },
-      {
         "name": "Diamond Ring #26590",
         "slug": "diamondring-26590",
         "sell": 88.0
       },
       {
-        "name": "Voodoo Doll #7864",
-        "slug": "voodoodoll-7864",
-        "sell": 66.0
-      },
-      {
-        "name": "Rare Bird #9842",
-        "slug": "rarebird-9842",
-        "sell": 77.0
-      },
-      {
-        "name": "HangingStar #16265",
-        "slug": "hangingstar-16265",
-        "sell": 19.8
-      },
-      {
-        "name": "Diamond Ring #26590",
-        "slug": "diamondring-26590",
-        "sell": 88.0
-      },
-      {
-        "name": "Voodoo Doll #7864",
-        "slug": "voodoodoll-7864",
-        "sell": 66.0
-      },
-      {
-        "name": "HangingStar #16265",
-        "slug": "hangingstar-16265",
-        "sell": 19.8
-      },
-      {
-        "name": "Rare Bird #9842",
-        "slug": "rarebird-9842",
-        "sell": 77.0
-      },
-      {
-        "name": "Rare Bird #9842",
-        "slug": "rarebird-9842",
-        "sell": 77.0
-      },
-      {
-        "name": "Rare Bird #9842",
-        "slug": "rarebird-9842",
+        "name": "Rare Bird #3754",
+        "slug": "rarebird-3754",
         "sell": 77.0
       }
     ],
     "snowflakes": 0,
-    "turnover": 3070.0,
+    "turnover": 3194.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_2.jpg"
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 122.71,
+    "balance": 107.21,
     "bonus_last": 1798302326.0583057,
     "inventory": [
       {
@@ -192,10 +107,25 @@
         "name": "Diamond Ring #26590",
         "slug": "diamondring-26590",
         "sell": 88.0
+      },
+      {
+        "name": "Diamond Ring #26590",
+        "slug": "diamondring-26590",
+        "sell": 88.0
+      },
+      {
+        "name": "Voodoo Doll #16527",
+        "slug": "voodoodoll-16527",
+        "sell": 66.0
+      },
+      {
+        "name": "Voodoo Doll #7864",
+        "slug": "voodoodoll-7864",
+        "sell": 66.0
       }
     ],
     "snowflakes": 2,
-    "turnover": 2285.0,
+    "turnover": 2597.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_3.jpg"
   },
   "8873673604": {
