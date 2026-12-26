@@ -27,7 +27,7 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 344.93,
+    "balance": 410.93,
     "bonus_last": 1798285601.5600295,
     "inventory": [
       {
@@ -59,11 +59,6 @@
         "name": "HangingStar #34800",
         "slug": "hangingstar-34800",
         "sell": 19.8
-      },
-      {
-        "name": "Voodoo Doll #7864",
-        "slug": "voodoodoll-7864",
-        "sell": 66.0
       },
       {
         "name": "HolidayDrink #16314",
