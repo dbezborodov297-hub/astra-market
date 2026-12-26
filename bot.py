@@ -21,9 +21,9 @@ from aiogram.types import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-# ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН 
-BOT_TOKEN = "8706998547:AAElWFjU11t3FvJxRtsn2q6taYo3GmyfhAg"
-# ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН 
+# ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
+BOT_TOKEN = "8706998547:AAF8ACsxYqQzJdBMk46ll5YSiaJNGZ9nL2E"
+# ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
 ADMIN_IDS = {8907438590}
@@ -62,11 +62,7 @@ def nft_link(slug: str) -> str:
 
 
 async def fetch_nft_price_stars(slug: str) -> float:
-    """
-    Реальная оценка NFT в звёздах через Telegram Bot API.
-    Пытается использовать payments.getStarGiftValueInfo / getStarGiftValueInfo.
-    Fallback: 15.0
-    """
+    """Авто-оценка NFT в звёздах через Telegram API, fallback 15–35⭐."""
     if not slug:
         return 15.0
     try:
@@ -77,7 +73,6 @@ async def fetch_nft_price_stars(slug: str) -> float:
                     return round(float(res[key]), 2)
     except Exception as e:
         print("fetch_nft_price_stars raw error:", e)
-    # fallback: детерминированная оценка
     base = 15.0
     seed = sum(ord(c) for c in slug.lower())
     return round(base + (seed % 200) / 10.0, 2)
@@ -713,15 +708,24 @@ async def cb_gw_cancel(call: CallbackQuery):
         pass
 
 
-# ─── ПОШАГОВОЕ СОЗДАНИЕ РОЗЫГРЫША ───────────────────────────
+# ─── ПОШАГОВОЕ СОЗДАНИЕ РОЗЫГРЫША (ЦЕНА + ВРЕМЯ В МИНУТАХ) ───
+def _draft_price_kb():
+    kb = InlineKeyboardBuilder()
+    _btn(kb, "🤖 Авто-оценка", callback_data="gw_auto_price")
+    _btn(kb, "⬅️ Назад", callback_data="gw_back_to_nft")
+    _btn(kb, "❌ Отмена", callback_data="gw_cancel")
+    kb.adjust(1)
+    return kb.as_markup()
+
+
 def _draft_time_kb():
     kb = InlineKeyboardBuilder()
-    _btn(kb, "10 мин", callback_data="gw_set_time:600")
-    _btn(kb, "1 час", callback_data="gw_set_time:3600")
-    _btn(kb, "6 часов", callback_data="gw_set_time:21600")
-    _btn(kb, "24 часа", callback_data="gw_set_time:86400")
-    _btn(kb, "✏️ Своё время", callback_data="gw_custom_time")
-    _btn(kb, "⬅️ Назад", callback_data="gw_back_to_nft")
+    _btn(kb, "10 мин", callback_data="gw_set_time:10")
+    _btn(kb, "1 час", callback_data="gw_set_time:60")
+    _btn(kb, "6 часов", callback_data="gw_set_time:360")
+    _btn(kb, "24 часа", callback_data="gw_set_time:1440")
+    _btn(kb, "✏️ Своё время (мин)", callback_data="gw_custom_time")
+    _btn(kb, "⬅️ Назад", callback_data="gw_back_to_price")
     _btn(kb, "❌ Отмена", callback_data="gw_cancel")
     kb.adjust(2, 2, 1, 1, 1)
     return kb.as_markup()
@@ -778,15 +782,53 @@ async def msg_nft_link(message: Message):
         return
     d["slug"] = slug
     d["name"] = name
-    d["mode"] = "wait_time"
-    sell = await fetch_nft_price_stars(slug)
-    d["sell"] = sell
+    d["mode"] = "wait_price"
     await message.answer(
-        f"✅ Приз выбран: <b>{name}</b>\n"
+        f"✅ Приз выбран: <b>{name}</b>\n\n"
+        f"💰 <b>Введи оценку подарка в ⭐</b> (например 250)\n"
+        f"или нажми «🤖 Авто-оценка»:",
+        reply_markup=_draft_price_kb(),
+    )
+
+
+@dp.callback_query(F.data == "gw_auto_price")
+async def cb_gw_auto_price(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
+        return
+    d = _admin_drafts.get(call.from_user.id)
+    if not d or not d.get("slug"):
+        await call.answer("Сначала отправь ссылку на NFT", show_alert=True)
+        return
+    sell = await fetch_nft_price_stars(d["slug"])
+    d["sell"] = sell
+    d["mode"] = "wait_time"
+    await call.answer(f"Авто-оценка: {fmt(sell)}⭐")
+    await call.message.edit_text(
+        f"✅ Приз выбран: <b>{d['name']}</b>\n"
         f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n\n"
         f"⏱ Выбери время розыгрыша:",
         reply_markup=_draft_time_kb(),
     )
+
+
+@dp.callback_query(F.data == "gw_back_to_price")
+async def cb_gw_back_to_price(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
+        return
+    d = _admin_drafts.get(call.from_user.id)
+    if not d:
+        await call.answer("Нет активного создания", show_alert=True)
+        return
+    d["mode"] = "wait_price"
+    await call.message.edit_text(
+        f"✅ Приз выбран: <b>{d['name']}</b>\n\n"
+        f"💰 <b>Введи оценку подарка в ⭐</b> (например 250)\n"
+        f"или нажми «🤖 Авто-оценка»:",
+        reply_markup=_draft_price_kb(),
+    )
+    await call.answer()
 
 
 @dp.callback_query(F.data == "gw_back_to_nft")
@@ -851,11 +893,12 @@ async def cb_gw_set_time(call: CallbackQuery):
     if call.from_user.id not in ADMIN_IDS:
         await call.answer("Только для админа", show_alert=True)
         return
-    sec = int(call.data.split(":")[1])
+    minutes = int(call.data.split(":")[1])
+    sec = minutes * 60
     d = _admin_drafts.setdefault(call.from_user.id, {"chat_id": call.message.chat.id})
     d["seconds"] = sec
     d["mode"] = "wait_win"
-    await call.answer(f"Время: {fmt_time(sec)}")
+    await call.answer(f"Время: {minutes} мин")
     await call.message.edit_text(
         f"✅ Время: <b>{fmt_time(sec)}</b>\n\n🏆 Выбери число победителей:",
         reply_markup=_draft_win_kb(),
@@ -885,7 +928,7 @@ async def cb_gw_custom_time(call: CallbackQuery):
     d = _admin_drafts.setdefault(call.from_user.id, {"chat_id": call.message.chat.id})
     d["mode"] = "custom_time"
     await call.answer()
-    await call.message.answer("⏱ Введи время в секундах (например 1800 — 30 минут):")
+    await call.message.answer("⏱ Введи время в <b>минутах</b> (например 30):")
 
 
 @dp.callback_query(F.data == "gw_custom_win")
@@ -899,7 +942,7 @@ async def cb_gw_custom_win(call: CallbackQuery):
     await call.message.answer("🏆 Введи число победителей (например 5):")
 
 
-@dp.message(F.text.regexp(r"^\d+$"))
+@dp.message(F.text.regexp(r"^\d+([.,]\d+)?$"))
 async def msg_custom_values(message: Message):
     uid = message.from_user.id
     if uid not in ADMIN_IDS:
@@ -908,11 +951,26 @@ async def msg_custom_values(message: Message):
     if not d:
         return
     mode = d.get("mode")
-    if mode == "custom_time":
-        sec = int(message.text)
-        if sec < 10:
-            await message.answer("Минимум 10 секунд.")
+    val_str = message.text.replace(",", ".")
+    try:
+        val = float(val_str)
+    except Exception:
+        return
+
+    if mode == "wait_price":
+        sell = round(max(0.0, val), 2)
+        d["sell"] = sell
+        d["mode"] = "wait_time"
+        await message.answer(
+            f"✅ Оценка: <b>{fmt(sell)}⭐</b>\n\n⏱ Выбери время розыгрыша:",
+            reply_markup=_draft_time_kb(),
+        )
+    elif mode == "custom_time":
+        minutes = int(val)
+        if minutes < 1:
+            await message.answer("Минимум 1 минута.")
             return
+        sec = minutes * 60
         d["seconds"] = sec
         d["mode"] = "wait_win"
         await message.answer(
@@ -920,7 +978,7 @@ async def msg_custom_values(message: Message):
             reply_markup=_draft_win_kb(),
         )
     elif mode == "custom_win":
-        n = int(message.text)
+        n = int(val)
         if n < 1:
             await message.answer("Минимум 1 победитель.")
             return
@@ -937,11 +995,16 @@ async def msg_custom_values(message: Message):
         if not g:
             await message.answer("Розыгрыш не найден.")
             return
-        g["ends_at"] = int(time.time()) + max(10, int(message.text))
+        minutes = int(val)
+        if minutes < 1:
+            await message.answer("Минимум 1 минута.")
+            return
+        sec = minutes * 60
+        g["ends_at"] = int(time.time()) + sec
         giveaways[gid] = g
         save_giveaways_sync()
         await _schedule_giveaway(gid, g["ends_at"])
-        await message.answer(f"⏱ Время обновлено: до {fmt_time(int(message.text))}.")
+        await message.answer(f"⏱ Время обновлено: до {fmt_time(sec)}.")
         _admin_drafts.pop(uid, None)
     elif mode == "edit_win":
         gid = d.get("edit_gid")
@@ -950,7 +1013,7 @@ async def msg_custom_values(message: Message):
         if not g:
             await message.answer("Розыгрыш не найден.")
             return
-        g["winners"] = max(1, min(50, int(message.text)))
+        g["winners"] = max(1, min(50, int(val)))
         giveaways[gid] = g
         save_giveaways_sync()
         await message.answer(f"🏆 Число победителей обновлено: {g['winners']}.")
@@ -1059,7 +1122,7 @@ async def cb_gw_time(call: CallbackQuery):
     d["mode"] = "edit_time"
     d["edit_gid"] = gid
     await call.answer()
-    await call.message.answer("⏱ Введи новое время в секундах (например 1800):")
+    await call.message.answer("⏱ Введи новое время в <b>минутах</b> (например 30):")
 
 
 @dp.callback_query(F.data.startswith("gw_winners:"))
@@ -1982,7 +2045,6 @@ async def _crash_lobby(gid: str):
         left = int(CRASH_LOBBY_SECONDS - (time.time() - start_ts))
         if left <= 0:
             break
-        # если один игрок и прошло 3 секунды — стартуем сразу
         if len(g["players"]) == 1 and time.time() - start_ts >= 3:
             break
         await _safe_edit_crash(g, crash_text(g, left), crash_kb(gid, False))
@@ -2403,7 +2465,7 @@ async def cmd_help(message: Message):
             "/giveaway — создать розыгрыш (пошагово)\n"
             "/delgiveaway &lt;id&gt; — удалить розыгрыш\n"
             "/delallgiveaways — удалить все активные\n"
-            "/gw_time &lt;id&gt; &lt;сек&gt; — изменить время\n"
+            "/gw_time &lt;id&gt; &lt;мин&gt; — изменить время\n"
             "/gw_winners &lt;id&gt; &lt;n&gt; — изменить число победителей"
         )
     await message.answer(base)
