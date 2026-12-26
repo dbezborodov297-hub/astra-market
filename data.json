@@ -21,16 +21,11 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 9.06,
+    "balance": 81.42,
     "bonus_last": 1798263303.396788,
-    "inventory": [
-      {
-        "name": "LowRider #13691",
-        "slug": "LowRider-13691",
-        "sell": 32.7
-      }
-    ],
-    "snowflakes": 0
+    "inventory": [],
+    "snowflakes": 0,
+    "turnover": 27.0
   },
   "8851636989": {
     "name": "Bespredelщik",
