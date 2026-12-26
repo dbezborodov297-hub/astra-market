@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8720082091:AAHsVUO7Vh6b_2Gauc32mhw5LUPa5qfobZg"
+BOT_TOKEN = "8720082091:AAEP70Soz6kMm8hK65R_L6jYKoXZJt2aYzs"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -39,8 +39,9 @@ LEADERBOARD_FILE = "leaderboard.json"
 
 BONUS_INTERVAL = 15 * 60
 BONUS_AMOUNT = 10.0
-START_BALANCE_MIN = 20.0
-START_BALANCE_MAX = 25.0
+START_BALANCE_MIN = 100.0
+START_BALANCE_MAX = 100.0
+START_TURNOVER = 1000.0
 
 _data_lock = asyncio.Lock()
 _dirty = False
@@ -68,7 +69,9 @@ async def git_pull_data():
     if not os.path.exists(".git") or os.getenv("GITHUB_ACTIONS") != "true":
         return
     try:
-        await _run_git("pull", "--rebase", "origin", "main")
+        # -X ours: при конфликте в data.json/leaderboard.json
+        # побеждает локальная (более свежая) версия
+        await _run_git("pull", "--rebase", "-X", "ours", "origin", "main")
     except Exception as e:
         print("git_pull_data error:", e)
 
@@ -97,6 +100,7 @@ async def export_leaderboard():
                 "turnover": round(turnover, 2),
                 "nft_count": nft_count,
                 "equipped_slug": eq_slug or "",
+                "equipped_scale": float(v.get("equipped_scale", 1.0)),
             })
     rows.sort(key=lambda x: x["turnover"], reverse=True)
     try:
@@ -110,21 +114,38 @@ async def git_commit_data(force: bool = False):
     global _dirty
     if not force and not _dirty:
         return
+
+    # всегда обновляем leaderboard.json (и локально, и в Actions)
+    try:
+        await export_leaderboard()
+    except Exception as e:
+        print("export_leaderboard error:", e)
+
     if not os.path.exists(".git") or os.getenv("GITHUB_ACTIONS") != "true":
         _dirty = False
         return
+
     try:
-        await export_leaderboard()
         await _run_git("config", "user.name", "astra-bot")
         await _run_git("config", "user.email", "bot@astra.local")
-        await _run_git("pull", "--rebase", "origin", "main")
+
+        # НЕ делаем pull перед коммитом — локальный data.json самый свежий
         await _run_git("add", DATA_FILE, LEADERBOARD_FILE)
         code, _, _ = await _run_git("diff", "--cached", "--quiet")
         if code != 0:
             await _run_git("commit", "-m", "update data [skip ci]")
-            _, branch_out, _ = await _run_git("rev-parse", "--abbrev-ref", "HEAD")
-            branch = branch_out.strip() or "main"
-            await _run_git("push", "origin", f"HEAD:{branch}")
+
+        _, branch_out, _ = await _run_git("rev-parse", "--abbrev-ref", "HEAD")
+        branch = branch_out.strip() or "main"
+
+        code, out, err = await _run_git("push", "origin", f"HEAD:{branch}")
+        if code != 0:
+            print("push failed, rebasing with -X ours:", err.strip())
+            await _run_git("pull", "--rebase", "-X", "ours", "origin", branch)
+            code2, _, err2 = await _run_git("push", "origin", f"HEAD:{branch}")
+            if code2 != 0:
+                print("push failed again:", err2.strip())
+
         _dirty = False
     except Exception as e:
         print("git_commit_data error:", e)
@@ -138,7 +159,7 @@ async def periodic_git_sync():
     while True:
         await asyncio.sleep(180)
         try:
-            await git_pull_data()
+            # pull убран — он только затирал свежий data.json старым
             await git_commit_data(force=True)
         except Exception as e:
             print("periodic_git_sync error:", e)
@@ -156,9 +177,10 @@ def _default_profile(name: str = "Игрок") -> dict:
         "bonus_last": 0,
         "inventory": [],
         "snowflakes": 0,
-        "turnover": 0.0,
+        "turnover": START_TURNOVER,
         "avatar": "",
         "equipped": None,
+        "equipped_scale": 1.0,
     }
 
 
@@ -172,9 +194,10 @@ def _clean_profile(rec: dict) -> dict:
     if not isinstance(rec.get("inventory"), list):
         rec["inventory"] = []
     rec.setdefault("snowflakes", 0)
-    rec.setdefault("turnover", 0.0)
+    rec.setdefault("turnover", START_TURNOVER)
     rec.setdefault("avatar", "")
     rec.setdefault("equipped", None)
+    rec.setdefault("equipped_scale", 1.0)
     return rec
 
 
@@ -287,10 +310,18 @@ async def equip_nft(uid: int, idx: int):
         if idx < 0 or idx >= len(inv):
             return None
         item = inv[idx]
-        p["equipped"] = {"name": item["name"], "slug": item["slug"], "sell": item.get("sell", 0)}
+        p["equipped"] = {
+            "name": item["name"],
+            "slug": item["slug"],
+            "sell": item.get("sell", 0),
+        }
         data[str(uid)] = p
         _save_raw(data)
-        return item
+    try:
+        await git_commit_data(force=True)
+    except Exception as e:
+        print("equip commit error:", e)
+    return item
 
 
 async def unequip_nft(uid: int):
@@ -301,16 +332,22 @@ async def unequip_nft(uid: int):
         p["equipped"] = None
         data[str(uid)] = p
         _save_raw(data)
-        return eq
+    try:
+        await git_commit_data(force=True)
+    except Exception as e:
+        print("unequip commit error:", e)
+    return eq
 
 
-async def register_user(user_id: int, name: str):
+async def register_user(user_id: int, name: str, username: str = None):
     async with _data_lock:
         data = _load_raw()
         key = str(user_id)
         p = _clean_profile(data.get(key))
         if name:
             p["name"] = name
+        if username:
+            p["avatar"] = f"https://t.me/i/userpic/320/{username}.jpg"
         data[key] = p
         users = data.get("_users")
         if not isinstance(users, dict):
@@ -339,6 +376,30 @@ async def remove_chat(chat_id: int):
             del chats[str(chat_id)]
             data["_chats"] = chats
             _save_raw(data)
+
+
+# ─── СБРОС СТАТИСТИКИ (ОДИН РАЗ) ───────────────────────────
+async def _maybe_reset_v2():
+    """Один раз сбрасывает всем оборот до 1000 и баланс до 100."""
+    data = _load_raw()
+    if data.get("_reset_v2"):
+        return
+    count = 0
+    for k, v in data.items():
+        if isinstance(v, dict) and not k.startswith("_") and "balance" in v:
+            v["turnover"] = 1000.0
+            v["balance"] = 100.0
+            v["snowflakes"] = 0
+            v["bonus_last"] = 0
+            data[k] = v
+            count += 1
+    data["_reset_v2"] = True
+    _save_raw(data)
+    print(f"[reset_v2] сброшено у {count} игроков")
+    try:
+        await git_commit_data(force=True)
+    except Exception as e:
+        print("reset_v2 commit error:", e)
 
 
 # ─── УРОВНИ ─────────────────────────────────────────────────
@@ -658,7 +719,7 @@ async def _chicken_anim(call: CallbackQuery, g: dict, diff: dict, will_crash: bo
 @dp.message(Command("chicken"))
 async def cmd_chicken(message: Message):
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     args = message.text.split()
     if len(args) < 3:
         await message.answer(
@@ -1002,7 +1063,7 @@ async def _start_pvp_game(lid: str):
 async def cmd_pvp(message: Message):
     global _pvp_seq
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     args = message.text.split()
     if len(args) < 2:
         await message.answer(
@@ -1101,7 +1162,7 @@ async def cb_pvp_join(call: CallbackQuery):
         await call.answer(f"Недостаточно ⭐ ({fmt(bal)}⭐)", show_alert=True)
         return
     name = call.from_user.first_name or "Игрок"
-    await register_user(uid, name)
+    await register_user(uid, name, call.from_user.username)
     lb["players"][str(uid)] = {"uid": uid, "name": name}
     await call.answer("Ты в дуэли!")
     try:
@@ -1297,7 +1358,7 @@ def upg_text(uid: int) -> str:
 @dp.message(Command("upgrade"))
 async def cmd_upgrade(message: Message):
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     upg_sessions.setdefault(uid, {})
     await message.answer(upg_text(uid), reply_markup=upg_main_kb(uid))
 
@@ -1477,7 +1538,7 @@ def inv_item_kb(profile: dict, idx: int):
 @dp.message(Command("inv"))
 async def cmd_inv(message: Message):
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     p = await get_profile(uid)
     inv = p.get("inventory", [])
     if not inv:
@@ -1572,7 +1633,7 @@ async def cb_inv_back(call: CallbackQuery):
 @dp.message(Command("equip"))
 async def cmd_equip(message: Message):
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     args = message.text.split()
     if len(args) < 2:
         await message.answer("Использование: <code>/equip 1</code> (номер NFT из /inv)")
@@ -1602,6 +1663,39 @@ async def cmd_unequip(message: Message):
         await message.answer("На тебе ничего не надето.")
         return
     await message.answer(f"🛑 Снято: <b>{eq.get('name', 'NFT')}</b>")
+
+
+@dp.message(Command("equipsize"))
+async def cmd_equipsize(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
+    args = message.text.split()
+    if len(args) < 2:
+        p = await get_profile(uid)
+        cur = float(p.get("equipped_scale", 1.0))
+        await message.answer(
+            f"📐 <b>Размер надетого NFT</b>\n"
+            f"Сейчас: <b>×{fmt(cur)}</b>\n\n"
+            f"Использование: <code>/equipsize 1.5</code> (от 0.6 до 2.0)"
+        )
+        return
+    try:
+        val = float(args[1].replace(",", "."))
+    except Exception:
+        await message.answer("Неверное число. Пример: <code>/equipsize 1.5</code>")
+        return
+    val = max(0.6, min(2.0, val))
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        p["equipped_scale"] = round(val, 2)
+        data[str(uid)] = p
+        _save_raw(data)
+    try:
+        await git_commit_data(force=True)
+    except Exception:
+        pass
+    await message.answer(f"📐 Размер обновлён: <b>×{fmt(val)}</b>")
 
 
 # ─── АДМИН: ВЫДАТЬ NFT ПО ССЫЛКЕ ────────────────────────────
@@ -1700,6 +1794,32 @@ async def cmd_addnft(message: Message):
             )
         except Exception:
             pass
+
+
+@dp.message(Command("resetstats"))
+async def cmd_resetstats(message: Message):
+    if message.from_user.id not in ADMIN_IDS:
+        await message.answer("Эта команда только для админа.")
+        return
+    async with _data_lock:
+        data = _load_raw()
+        count = 0
+        for k, v in data.items():
+            if isinstance(v, dict) and not k.startswith("_") and "balance" in v:
+                v["turnover"] = 1000.0
+                v["balance"] = 100.0
+                v["snowflakes"] = 0
+                v["bonus_last"] = 0
+                data[k] = v
+                count += 1
+        _save_raw(data)
+    await git_commit_data(force=True)
+    await message.answer(
+        f"✅ Сброшено у <b>{count}</b> игроков:\n"
+        f"📈 Оборот = <b>1000</b>\n"
+        f"⭐ Баланс = <b>100⭐</b>\n"
+        f"❄️ Снежинки = <b>0</b>"
+    )
 
 
 # ─── ПРОДАТЬ ВСЁ ───────────────────────────────────────────
@@ -2690,6 +2810,7 @@ def profile_text(profile: dict) -> str:
         f"/join — присоединиться к розыгрышу\n"
         f"/inv — инвентарь\n"
         f"/equip — надеть NFT\n"
+        f"/equipsize — размер надетого NFT\n"
         f"/unequip — снять NFT\n"
         f"/top — топ игроков\n"
         f"/bonus — бонус\n"
@@ -2703,7 +2824,7 @@ def profile_text(profile: dict) -> str:
 async def cmd_start(message: Message):
     uid = message.from_user.id
     name = message.from_user.first_name or "друг"
-    await register_user(uid, name)
+    await register_user(uid, name, message.from_user.username)
     p = await get_profile(uid)
     eq = p.get("equipped")
     if isinstance(eq, dict) and eq.get("slug"):
@@ -2722,7 +2843,7 @@ async def cmd_start(message: Message):
 
 @dp.message(Command("top"))
 async def cmd_top(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    await register_user(message.from_user.id, message.from_user.first_name or "Игрок", message.from_user.username)
     data = _load_raw()
     stars = []
     snow = []
@@ -2765,7 +2886,7 @@ async def cmd_top(message: Message):
 @dp.message(Command("bonus"))
 async def cmd_bonus(message: Message):
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     p = await get_profile(uid)
     if not bonus_available(p):
         await message.answer(
@@ -2784,7 +2905,7 @@ async def cmd_bonus(message: Message):
 
 @dp.message(Command("play"))
 async def cmd_play(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    await register_user(message.from_user.id, message.from_user.first_name or "Игрок", message.from_user.username)
     kb = InlineKeyboardBuilder()
     _btn(kb, "🎮 Играть", url=WEBAPP_URL)
     await message.answer("🚀 Открываю игру — жми кнопку ниже:", reply_markup=kb.as_markup())
@@ -2792,7 +2913,7 @@ async def cmd_play(message: Message):
 
 @dp.message(Command("help"))
 async def cmd_help(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    await register_user(message.from_user.id, message.from_user.first_name or "Игрок", message.from_user.username)
     base = (
         "<b>Команды:</b>\n"
         "/start — профиль\n"
@@ -2804,6 +2925,7 @@ async def cmd_help(message: Message):
         "/join — присоединиться к розыгрышу\n"
         "/inv — инвентарь\n"
         "/equip — надеть NFT\n"
+        "/equipsize — размер надетого NFT\n"
         "/unequip — снять NFT\n"
         "/top — топ игроков\n"
         "/bonus — бонус\n"
@@ -2816,19 +2938,18 @@ async def cmd_help(message: Message):
         base += (
             "\n\n<b>Админ-команды:</b>\n"
             "/addnft &lt;ссылка&gt; [цена] [@username|id] — выдать NFT\n"
+            "/resetstats — сбросить всем оборот=1000 и баланс=100\n"
             "/gwpanel — панель управления розыгрышами\n"
             "/giveaway — создать розыгрыш (пошагово)\n"
             "/delgiveaway &lt;id&gt; — удалить розыгрыш\n"
-            "/delallgiveaways — удалить все активные\n"
-            "/gw_time &lt;id&gt; &lt;мин&gt; — изменить время\n"
-            "/gw_winners &lt;id&gt; &lt;n&gt; — изменить число победителей"
+            "/delallgiveaways — удалить все активные"
         )
     await message.answer(base)
 
 
 @dp.message(Command("cases"))
 async def cmd_cases(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    await register_user(message.from_user.id, message.from_user.first_name or "Игрок", message.from_user.username)
     bal = await get_balance(message.from_user.id)
     await message.answer(
         f"🎰 <b>Кейсы</b>\n⭐ Баланс: <b>{fmt(bal)}⭐</b>\n\nВыбери кейс:",
@@ -2854,7 +2975,7 @@ async def cb_case_open(call: CallbackQuery):
         await call.answer(f"Недостаточно ⭐. Нужно {fmt(c['price'])}⭐", show_alert=True)
         return
     player_name = call.from_user.first_name or "Игрок"
-    await register_user(uid, player_name)
+    await register_user(uid, player_name, call.from_user.username)
     await change_balance(uid, -c["price"], player_name)
     await add_turnover(uid, c["price"])
     nft_bonus = _nft_bonus_multiplier(uid)
@@ -2940,8 +3061,8 @@ async def cmd_gift(message: Message):
         await message.answer("Нельзя подарить самому себе")
         return
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    await register_user(target.id, target.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
+    await register_user(target.id, target.first_name or "Игрок", target.username)
     bal = await get_balance(uid)
     if bal < amount:
         await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
@@ -2985,8 +3106,8 @@ async def cmd_giftnft(message: Message):
         await message.answer("Нельзя подарить самому себе")
         return
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    await register_user(target.id, target.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
+    await register_user(target.id, target.first_name or "Игрок", target.username)
     async with _data_lock:
         data = _load_raw()
         p = _clean_profile(data.get(str(uid)))
@@ -3049,6 +3170,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "/join — присоединиться к розыгрышу\n"
                 "/inv — инвентарь\n"
                 "/equip — надеть NFT\n"
+                "/equipsize — размер надетого NFT\n"
                 "/unequip — снять NFT\n"
                 "/top — топ игроков\n"
                 "/bonus — бонус\n"
@@ -3064,6 +3186,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
 
 # ─── STARTUP / MAIN ────────────────────────────────────────
 async def on_startup():
+    await _maybe_reset_v2()   # один раз сбрасывает всем оборот=1000, баланс=100
     await _resume_giveaways()
     await bot.set_chat_menu_button(
         menu_button=MenuButtonWebApp(text="Играть", web_app=WebAppInfo(url=WEBAPP_URL))
@@ -3078,6 +3201,7 @@ async def on_startup():
         BotCommand(command="join", description="Присоединиться к розыгрышу"),
         BotCommand(command="inv", description="Инвентарь"),
         BotCommand(command="equip", description="Надеть NFT"),
+        BotCommand(command="equipsize", description="Размер надетого NFT"),
         BotCommand(command="unequip", description="Снять NFT"),
         BotCommand(command="top", description="Топ игроков"),
         BotCommand(command="bonus", description="Бонус"),
@@ -3086,12 +3210,13 @@ async def on_startup():
         BotCommand(command="play", description="Открыть игру"),
         BotCommand(command="help", description="Помощь"),
         BotCommand(command="addnft", description="Выдать NFT (админ)"),
+        BotCommand(command="resetstats", description="Сброс статистики (админ)"),
         BotCommand(command="gwpanel", description="Панель розыгрышей (админ)"),
     ])
 
 
 async def main():
-    await git_pull_data()
+    await git_pull_data()   # один раз при старте (с -X ours)
     await on_startup()
     sync_task = asyncio.create_task(periodic_git_sync())
     print("Бот запущен")
