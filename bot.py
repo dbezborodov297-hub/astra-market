@@ -22,10 +22,10 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9065450427:AAH-iMfUhH6MRepy5edAFtvg2qCfgpW0yJE"
+BOT_TOKEN = "8706998547:AAH9WwxzCh2LouOT0bFLVQVcJoWMBOCTO8Q"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
-# ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID (админ для розыгрышей) ⬇⬇⬇
+# ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
 ADMIN_IDS = {8907438590}
 # ⬆⬆⬆ ВПИШИ СВОЙ TELEGRAM ID ⬆⬆⬆
 
@@ -38,13 +38,12 @@ DATA_FILE = "data.json"
 BONUS_INTERVAL = 600
 BONUS_AMOUNT = 0.05
 
-GRAM_TO_STAR = 1.10
-
 _data_lock = asyncio.Lock()
 _dirty = False
 
 giveaways = {}
 _giveaway_tasks = {}
+_admin_drafts = {}
 
 
 def _btn(kb: InlineKeyboardBuilder, text: str, callback_data: str = None, url: str = None, style: str = None):
@@ -310,51 +309,7 @@ async def edit_or_photo(call: CallbackQuery, photo: str, caption: str, reply_mar
 
 async def broadcast_news(text: str, photo: str = None, url: str = None,
                          exclude_uid: int = None, exclude_chat_id: int = None):
-    data = _load_raw()
-    users = data.get("_users", {})
-    chats = data.get("_chats", {})
-    if not isinstance(users, dict):
-        users = {}
-    if not isinstance(chats, dict):
-        chats = {}
-
-    kb = None
-    if url:
-        b = InlineKeyboardBuilder()
-        _btn(b, "🎁 Открыть", url=url, style="primary")
-        kb = b.as_markup()
-
-    for uid_str in list(users.keys()):
-        try:
-            uid = int(uid_str)
-        except Exception:
-            continue
-        if exclude_uid and uid == exclude_uid:
-            continue
-        try:
-            if photo:
-                await bot.send_photo(uid, photo, caption=text, reply_markup=kb)
-            else:
-                await bot.send_message(uid, text, reply_markup=kb)
-        except Exception:
-            pass
-        await asyncio.sleep(0.05)
-
-    for cid_str in list(chats.keys()):
-        try:
-            cid = int(cid_str)
-        except Exception:
-            continue
-        if exclude_chat_id and cid == exclude_chat_id:
-            continue
-        try:
-            if photo:
-                await bot.send_photo(cid, photo, caption=text, reply_markup=kb)
-            else:
-                await bot.send_message(cid, text, reply_markup=kb)
-        except Exception:
-            pass
-        await asyncio.sleep(0.05)
+    return
 
 
 # ─── РОЗЫГРЫШИ ─────────────────────────────────────────────
@@ -406,10 +361,9 @@ def giveaway_kb(gid: str, participants_count: int, is_admin: bool = False):
     kb = InlineKeyboardBuilder()
     _btn(kb, f"🎉 Участвовать ({participants_count})", callback_data=f"gw_join:{gid}", style="success")
     if is_admin:
-        _btn(kb, "🗑 Удалить", callback_data=f"gw_delete:{gid}", style="danger")
-        _btn(kb, "🗑 Удалить все", callback_data=f"gw_delall:{gid}", style="danger")
         _btn(kb, "⏱ Изменить время", callback_data=f"gw_time:{gid}", style="primary")
         _btn(kb, "🏆 Победители", callback_data=f"gw_winners:{gid}", style="primary")
+        _btn(kb, "🗑 Удалить", callback_data=f"gw_delete:{gid}", style="danger")
     kb.adjust(1)
     return kb.as_markup()
 
@@ -509,14 +463,6 @@ async def _finish_giveaway(gid: str):
         except Exception:
             pass
 
-    news = (
-        f"🏆 <b>Розыгрыш завершён!</b>\n"
-        f"Приз: <a href=\"{link}\">{name}</a>\n"
-        f"Участников: <b>{len(participants)}</b>\n"
-        f"Победителей: <b>{len(winner_ids)}</b>"
-    )
-    asyncio.create_task(broadcast_news(news, photo=img, url=link))
-
 
 async def _giveaway_timer(gid: str, seconds: int):
     try:
@@ -550,64 +496,142 @@ async def _resume_giveaways():
             await _schedule_giveaway(gid, ends_at)
 
 
+# ─── ПОШАГОВОЕ СОЗДАНИЕ РОЗЫГРЫША ───────────────────────────
+def _draft_kb():
+    kb = InlineKeyboardBuilder()
+    _btn(kb, "10 мин", callback_data="gw_set_time:600", style="primary")
+    _btn(kb, "1 час", callback_data="gw_set_time:3600", style="primary")
+    _btn(kb, "6 часов", callback_data="gw_set_time:21600", style="primary")
+    _btn(kb, "24 часа", callback_data="gw_set_time:86400", style="primary")
+    _btn(kb, "✏️ Своё время", callback_data="gw_custom_time", style="primary")
+    _btn(kb, "🏆 1 победитель", callback_data="gw_set_win:1", style="success")
+    _btn(kb, "🏆 3 победителя", callback_data="gw_set_win:3", style="success")
+    _btn(kb, "✏️ Своё число", callback_data="gw_custom_win", style="success")
+    _btn(kb, "🚀 Запустить розыгрыш", callback_data="gw_launch", style="success")
+    _btn(kb, "❌ Отмена", callback_data="gw_cancel", style="danger")
+    kb.adjust(2, 2, 1, 2, 1, 1)
+    return kb.as_markup()
+
+
+def _draft_text(d: dict) -> str:
+    slug = d.get("slug")
+    name = d.get("name")
+    sec = d.get("seconds")
+    win = d.get("winners")
+    lines = ["🎁 <b>Настройка розыгрыша</b>", ""]
+    if slug:
+        lines.append(f"Приз: <a href=\"{nft_link(slug)}\">{name}</a>")
+    else:
+        lines.append("Приз: <i>не выбран</i> — отправь ссылку на NFT (t.me/nft/...)")
+    lines.append(f"Время: <b>{fmt_time(sec) if sec else 'не выбрано'}</b>")
+    lines.append(f"Победителей: <b>{win if win else 'не выбрано'}</b>")
+    lines.append("")
+    lines.append("Выбери время и число победителей, затем «🚀 Запустить».")
+    return "\n".join(lines)
+
+
 @dp.message(Command("giveaway"))
 async def cmd_giveaway(message: Message):
     if message.from_user.id not in ADMIN_IDS:
         await message.answer("Эта команда только для админа.")
         return
-    args = message.text.split()
-    if len(args) < 2:
-        await message.answer(
-            "🎁 <b>Настройка розыгрыша</b>\n\n"
-            "<code>/giveaway 3600 1</code> — 1 час, 1 победитель\n"
-            "Ссылку на NFT можно отправить в этом же сообщении или ответом на сообщение с ней.\n"
-            "Пример: <code>/giveaway 3600 3 https://t.me/nft/LuckyLocket-33155</code>\n\n"
-            "<b>Админ-команды:</b>\n"
-            "/giveaways — активные розыгрыши\n"
-            "/delgiveaway &lt;id&gt; — удалить розыгрыш\n"
-            "/delallgiveaways — удалить все розыгрыши\n"
-            "/gw_time &lt;id&gt; &lt;секунды&gt; — изменить время\n"
-            "/gw_winners &lt;id&gt; &lt;число&gt; — изменить число победителей"
-        )
+    uid = message.from_user.id
+    _admin_drafts[uid] = {"chat_id": message.chat.id, "mode": None}
+    await message.answer(_draft_text(_admin_drafts[uid]), reply_markup=_draft_kb())
+
+
+@dp.callback_query(F.data == "gw_cancel")
+async def cb_gw_cancel(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
         return
-
+    _admin_drafts.pop(call.from_user.id, None)
+    await call.answer("Отменено")
     try:
-        seconds = int(args[1])
+        await call.message.edit_text("❌ Создание розыгрыша отменено.")
     except Exception:
-        seconds = 3600
-    seconds = max(10, min(seconds, 7 * 24 * 3600))
+        pass
 
-    winners_n = 1
-    if len(args) >= 3 and args[2].isdigit():
-        winners_n = max(1, min(50, int(args[2])))
 
-    slug = name = None
-    for a in args:
-        s, n = parse_nft_slug(a)
-        if s:
-            slug, name = s, n
-            break
-    if not slug and message.reply_to_message:
-        txt = message.reply_to_message.text or message.reply_to_message.caption or ""
-        s, n = parse_nft_slug(txt)
-        if s:
-            slug, name = s, n
+@dp.callback_query(F.data.startswith("gw_set_time:"))
+async def cb_gw_set_time(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
+        return
+    sec = int(call.data.split(":")[1])
+    d = _admin_drafts.setdefault(call.from_user.id, {"chat_id": call.message.chat.id})
+    d["seconds"] = sec
+    await call.answer(f"Время: {fmt_time(sec)}")
+    try:
+        await call.message.edit_text(_draft_text(d), reply_markup=_draft_kb())
+    except Exception:
+        pass
 
-    if not slug:
-        await message.answer("Не нашёл ссылку на NFT. Пример: <code>https://t.me/nft/LuckyLocket-33155</code>")
+
+@dp.callback_query(F.data.startswith("gw_set_win:"))
+async def cb_gw_set_win(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
+        return
+    n = int(call.data.split(":")[1])
+    d = _admin_drafts.setdefault(call.from_user.id, {"chat_id": call.message.chat.id})
+    d["winners"] = n
+    await call.answer(f"Победителей: {n}")
+    try:
+        await call.message.edit_text(_draft_text(d), reply_markup=_draft_kb())
+    except Exception:
+        pass
+
+
+@dp.callback_query(F.data == "gw_custom_time")
+async def cb_gw_custom_time(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
+        return
+    d = _admin_drafts.setdefault(call.from_user.id, {"chat_id": call.message.chat.id})
+    d["mode"] = "time"
+    await call.answer()
+    await call.message.answer("⏱ Введи время в секундах (например 1800 — 30 минут):")
+
+
+@dp.callback_query(F.data == "gw_custom_win")
+async def cb_gw_custom_win(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
+        return
+    d = _admin_drafts.setdefault(call.from_user.id, {"chat_id": call.message.chat.id})
+    d["mode"] = "winners"
+    await call.answer()
+    await call.message.answer("🏆 Введи число победителей (например 5):")
+
+
+@dp.callback_query(F.data == "gw_launch")
+async def cb_gw_launch(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
+        return
+    uid = call.from_user.id
+    d = _admin_drafts.get(uid)
+    if not d or not d.get("slug"):
+        await call.answer("Сначала отправь ссылку на NFT", show_alert=True)
+        return
+    if not d.get("seconds"):
+        await call.answer("Выбери время", show_alert=True)
+        return
+    if not d.get("winners"):
+        await call.answer("Выбери число победителей", show_alert=True)
         return
 
     load_giveaways()
-
     gid = f"gw{int(time.time())}_{random.randint(100,999)}"
-    ends_at = int(time.time()) + seconds
+    ends_at = int(time.time()) + int(d["seconds"])
     g = {
         "id": gid,
-        "slug": slug,
-        "name": name,
-        "chat_id": message.chat.id,
-        "creator": message.from_user.id,
-        "winners": winners_n,
+        "slug": d["slug"],
+        "name": d["name"],
+        "chat_id": d.get("chat_id", call.message.chat.id),
+        "creator": uid,
+        "winners": int(d["winners"]),
         "participants": [],
         "participants_names": {},
         "created_at": int(time.time()),
@@ -620,32 +644,16 @@ async def cmd_giveaway(message: Message):
     save_giveaways_sync()
     await _schedule_giveaway(gid, ends_at)
 
-    img = nft_image_url(slug)
+    img = nft_image_url(g["slug"])
     kb = giveaway_kb(gid, 0, is_admin=True)
-    await send_photo_safe(message.chat.id, img, giveaway_text(g), reply_markup=kb)
+    await send_photo_safe(g["chat_id"], img, giveaway_text(g), reply_markup=kb)
+    _admin_drafts.pop(uid, None)
 
     try:
-        kb_news = InlineKeyboardBuilder()
-        _btn(kb_news, "🎉 Участвовать", callback_data=f"gw_join:{gid}", style="success")
-        kb_news.adjust(1)
-        await message.answer(
-            f"🆕 <b>Новый розыгрыш NFT!</b>\n"
-            f"Приз: <a href=\"{nft_link(slug)}\">{name}</a>\n"
-            f"Победителей: <b>{winners_n}</b>\n"
-            f"⏳ До конца: <b>{seconds // 60} мин</b>\n\n"
-            f"Жми кнопку или пиши <code>/join</code>!",
-            reply_markup=kb_news.as_markup(),
-        )
+        await call.message.edit_text("🚀 Розыгрыш запущен!")
     except Exception:
         pass
-
-    news = (
-        f"🆕 <b>Новый розыгрыш NFT!</b>\n"
-        f"Приз: <a href=\"{nft_link(slug)}\">{name}</a>\n"
-        f"Победителей: <b>{winners_n}</b>\n"
-        f"Участвуй командой /join или кнопкой в чате!"
-    )
-    asyncio.create_task(broadcast_news(news, photo=img, url=nft_link(slug)))
+    await call.answer("Запущен!")
 
 
 @dp.callback_query(F.data.startswith("gw_join:"))
@@ -684,6 +692,42 @@ async def cb_gw_join(call: CallbackQuery):
         pass
 
 
+@dp.callback_query(F.data.startswith("gw_time:"))
+async def cb_gw_time(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
+        return
+    gid = call.data.split(":")[1]
+    load_giveaways()
+    g = giveaways.get(gid)
+    if not g:
+        await call.answer("Розыгрыш не найден", show_alert=True)
+        return
+    d = _admin_drafts.setdefault(call.from_user.id, {"chat_id": call.message.chat.id})
+    d["mode"] = "edit_time"
+    d["edit_gid"] = gid
+    await call.answer()
+    await call.message.answer("⏱ Введи новое время в секундах (например 1800):")
+
+
+@dp.callback_query(F.data.startswith("gw_winners:"))
+async def cb_gw_winners(call: CallbackQuery):
+    if call.from_user.id not in ADMIN_IDS:
+        await call.answer("Только для админа", show_alert=True)
+        return
+    gid = call.data.split(":")[1]
+    load_giveaways()
+    g = giveaways.get(gid)
+    if not g:
+        await call.answer("Розыгрыш не найден", show_alert=True)
+        return
+    d = _admin_drafts.setdefault(call.from_user.id, {"chat_id": call.message.chat.id})
+    d["mode"] = "edit_win"
+    d["edit_gid"] = gid
+    await call.answer()
+    await call.message.answer("🏆 Введи новое число победителей (например 3):")
+
+
 @dp.callback_query(F.data.startswith("gw_delete:"))
 async def cb_gw_delete(call: CallbackQuery):
     if call.from_user.id not in ADMIN_IDS:
@@ -701,42 +745,6 @@ async def cb_gw_delete(call: CallbackQuery):
         await call.message.edit_text(f"🗑 <b>Розыгрыш удалён</b>\nПриз: {g['name']}")
     except Exception:
         pass
-
-
-@dp.callback_query(F.data.startswith("gw_delall:"))
-async def cb_gw_delall(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    load_giveaways()
-    active_ids = [
-        gid for gid, g in giveaways.items()
-        if not g.get("finished") and not g.get("deleted")
-    ]
-    if not active_ids:
-        await call.answer("Нет активных розыгрышей", show_alert=True)
-        return
-    for gid in active_ids:
-        await _delete_giveaway(gid, by_admin=True)
-    await call.answer(f"Удалено {len(active_ids)} розыгрышей")
-
-
-@dp.callback_query(F.data.startswith("gw_time:"))
-async def cb_gw_time(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    gid = call.data.split(":")[1]
-    await call.answer(f"Изменить время: /gw_time {gid} <секунды>", show_alert=True)
-
-
-@dp.callback_query(F.data.startswith("gw_winners:"))
-async def cb_gw_winners(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    gid = call.data.split(":")[1]
-    await call.answer(f"Изменить победителей: /gw_winners {gid} <число>", show_alert=True)
 
 
 @dp.message(Command("delgiveaway"))
@@ -1595,11 +1603,11 @@ async def cmd_upgspin(message: Message):
     )
 
 
-# ─── КРАШ-РАКЕТКА (исправленная) ────────────────────────────
+# ─── КРАШ-РАКЕТКА ───────────────────────────────────────────
 crash_games = {}
 _crash_seq = 0
 
-CRASH_LOBBY_SECONDS = 20.0   # набор 20 секунд
+CRASH_LOBBY_SECONDS = 20.0
 CRASH_MIN_PLAYERS = 10
 CRASH_MAX_PLAYERS = 15
 
@@ -1989,7 +1997,6 @@ async def cmd_mine(message: Message):
 
 
 def render_top_quote(raw: list, field: str) -> str:
-    """Таблица лидеров в стиле цитаты (blockquote), без Unicode-рамок."""
     medals = ["🥇", "🥈", "🥉"]
     lines = []
     for i, (name, val) in enumerate(raw[:10], start=1):
