@@ -8,6 +8,11 @@
         "name": "IonGem #529",
         "slug": "IonGem-529",
         "sell": 199.0
+      },
+      {
+        "name": "GemSignet #3605",
+        "slug": "GemSignet-3605",
+        "sell": 650.0
       }
     ],
     "snowflakes": 14,
@@ -698,10 +703,13 @@
       },
       "created_at": 1798296495,
       "ends_at": 1798296795,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 650.0
+      "winner_ids": [
+        "8907438590"
+      ],
+      "sell": 650.0,
+      "ended_at": 1798296795.8109531
     }
   },
   "8089517133": {
