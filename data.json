@@ -517,6 +517,7 @@
     "balance": 2.5,
     "bonus_last": 0,
     "inventory": [],
-    "snowflakes": 0
+    "snowflakes": 0,
+    "turnover": 0.0
   }
 }
