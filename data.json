@@ -6,12 +6,9 @@
     "inventory": [],
     "snowflakes": 0,
     "turnover": 1000.0,
-    "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_0.jpg",
-    "equipped": {
-      "name": "PlushPepe #1412",
-      "slug": "PlushPepe-1412",
-      "sell": 3900.0
-    }
+    "avatar": "https://t.me/i/userpic/320/Darkwqqw.jpg",
+    "equipped": null,
+    "equipped_scale": 1.0
   },
   "_users": {
     "8907438590": "Вarkichn",
