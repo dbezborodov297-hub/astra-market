@@ -376,6 +376,30 @@
       ],
       "sell": 22.0,
       "ended_at": 1798273271.6734347
+    },
+    "gw1798273515_793": {
+      "id": "gw1798273515_793",
+      "slug": "WestsideSign-11044",
+      "name": "WestsideSign #11044",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [
+        "8851636989",
+        "7969734487",
+        "8907438590"
+      ],
+      "participants_names": {
+        "8851636989": "Bespredelщik",
+        "7969734487": "kosovaa",
+        "8907438590": "Вarkichn"
+      },
+      "created_at": 1798273515,
+      "ends_at": 1798274415,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": [],
+      "sell": 215.0
     }
   }
 }
