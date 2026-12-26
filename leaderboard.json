@@ -68,5 +68,15 @@
     "level": 1,
     "turnover": 0.0,
     "nft_count": 0
+  },
+  {
+    "id": 7564637761,
+    "name": "Игрок",
+    "avatar": "",
+    "balance": 22.35,
+    "snowflakes": 0,
+    "level": 1,
+    "turnover": 0.0,
+    "nft_count": 1
   }
 ]

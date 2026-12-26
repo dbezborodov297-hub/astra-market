@@ -670,10 +670,13 @@
       },
       "created_at": 1798295510,
       "ends_at": 1798295570,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 46.0
+      "winner_ids": [
+        "7564637761"
+      ],
+      "sell": 46.0,
+      "ended_at": 1798295570.6105568
     }
   },
   "8089517133": {
@@ -683,5 +686,20 @@
     "inventory": [],
     "snowflakes": 0,
     "turnover": 0.0
+  },
+  "7564637761": {
+    "name": "Игрок",
+    "balance": 22.35,
+    "bonus_last": 0,
+    "inventory": [
+      {
+        "name": "PoolFloat #115011",
+        "slug": "PoolFloat-115011",
+        "sell": 46.0
+      }
+    ],
+    "snowflakes": 0,
+    "turnover": 0.0,
+    "avatar": ""
   }
 }
