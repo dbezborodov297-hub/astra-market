@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9046731592:AAEWX2qyT5vqMNt1jYs8RTX720zwvySFBPU"
+BOT_TOKEN = "9046731592:AAEj8P0xYVj2aQnDu_0y97nE7hRRI46v-Ic"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID (админ для розыгрышей) ⬇⬇⬇
@@ -138,7 +138,7 @@ async def periodic_git_sync():
 
 
 def _default_profile(name: str = "Игрок") -> dict:
-    return {"name": name, "balance": 2.5, "bonus_last": 0, "inventory": []}
+    return {"name": name, "balance": 2.5, "bonus_last": 0, "inventory": [], "snowflakes": 0}
 
 
 def _clean_profile(rec: dict) -> dict:
@@ -149,6 +149,7 @@ def _clean_profile(rec: dict) -> dict:
     rec.setdefault("bonus_last", 0)
     if not isinstance(rec.get("inventory"), list):
         rec["inventory"] = []
+    rec.setdefault("snowflakes", 0)
     return rec
 
 
@@ -185,6 +186,16 @@ async def change_balance(uid: int, delta: float, name: str = None) -> float:
         return new_bal
 
 
+async def add_snowflakes(uid: int, amount: int) -> int:
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        p["snowflakes"] = int(p.get("snowflakes", 0)) + int(amount)
+        data[str(uid)] = p
+        _save_raw(data)
+        return p["snowflakes"]
+
+
 async def add_nft_to_inventory(uid: int, item: dict) -> None:
     async with _data_lock:
         data = _load_raw()
@@ -196,7 +207,7 @@ async def add_nft_to_inventory(uid: int, item: dict) -> None:
         _save_raw(data)
 
 
-async def remove_nft_from_inventory(uid: int, idx: int) -> dict:
+async def remove_nft_from_inventory(uid: int, idx: int):
     async with _data_lock:
         data = _load_raw()
         p = _clean_profile(data.get(str(uid)))
@@ -982,7 +993,7 @@ def pick(pool):
 PVP_ROUNDS = 5
 PVP_MAX_PLAYERS = 4
 PVP_MIN_PLAYERS = 2
-PVP_ROUND_DURATION = 5.6  # 5-6 секунд, без задержек
+PVP_ROUND_DURATION = 5.6
 
 pvp_challenges = {}
 pvp_games = {}
@@ -1328,7 +1339,6 @@ async def _pvp_animate_round(game_id: str, game: dict, round_no: int):
     except Exception:
         return
 
-    # Быстрая и ровная анимация: 4 кадра за ~5.6 сек, без рывков
     steps = 4
     total_delay = PVP_ROUND_DURATION
     for i in range(steps):
@@ -1585,11 +1595,203 @@ async def cmd_upgspin(message: Message):
     )
 
 
+# ─── КРАШ-РАКЕТКА ───────────────────────────────────────────
+crash_games = {}       # gid -> dict
+crash_lobbies = {}     # chat_id -> dict
+_crash_seq = 0
+
+CRASH_MIN_PLAYERS = 10
+CRASH_MAX_PLAYERS = 15
+CRASH_LOBBY_SECONDS = random.uniform(5.0, 8.0)
+
+
+def crash_kb(gid: str):
+    kb = InlineKeyboardBuilder()
+    _btn(kb, "🚀 Зайти в игру", callback_data=f"crash_join:{gid}", style="success")
+    _btn(kb, "💰 Забрать", callback_data=f"crash_cashout:{gid}", style="danger")
+    kb.adjust(1)
+    return kb.as_markup()
+
+
+def crash_text(g: dict) -> str:
+    lines = [
+        "🚀 <b>Краш-ракетка</b>",
+        f"━━━━━━━━━━━━━━",
+        f"Множитель: <b>×{fmt(g.get('mult', 1.0))}</b>",
+        f"Игроков: <b>{len(g.get('players', []))} / {CRASH_MAX_PLAYERS}</b>",
+        f"Статус: <b>{'Идёт' if g.get('running') else 'Ожидание'}</b>",
+        "",
+        "👥 <b>Игроки:</b>",
+    ]
+    for p in g.get("players", []):
+        status = "забрал" if p.get("cashed") else ("в игре" if g.get("running") else "ждёт")
+        lines.append(f"• <b>{p['name']}</b> — {fmt(p['bet'])}⭐ ({status})")
+    return "\n".join(lines)
+
+
+async def _crash_loop(gid: str):
+    g = crash_games.get(gid)
+    if not g:
+        return
+    await asyncio.sleep(CRASH_LOBBY_SECONDS)
+    g["running"] = True
+    g["mult"] = 1.0
+    g["started_at"] = time.time()
+
+    crash_point = random.uniform(1.1, 6.0)
+    last_edit = 0
+    while g.get("running"):
+        elapsed = time.time() - g["started_at"]
+        g["mult"] = round(1.0 + elapsed * 0.35, 2)
+        if g["mult"] >= crash_point:
+            g["mult"] = round(crash_point, 2)
+            g["running"] = False
+            g["crashed"] = True
+            break
+        if time.time() - last_edit >= 0.7:
+            last_edit = time.time()
+            try:
+                await bot.edit_message_text(
+                    crash_text(g),
+                    chat_id=g["chat_id"],
+                    message_id=g["message_id"],
+                    reply_markup=crash_kb(gid),
+                )
+            except Exception:
+                pass
+        await asyncio.sleep(0.2)
+
+    # Итог: кто успел забрать — получает; кто нет — теряет ставку.
+    results = []
+    for p in g["players"]:
+        if p.get("cashed"):
+            payout = round(p["bet"] * p.get("cash_mult", 1.0), 2)
+            await change_balance(p["uid"], payout)
+            await add_snowflakes(p["uid"], 1)
+            results.append(f"✅ <b>{p['name']}</b> забрал {fmt(payout)}⭐ (×{fmt(p.get('cash_mult',1.0))})")
+        else:
+            results.append(f"❌ <b>{p['name']}</b> потерял {fmt(p['bet'])}⭐")
+
+    try:
+        await bot.edit_message_text(
+            f"💥 <b>Краш! Ракета взорвалась на ×{fmt(g['mult'])}</b>\n\n" + "\n".join(results),
+            chat_id=g["chat_id"],
+            message_id=g["message_id"],
+        )
+    except Exception:
+        pass
+    crash_games.pop(gid, None)
+
+
+@dp.message(Command("crash"))
+async def cmd_crash(message: Message):
+    global _crash_seq
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer(
+            "🚀 <b>Краш-ракетка</b>\n\n"
+            "Использование: <code>/crash 5</code> — ставка 5⭐\n"
+            "Игра для 10–15 игроков. Через 5–8 секунд ракета стартует.\n"
+            "Каждый может забрать выигрыш в любой момент — пока ракета не взорвалась!\n"
+            "За игру начисляются ❄️ снежинки."
+        )
+        return
+    try:
+        bet = float(args[1].replace(",", "."))
+    except Exception:
+        await message.answer("Неверная ставка. Пример: <code>/crash 5</code>")
+        return
+    if bet <= 0:
+        await message.answer("Ставка должна быть больше 0")
+        return
+
+    bal = await get_balance(uid)
+    if bal < bet:
+        await message.answer(f"Недостаточно ⭐. Баланс: {fmt(bal)}⭐")
+        return
+
+    _crash_seq += 1
+    gid = f"cr{int(time.time())}_{_crash_seq}"
+    g = {
+        "id": gid,
+        "chat_id": message.chat.id,
+        "message_id": None,
+        "players": [
+            {"uid": uid, "name": message.from_user.first_name or "Игрок", "bet": bet, "cashed": False, "cash_mult": 0}
+        ],
+        "running": False,
+        "mult": 1.0,
+        "crashed": False,
+    }
+    crash_games[gid] = g
+    await change_balance(uid, -bet)
+
+    sent = await message.answer(crash_text(g), reply_markup=crash_kb(gid))
+    g["message_id"] = sent.message_id
+    asyncio.create_task(_crash_loop(gid))
+
+
+@dp.callback_query(F.data.startswith("crash_join:"))
+async def cb_crash_join(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    g = crash_games.get(gid)
+    if not g or g.get("running") or g.get("crashed"):
+        await call.answer("Игра уже началась", show_alert=True)
+        return
+    if len(g["players"]) >= CRASH_MAX_PLAYERS:
+        await call.answer("Игроков уже максимум (15)", show_alert=True)
+        return
+    if any(p["uid"] == call.from_user.id for p in g["players"]):
+        await call.answer("Ты уже в игре")
+        return
+    # Ставка такая же, как у создателя
+    base_bet = g["players"][0]["bet"]
+    bal = await get_balance(call.from_user.id)
+    if bal < base_bet:
+        await call.answer(f"Нужно {fmt(base_bet)}⭐", show_alert=True)
+        return
+    await change_balance(call.from_user.id, -base_bet)
+    g["players"].append({
+        "uid": call.from_user.id,
+        "name": call.from_user.first_name or "Игрок",
+        "bet": base_bet,
+        "cashed": False,
+        "cash_mult": 0,
+    })
+    await call.answer("Ты в игре! 🚀")
+    try:
+        await call.message.edit_text(crash_text(g), reply_markup=crash_kb(gid))
+    except Exception:
+        pass
+
+
+@dp.callback_query(F.data.startswith("crash_cashout:"))
+async def cb_crash_cashout(call: CallbackQuery):
+    gid = call.data.split(":")[1]
+    g = crash_games.get(gid)
+    if not g or not g.get("running"):
+        await call.answer("Игра не идёт", show_alert=True)
+        return
+    for p in g["players"]:
+        if p["uid"] == call.from_user.id:
+            if p.get("cashed"):
+                await call.answer("Ты уже забрал", show_alert=True)
+                return
+            p["cashed"] = True
+            p["cash_mult"] = g["mult"]
+            await call.answer(f"Забрано ×{fmt(g['mult'])}! 💰")
+            return
+    await call.answer("Ты не в игре", show_alert=True)
+
+
 # ─── ТЕКСТЫ / КЛАВИАТУРЫ ────────────────────────────────────
 def profile_text(profile: dict) -> str:
     name = profile.get("name", "Игрок")
     bal = profile.get("balance", 2.5)
     inv = len(profile.get("inventory", []))
+    snow = profile.get("snowflakes", 0)
     if bonus_available(profile):
         bonus_line = "🎁 Бонус доступен — /bonus"
     else:
@@ -1599,13 +1801,15 @@ def profile_text(profile: dict) -> str:
         f"━━━━━━━━━━━━━━\n"
         f"👤 <b>{name}</b>\n"
         f"⭐ Баланс: <b>{fmt(bal)}⭐</b>\n"
+        f"❄️ Снежинки: <b>{snow}</b>\n"
         f"🎒 NFT в инвентаре: <b>{inv}</b>\n"
         f"{bonus_line}\n"
         f"━━━━━━━━━━━━━━\n"
         f"<b>Команды:</b>\n"
         f"/cases — кейсы\n"
         f"/mine — минное поле\n"
-        f"/pvp — PvP-дуэль (2–4 игрока)\n"
+        f"/pvp — PvP-дуэль\n"
+        f"/crash — краш-ракетка\n"
         f"/upgrade — улучшение\n"
         f"/giveaways — активные розыгрыши\n"
         f"/join — присоединиться к розыгрышу\n"
@@ -1734,21 +1938,25 @@ async def cmd_mine(message: Message):
     await message.answer(
         f"💣 <b>Минное поле 5×5</b>\n⭐ Баланс: <b>{fmt(bal)}⭐</b>\n\n"
         "Выбери ставку и количество мин, затем начни игру.\n"
-        "Открывай 🔵, не попади на 💥.",
+        "Открой 🔵, не попади на 💥.",
         reply_markup=mine_settings_kb(st),
     )
 
 
-def render_top_table(raw: list) -> str:
+def render_top_table(raw: list, sort_field: str = "balance") -> str:
     lines = []
     lines.append("┌─────┬────────────────┬──────────┐")
-    lines.append("│  #  │     Игрок      │  Баланс  │")
+    header = "│  #  │     Игрок      │  Баланс  │" if sort_field == "balance" else "│  #  │     Игрок      │ Снежинки │"
+    lines.append(header)
     lines.append("├─────┼────────────────┼──────────┤")
     medals = ["🥇", "🥈", "🥉"]
-    for i, (name, bal) in enumerate(raw[:10], start=1):
+    for i, (name, val) in enumerate(raw[:10], start=1):
         place = medals[i - 1] if i <= 3 else f"{i}"
         short_name = (name or "Игрок").replace("\n", " ")[:14]
-        lines.append(f"│ {place:<3} │ {short_name:<14} │ {fmt(bal):>7}⭐ │")
+        if sort_field == "balance":
+            lines.append(f"│ {place:<3} │ {short_name:<14} │ {fmt(val):>7}⭐ │")
+        else:
+            lines.append(f"│ {place:<3} │ {short_name:<14} │ {int(val):>7} ❄️ │")
     lines.append("└─────┴────────────────┴──────────┘")
     return "<pre>" + "\n".join(lines) + "</pre>"
 
@@ -1757,12 +1965,14 @@ def render_top_table(raw: list) -> str:
 async def cmd_top(message: Message):
     await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
     data = _load_raw()
-    items = []
+    stars = []
+    snow = []
     for k, v in data.items():
         if isinstance(v, dict) and not k.startswith("_") and "balance" in v:
-            items.append((v.get("name", "Игрок"), float(v.get("balance", 0))))
+            stars.append((v.get("name", "Игрок"), float(v.get("balance", 0))))
+            snow.append((v.get("name", "Игрок"), int(v.get("snowflakes", 0))))
 
-    if not items:
+    if not stars:
         await message.answer(
             "🏆 <b>Таблица лидеров</b>\n\n"
             "<pre>┌─────┬────────────────┬──────────┐\n"
@@ -1773,12 +1983,13 @@ async def cmd_top(message: Message):
         )
         return
 
-    items.sort(key=lambda x: x[1], reverse=True)
-    table = render_top_table(items)
+    stars.sort(key=lambda x: x[1], reverse=True)
+    snow.sort(key=lambda x: x[1], reverse=True)
+
     await message.answer(
         f"🏆 <b>Таблица лидеров</b>\n\n"
-        f"{table}\n"
-        f"<blockquote>Топ-{min(10, len(items))} игроков · все в ⭐</blockquote>"
+        f"<b>⭐ По звёздам</b>\n{render_top_table(stars, 'balance')}\n\n"
+        f"<b>❄️ Зимнее событие — по снежинкам</b>\n{render_top_table(snow, 'snowflakes')}"
     )
 
 
@@ -1819,6 +2030,7 @@ async def cmd_help(message: Message):
         "/cases — кейсы\n"
         "/mine — минное поле\n"
         "/pvp — PvP-дуэль\n"
+        "/crash — краш-ракетка\n"
         "/upgrade — улучшение\n"
         "/giveaways — активные розыгрыши\n"
         "/join — присоединиться к розыгрышу\n"
@@ -2160,6 +2372,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
                 "/cases — кейсы\n"
                 "/mine — минное поле\n"
                 "/pvp — PvP-дуэль (2–4 игрока)\n"
+                "/crash — краш-ракетка\n"
                 "/upgrade — улучшение\n"
                 "/giveaways — активные розыгрыши\n"
                 "/join — присоединиться к розыгрышу\n"
@@ -2186,6 +2399,7 @@ async def on_startup():
         BotCommand(command="cases", description="Кейсы"),
         BotCommand(command="mine", description="Минное поле"),
         BotCommand(command="pvp", description="PvP-дуэль (2–4 игрока)"),
+        BotCommand(command="crash", description="Краш-ракетка"),
         BotCommand(command="upgrade", description="Улучшение"),
         BotCommand(command="giveaways", description="Активные розыгрыши"),
         BotCommand(command="join", description="Присоединиться к розыгрышу"),
