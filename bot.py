@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8873838451:AAHO1SuhHwQKY5spJu0LZFVWzMc1gz2Xhy0"
+BOT_TOKEN = "8873838451:AAEMxQVTXw2Lvbjbe0v-SJoslcBmi1bAJlk"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -36,8 +36,14 @@ dp = Dispatcher()
 
 DATA_FILE = "data.json"
 LEADERBOARD_FILE = "leaderboard.json"
-BONUS_INTERVAL = 600
-BONUS_AMOUNT = 0.05
+
+# ─── БОНУС ───
+BONUS_INTERVAL = 15 * 60   # 15 минут
+BONUS_AMOUNT = 10.0        # +10⭐
+
+# ─── СТАРТОВЫЙ БАЛАНС ───
+START_BALANCE_MIN = 20.0
+START_BALANCE_MAX = 25.0
 
 _data_lock = asyncio.Lock()
 _dirty = False
@@ -49,7 +55,6 @@ _admin_drafts = {}
 
 # ─── УРОВНИ ─────────────────────────────────────────────────
 def level_requirement(level: int) -> float:
-    """Сколько звёзд оборота нужно для уровня (1 уровень = 1200⭐, дальше рост)."""
     if level <= 0:
         return 0.0
     if level == 1:
@@ -181,19 +186,32 @@ async def git_commit_data(force: bool = False):
         print("git_commit_data error:", e)
 
 
+async def _sync_now():
+    """Мгновенно пушит data.json + leaderboard.json в GitHub."""
+    try:
+        await git_commit_data(force=True)
+    except Exception as e:
+        print("_sync_now error:", e)
+
+
 async def periodic_git_sync():
+    # каждые 30 секунд — быстрее обновляется leaderboard.json
     while True:
-        await asyncio.sleep(120)
+        await asyncio.sleep(30)
         try:
-            await git_commit_data()
+            await _sync_now()
         except Exception as e:
             print("periodic_git_sync error:", e)
+
+
+def _start_balance() -> float:
+    return round(random.uniform(START_BALANCE_MIN, START_BALANCE_MAX), 2)
 
 
 def _default_profile(name: str = "Игрок") -> dict:
     return {
         "name": name,
-        "balance": 2.5,
+        "balance": _start_balance(),
         "bonus_last": 0,
         "inventory": [],
         "snowflakes": 0,
@@ -205,7 +223,8 @@ def _clean_profile(rec: dict) -> dict:
     if not isinstance(rec, dict):
         rec = _default_profile()
     rec.setdefault("name", "Игрок")
-    rec.setdefault("balance", 2.5)
+    if "balance" not in rec:
+        rec["balance"] = _start_balance()
     rec.setdefault("bonus_last", 0)
     if not isinstance(rec.get("inventory"), list):
         rec["inventory"] = []
@@ -231,14 +250,15 @@ async def set_profile(uid: int, profile: dict):
 
 
 async def get_balance(uid: int) -> float:
-    return float(get_profile_sync(uid).get("balance", 2.5))
+    prof = get_profile_sync(uid)
+    return float(prof.get("balance", 0.0))
 
 
 async def change_balance(uid: int, delta: float, name: str = None) -> float:
     async with _data_lock:
         data = _load_raw()
         p = _clean_profile(data.get(str(uid)))
-        new_bal = round(float(p.get("balance", 2.5)) + delta, 2)
+        new_bal = round(float(p.get("balance", 0.0)) + delta, 2)
         p["balance"] = new_bal
         if name:
             p["name"] = name
@@ -622,6 +642,7 @@ async def _finish_giveaway(gid: str):
             )
         except Exception:
             pass
+    await _sync_now()
 
 
 async def _giveaway_timer(gid: str, seconds: int):
@@ -1134,6 +1155,7 @@ async def cb_gw_launch(call: CallbackQuery):
     _admin_drafts.pop(uid, None)
 
     asyncio.create_task(notify_new_giveaway(g))
+    await _sync_now()
 
     try:
         await call.message.edit_text("🚀 Розыгрыш запущен! Уведомления разосланы.")
@@ -1228,6 +1250,7 @@ async def cb_gw_delete(call: CallbackQuery):
         await call.message.edit_text(f"🗑 <b>Розыгрыш удалён</b>\nПриз: {g['name']}")
     except Exception:
         pass
+    await _sync_now()
 
 
 @dp.message(Command("delgiveaway"))
@@ -1247,6 +1270,7 @@ async def cmd_delgiveaway(message: Message):
         return
     await _delete_giveaway(gid, by_admin=True)
     await message.answer(f"🗑 Розыгрыш <b>{g['name']}</b> удалён.")
+    await _sync_now()
 
 
 @dp.message(Command("delallgiveaways"))
@@ -1265,6 +1289,7 @@ async def cmd_delallgiveaways(message: Message):
     for gid in active_ids:
         await _delete_giveaway(gid, by_admin=True)
     await message.answer(f"🗑 Удалено розыгрышей: <b>{len(active_ids)}</b>.")
+    await _sync_now()
 
 
 @dp.message(Command("join"))
@@ -1754,6 +1779,7 @@ async def cb_pvp_start(call: CallbackQuery):
         await change_balance(p["uid"], -bet, p["name"])
         await add_turnover(p["uid"], bet)
     ch["started"] = True
+    await _sync_now()
 
     gid = f"g{int(time.time())}_{random.randint(1000,9999)}"
     g = {
@@ -1883,6 +1909,7 @@ async def cb_pvp_round(call: CallbackQuery):
 
     if g["round"] > PVP_ROUNDS:
         await _pvp_settle(g)
+        await _sync_now()
         lines.append("")
         lines.append(_pvp_finish_text(g))
         try:
@@ -2060,6 +2087,7 @@ async def cmd_upgspin(message: Message):
         f"Шанс: <b>{round(chance*100)}%</b>\n"
         f"Результат: <b>{'Победа! 🎉' if win else 'Проигрыш 😔'}</b>"
     )
+    await _sync_now()
 
 
 # ─── КРАШ-РАКЕТКА ───────────────────────────────────────────
@@ -2193,6 +2221,7 @@ async def _crash_run(gid: str, g: dict):
         f"💥 <b>Краш! Ракета взорвалась на ×{fmt(g['mult'])}</b>\n\n" + "\n".join(results),
         InlineKeyboardBuilder().as_markup(),
     )
+    await _sync_now()
 
 
 @dp.message(Command("crash"))
@@ -2299,17 +2328,17 @@ async def cb_crash_cashout(call: CallbackQuery):
 # ─── ТЕКСТЫ / КЛАВИАТУРЫ ────────────────────────────────────
 def profile_text(profile: dict) -> str:
     name = profile.get("name", "Игрок")
-    bal = profile.get("balance", 2.5)
+    bal = profile.get("balance", 0.0)
     inv = len(profile.get("inventory", []))
     snow = profile.get("snowflakes", 0)
     turnover = float(profile.get("turnover", 0.0))
     lvl = level_from_turnover(turnover)
     if bonus_available(profile):
-        bonus_line = "🎁 Бонус доступен — /bonus"
+        bonus_line = f"🎁 Бонус доступен — /bonus (+{fmt(BONUS_AMOUNT)}⭐)"
     else:
         bonus_line = f"⏳ Бонус через {fmt_time(bonus_left(profile))}"
     return (
-        f"🎮 <b>Astra Market</b>\n"
+        f"🎮 <b>Darkgram</b>\n"
         f"━━━━━━━━━━━━━━\n"
         f"👤 <b>{name}</b>\n"
         f"🏅 Уровень: <b>{lvl}</b>\n"
@@ -2514,16 +2543,17 @@ async def cmd_bonus(message: Message):
     if not bonus_available(p):
         await message.answer(
             f"🎁 Бонус ещё не готов.\nОсталось: <b>{fmt_time(bonus_left(p))}</b>\n"
-            f"⭐ Баланс: <b>{fmt(p.get('balance', 2.5))}⭐</b>"
+            f"⭐ Баланс: <b>{fmt(p.get('balance', 0.0))}⭐</b>"
         )
         return
     p["bonus_last"] = time.time()
-    p["balance"] = round(float(p.get("balance", 2.5)) + BONUS_AMOUNT, 2)
+    p["balance"] = round(float(p.get("balance", 0.0)) + BONUS_AMOUNT, 2)
     await set_profile(uid, p)
     await message.answer(
         f"🎁 Бонус получен: <b>+{fmt(BONUS_AMOUNT)}⭐</b>\n"
         f"⭐ Баланс: <b>{fmt(p['balance'])}⭐</b>"
     )
+    await _sync_now()
 
 
 @dp.message(Command("play"))
@@ -2614,6 +2644,7 @@ async def cmd_gift(message: Message):
         )
     except Exception:
         pass
+    await _sync_now()
 
 
 @dp.message(Command("giftnft"))
@@ -2668,6 +2699,7 @@ async def cmd_giftnft(message: Message):
         )
     except Exception:
         pass
+    await _sync_now()
 
 
 @dp.callback_query(F.data.startswith("case_open:"))
@@ -2696,6 +2728,7 @@ async def cb_case_open(call: CallbackQuery):
             f"⭐ Баланс: <b>{fmt(bal)}⭐</b>"
         )
         await call.answer("Крутим...")
+        await _sync_now()
         return
 
     p = await get_profile(uid)
@@ -2703,7 +2736,7 @@ async def cb_case_open(call: CallbackQuery):
     inv.append({"name": prize["name"], "slug": prize["slug"], "sell": prize["sell"]})
     p["inventory"] = inv
     await set_profile(uid, p)
-    bal = p.get("balance", 2.5)
+    bal = p.get("balance", 0.0)
     new_idx = len(inv) - 1
 
     img = nft_image_url(prize["slug"])
@@ -2721,6 +2754,7 @@ async def cb_case_open(call: CallbackQuery):
 
     await send_photo_safe(call.message.chat.id, img, caption, reply_markup=kb.as_markup(), delete_msg=call.message)
     await call.answer("Подарок!")
+    await _sync_now()
 
 
 @dp.callback_query(F.data.startswith("sell_inv:"))
@@ -2735,7 +2769,7 @@ async def cb_sell_inv(call: CallbackQuery):
             await call.answer("Подарок уже продан", show_alert=True)
             return
         item = inv.pop(idx)
-        p["balance"] = round(float(p.get("balance", 2.5)) + float(item["sell"]), 2)
+        p["balance"] = round(float(p.get("balance", 0.0)) + float(item["sell"]), 2)
         p["inventory"] = inv
         data[str(uid)] = p
         _save_raw(data)
@@ -2748,6 +2782,7 @@ async def cb_sell_inv(call: CallbackQuery):
         f"⭐ Баланс: <b>{fmt(new_bal)}⭐</b>\n"
         f"🎒 Осталось NFT: <b>{len(inv)}</b>"
     )
+    await _sync_now()
 
 
 @dp.callback_query(F.data.startswith("mine_bet:"))
@@ -2813,6 +2848,7 @@ async def cb_mine_start(call: CallbackQuery):
         reply_markup=mine_grid_kb(g),
     )
     await call.answer()
+    await _sync_now()
 
 
 @dp.callback_query(F.data.startswith("mine_click:"))
@@ -2836,6 +2872,7 @@ async def cb_mine_click(call: CallbackQuery):
             reply_markup=mine_grid_kb(g),
         )
         await call.answer("Мина!")
+        await _sync_now()
         return
     g["opened"].add(idx)
     step = mine_step_mult(g["size"], g["mines"])
@@ -2851,6 +2888,7 @@ async def cb_mine_click(call: CallbackQuery):
             f"⭐ Баланс: <b>{fmt(bal)}⭐</b>"
         )
         await call.answer("Победа!")
+        await _sync_now()
         return
     await call.message.edit_text(
         f"💣 <b>Минное поле</b>\n"
@@ -2876,6 +2914,7 @@ async def cb_mine_cashout(call: CallbackQuery):
         f"💰 Забрано <b>{fmt(g['win'])}⭐</b>\n\n⭐ Баланс: <b>{fmt(bal)}⭐</b>"
     )
     await call.answer("Забрано")
+    await _sync_now()
 
 
 @dp.callback_query(F.data == "noop")
@@ -2895,7 +2934,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
         try:
             await bot.send_message(
                 chat.id,
-                "👋 <b>Astra Market</b> на связи!\n\n"
+                "👋 <b>Darkgram</b> на связи!\n\n"
                 "Команды:\n"
                 "/start — профиль\n"
                 "/cases — кейсы\n"
@@ -2921,7 +2960,7 @@ async def on_my_chat_member(event: ChatMemberUpdated):
 async def on_startup():
     await _resume_giveaways()
     await bot.set_chat_menu_button(
-        menu_button=MenuButtonWebApp(text="🎮 Играть", web_app=WebAppInfo(url=WEBAPP_URL))
+        menu_button=MenuButtonWebApp(text="Играть", web_app=WebAppInfo(url=WEBAPP_URL))
     )
     await bot.set_my_commands([
         BotCommand(command="start", description="Профиль"),
