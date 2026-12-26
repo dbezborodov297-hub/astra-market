@@ -21,11 +21,17 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 81.42,
+    "balance": 91.38,
     "bonus_last": 1798263303.396788,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "CandyCane #18422",
+        "slug": "candycane-18422",
+        "sell": 13.2
+      }
+    ],
     "snowflakes": 0,
-    "turnover": 27.0
+    "turnover": 87.0
   },
   "8851636989": {
     "name": "Bespredelщik",
