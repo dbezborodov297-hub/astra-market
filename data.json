@@ -110,7 +110,7 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 235.74,
+    "balance": 301.74,
     "bonus_last": 1798272272.2742226,
     "inventory": [
       {
@@ -121,11 +121,6 @@
       {
         "name": "Voodoo Doll #7864",
         "slug": "voodoodoll-7864",
-        "sell": 66.0
-      },
-      {
-        "name": "Voodoo Doll #16527",
-        "slug": "voodoodoll-16527",
         "sell": 66.0
       },
       {
