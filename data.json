@@ -21,14 +21,9 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 185.43,
+    "balance": 223.93,
     "bonus_last": 1798285601.5600295,
     "inventory": [
-      {
-        "name": "UFC Strike #7227",
-        "slug": "ufcstrike-7227",
-        "sell": 38.5
-      },
       {
         "name": "Lucky Locket #33155",
         "slug": "luckylocket-33155",
@@ -679,8 +674,16 @@
       "chat_id": 8907438590,
       "creator": 8907438590,
       "winners": 1,
-      "participants": [],
-      "participants_names": {},
+      "participants": [
+        "8851636989",
+        "7969734487",
+        "8907438590"
+      ],
+      "participants_names": {
+        "8851636989": "Bespredelщik",
+        "7969734487": "kosovaa",
+        "8907438590": "Вarkichn"
+      },
       "created_at": 1798293527,
       "ends_at": 1798293587,
       "finished": false,
