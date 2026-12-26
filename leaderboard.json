@@ -1,51 +1,72 @@
 [
   {
-    "name": "Вarkichn",
-    "balance": 260.87,
-    "snowflakes": 14,
-    "level": 0,
-    "turnover": 514.0
-  },
-  {
-    "name": "kosovaa",
-    "balance": 548.43,
-    "snowflakes": 0,
-    "level": 0,
-    "turnover": 595.0
-  },
-  {
+    "id": 8851636989,
     "name": "Bespredelщik",
+    "avatar": "",
     "balance": 510.74,
     "snowflakes": 2,
-    "level": 0,
-    "turnover": 922.0
+    "level": 1,
+    "turnover": 922.0,
+    "nft_count": 0
   },
   {
+    "id": 7969734487,
+    "name": "kosovaa",
+    "avatar": "",
+    "balance": 548.43,
+    "snowflakes": 0,
+    "level": 1,
+    "turnover": 595.0,
+    "nft_count": 8
+  },
+  {
+    "id": 8907438590,
+    "name": "Вarkichn",
+    "avatar": "",
+    "balance": 260.87,
+    "snowflakes": 14,
+    "level": 1,
+    "turnover": 514.0,
+    "nft_count": 1
+  },
+  {
+    "id": 8873673604,
     "name": "Wweqww",
+    "avatar": "",
     "balance": 9.0,
     "snowflakes": 0,
-    "level": 0,
-    "turnover": 0.0
+    "level": 1,
+    "turnover": 0.0,
+    "nft_count": 2
   },
   {
+    "id": 8205354321,
     "name": "Зебра",
+    "avatar": "",
     "balance": 49.24,
     "snowflakes": 0,
-    "level": 0,
-    "turnover": 0.0
+    "level": 1,
+    "turnover": 0.0,
+    "nft_count": 0
   },
   {
+    "id": 7117203529,
     "name": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉",
+    "avatar": "",
     "balance": 52.33,
     "snowflakes": 0,
-    "level": 0,
-    "turnover": 0.0
+    "level": 1,
+    "turnover": 0.0,
+    "nft_count": 1
   },
   {
+    "id": 8089517133,
     "name": "Julia💋❤️ྀི",
+    "avatar": "",
     "balance": 22.55,
     "snowflakes": 0,
-    "level": 0,
-    "turnover": 0.0
+    "level": 1,
+    "turnover": 0.0,
+    "nft_count": 0
   }
 ]
