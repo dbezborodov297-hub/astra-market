@@ -1,22 +1,11 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 68.07,
-    "bonus_last": 1798263373.6862886,
-    "inventory": [
-      {
-        "name": "HolidayDrink #36180",
-        "slug": "HolidayDrink-36180",
-        "sell": 14.0
-      },
-      {
-        "name": "HolidayDrink #74731",
-        "slug": "HolidayDrink-74731",
-        "sell": 14.39
-      }
-    ],
+    "balance": 91.18,
+    "bonus_last": 1798277076.4304101,
+    "inventory": [],
     "snowflakes": 12,
-    "turnover": 187.0
+    "turnover": 200.5
   },
   "_users": {
     "8907438590": "Вarkichn",
