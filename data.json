@@ -21,14 +21,9 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 90.83,
+    "balance": 110.63,
     "bonus_last": 1798285601.5600295,
     "inventory": [
-      {
-        "name": "HangingStar #34800",
-        "slug": "hangingstar-34800",
-        "sell": 19.8
-      },
       {
         "name": "UFC Strike #7227",
         "slug": "ufcstrike-7227",
