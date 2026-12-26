@@ -3,7 +3,13 @@
     "name": "Вarkichn",
     "balance": 177.77,
     "bonus_last": 1798277076.4304101,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "MythMask #111182",
+        "slug": "MythMask-111182",
+        "sell": 35.0
+      }
+    ],
     "snowflakes": 14,
     "turnover": 480.5
   },
@@ -21,7 +27,7 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 8.41,
+    "balance": 15.0,
     "bonus_last": 1798285601.5600295,
     "inventory": [
       {
@@ -60,11 +66,6 @@
         "sell": 19.8
       },
       {
-        "name": "HolidayDrink #84346",
-        "slug": "holidaydrink-84346",
-        "sell": 16.5
-      },
-      {
         "name": "HangingStar #34800",
         "slug": "hangingstar-34800",
         "sell": 19.8
@@ -73,10 +74,25 @@
         "name": "Fine Pen #3963",
         "slug": "finepen-3963",
         "sell": 27.5
+      },
+      {
+        "name": "Lucky Locket #18201",
+        "slug": "luckylocket-18201",
+        "sell": 49.5
+      },
+      {
+        "name": "Fine Pen #22177",
+        "slug": "finepen-22177",
+        "sell": 27.5
+      },
+      {
+        "name": "Fine Pen #37749",
+        "slug": "finepen-37749",
+        "sell": 27.5
       }
     ],
     "snowflakes": 0,
-    "turnover": 326.0
+    "turnover": 360.0
   },
   "8851636989": {
     "name": "Bespredelщik",
@@ -574,10 +590,13 @@
       },
       "created_at": 1798286049,
       "ends_at": 1798286109,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 35.0
+      "winner_ids": [
+        "8907438590"
+      ],
+      "sell": 35.0,
+      "ended_at": 1798286109.5782542
     }
   },
   "8089517133": {
