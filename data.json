@@ -166,7 +166,7 @@
       "participants_names": {},
       "created_at": 1798263650,
       "ends_at": 1798267250,
-      "finished": false,
+      "finished": true,
       "deleted": false,
       "winner_ids": []
     },
@@ -187,9 +187,12 @@
       },
       "created_at": 1798263670,
       "ends_at": 1798267270,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": []
+      "winner_ids": [
+        "7969734487"
+      ],
+      "ended_at": 1798267270.3530257
     },
     "gw1798265558_550": {
       "id": "gw1798265558_550",
