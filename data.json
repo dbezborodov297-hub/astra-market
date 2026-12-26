@@ -60,7 +60,7 @@
   },
   "8873673604": {
     "name": "Wweqww",
-    "balance": 100.0,
+    "balance": 70.0,
     "bonus_last": 0,
     "inventory": [
       {
@@ -75,7 +75,10 @@
       }
     ],
     "snowflakes": 0,
-    "turnover": 1000.0
+    "turnover": 1100.0,
+    "avatar": "https://t.me/i/userpic/320/Cxvaqpq.jpg",
+    "equipped": null,
+    "equipped_scale": 1.0
   },
   "8205354321": {
     "name": "Зебра",
