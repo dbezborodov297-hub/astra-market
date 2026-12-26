@@ -1,22 +1,11 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 21.8,
+    "balance": 333.8,
     "bonus_last": 1798303355.983165,
-    "inventory": [
-      {
-        "name": "PoolFloat #115011",
-        "slug": "PoolFloat-115011",
-        "sell": 46.0
-      },
-      {
-        "name": "Voodoo Doll #16527",
-        "slug": "voodoodoll-16527",
-        "sell": 66.0
-      }
-    ],
+    "inventory": [],
     "snowflakes": 14,
-    "turnover": 3254.5,
+    "turnover": 3304.5,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_0.jpg"
   },
   "_users": {
@@ -44,7 +33,7 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 192.61,
+    "balance": 100.66,
     "bonus_last": 1798302326.0583057,
     "inventory": [
       {
@@ -141,10 +130,20 @@
         "name": "Diamond Ring #17084",
         "slug": "diamondring-17084",
         "sell": 88.0
+      },
+      {
+        "name": "SwissWatch #16036",
+        "slug": "swisswatch-16036",
+        "sell": 320.0
+      },
+      {
+        "name": "Voodoo Doll #7864",
+        "slug": "voodoodoll-7864",
+        "sell": 66.0
       }
     ],
     "snowflakes": 2,
-    "turnover": 3775.0,
+    "turnover": 3994.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_3.jpg"
   },
   "8873673604": {
