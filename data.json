@@ -27,7 +27,7 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 73.93,
+    "balance": 67.93,
     "bonus_last": 1798285601.5600295,
     "inventory": [
       {
@@ -129,10 +129,15 @@
         "name": "Fine Pen #39749",
         "slug": "finepen-39749",
         "sell": 27.5
+      },
+      {
+        "name": "Diamond Ring #17084",
+        "slug": "diamondring-17084",
+        "sell": 88.0
       }
     ],
     "snowflakes": 0,
-    "turnover": 558.0
+    "turnover": 564.0
   },
   "8851636989": {
     "name": "Bespredelщik",
