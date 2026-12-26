@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 17.62,
+    "balance": 23.32,
     "bonus_last": 1798207113.4023871,
     "inventory": [
       {
@@ -20,7 +20,7 @@
         "sell": 66.0
       }
     ],
-    "snowflakes": 4
+    "snowflakes": 6
   },
   "_users": {
     "8907438590": "Вarkichn",
@@ -42,9 +42,10 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 0.55,
+    "balance": 20.55,
     "bonus_last": 1798213547.8587098,
-    "inventory": []
+    "inventory": [],
+    "snowflakes": 0
   },
   "8873673604": {
     "name": "Wweqww",
