@@ -22,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8873838451:AAG9FnPvlU5dNeE8fHb7g9KCF2uauPBkIMk"
+BOT_TOKEN = "8873838451:AAH_yRx-tyFf-FOobOaLdlt-GyW9320KS1g"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -271,6 +271,43 @@ async def remove_nft_from_inventory(uid: int, idx: int):
         data[str(uid)] = p
         _save_raw(data)
         return item
+
+
+async def register_user(user_id: int, name: str):
+    async with _data_lock:
+        data = _load_raw()
+        key = str(user_id)
+        p = _clean_profile(data.get(key))
+        if name:
+            p["name"] = name
+        data[key] = p
+        users = data.get("_users")
+        if not isinstance(users, dict):
+            users = {}
+        users[key] = name or p.get("name", "Игрок")
+        data["_users"] = users
+        _save_raw(data)
+
+
+async def add_chat(chat_id: int, title: str):
+    async with _data_lock:
+        data = _load_raw()
+        chats = data.get("_chats")
+        if not isinstance(chats, dict):
+            chats = {}
+        chats[str(chat_id)] = title
+        data["_chats"] = chats
+        _save_raw(data)
+
+
+async def remove_chat(chat_id: int):
+    async with _data_lock:
+        data = _load_raw()
+        chats = data.get("_chats")
+        if isinstance(chats, dict) and str(chat_id) in chats:
+            del chats[str(chat_id)]
+            data["_chats"] = chats
+            _save_raw(data)
 
 
 # ─── УРОВНИ ─────────────────────────────────────────────────
@@ -863,7 +900,6 @@ async def cb_upg_spin(call: CallbackQuery):
             await call.answer("NFT не найден", show_alert=True)
             return
 
-    # анимация
     frames = ["🎡", "🎢", "🎠", "🎡", "🎢"]
     for fr in frames:
         try:
@@ -879,7 +915,6 @@ async def cb_upg_spin(call: CallbackQuery):
         if st.get("target_type") == "stars":
             await change_balance(uid, target_val)
         else:
-            await message_ans = None
             try:
                 await call.message.answer("🎁 Ты улучшил NFT до цели!")
             except Exception:
