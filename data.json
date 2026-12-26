@@ -1,18 +1,13 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 95.07,
+    "balance": 745.07,
     "bonus_last": 1798277076.4304101,
     "inventory": [
       {
         "name": "IonGem #529",
         "slug": "IonGem-529",
         "sell": 199.0
-      },
-      {
-        "name": "GemSignet #3605",
-        "slug": "GemSignet-3605",
-        "sell": 650.0
       }
     ],
     "snowflakes": 14,
@@ -738,7 +733,7 @@
   },
   "7295349087": {
     "name": "#🕊️𝓂𝓎_ℒ𝒾𝓉𝓉𝓁ℯ_𝓈𝓊𝓃🌞",
-    "balance": 18.98,
+    "balance": 8.98,
     "bonus_last": 0,
     "inventory": [],
     "snowflakes": 0,
