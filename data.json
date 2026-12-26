@@ -90,15 +90,9 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 433.74,
+    "balance": 510.74,
     "bonus_last": 1798272272.2742226,
-    "inventory": [
-      {
-        "name": "Rare Bird #3754",
-        "slug": "rarebird-3754",
-        "sell": 77.0
-      }
-    ],
+    "inventory": [],
     "snowflakes": 2,
     "turnover": 922.0
   },
