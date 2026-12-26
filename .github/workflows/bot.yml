@@ -1,15 +1,16 @@
 name: Bot
 
 on:
-  push:
-    paths-ignore:
-      - 'data.json'
+  workflow_dispatch:
   schedule:
     - cron: "0 */6 * * *"
-  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: darkgram-bot
+  cancel-in-progress: true
 
 jobs:
   run:
@@ -27,13 +28,5 @@ jobs:
       - run: pip install aiogram==3.7.0
 
       - run: python bot.py
-
-      - name: Save data.json
-        if: always()
-        run: |
-          git config user.name "astra-bot"
-          git config user.email "bot@astra.local"
-          git add data.json || true
-          git diff --cached --quiet || git commit -m "update data [skip ci]"
-          git pull --rebase origin main || true
-          git push origin HEAD:main || true
+        env:
+          GITHUB_ACTIONS: "true"
