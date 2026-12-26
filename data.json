@@ -432,14 +432,38 @@
       "chat_id": 8907438590,
       "creator": 8907438590,
       "winners": 1,
-      "participants": [],
-      "participants_names": {},
+      "participants": [
+        "8907438590"
+      ],
+      "participants_names": {
+        "8907438590": "Вarkichn"
+      },
       "created_at": 1798274999,
       "ends_at": 1798276199,
       "finished": false,
       "deleted": false,
       "winner_ids": [],
       "sell": 14.0
+    },
+    "gw1798275041_994": {
+      "id": "gw1798275041_994",
+      "slug": "HolidayDrink-74731",
+      "name": "HolidayDrink #74731",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [
+        "8907438590"
+      ],
+      "participants_names": {
+        "8907438590": "Вarkichn"
+      },
+      "created_at": 1798275041,
+      "ends_at": 1798276241,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": [],
+      "sell": 14.39
     }
   },
   "8089517133": {
