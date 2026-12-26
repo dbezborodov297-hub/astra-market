@@ -35,7 +35,13 @@
     "name": "Bespredelщik",
     "balance": 0.0,
     "bonus_last": 1798272272.2742226,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "WestsideSign #11044",
+        "slug": "WestsideSign-11044",
+        "sell": 215.0
+      }
+    ],
     "snowflakes": 2
   },
   "8873673604": {
@@ -410,10 +416,13 @@
       },
       "created_at": 1798273515,
       "ends_at": 1798274415,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 215.0
+      "winner_ids": [
+        "8851636989"
+      ],
+      "sell": 215.0,
+      "ended_at": 1798274415.813198
     }
   },
   "8089517133": {
