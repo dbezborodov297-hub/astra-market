@@ -1,20 +1,9 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 46.65,
+    "balance": 83.95,
     "bonus_last": 1798263373.6862886,
-    "inventory": [
-      {
-        "name": "JellyBunny #55233",
-        "slug": "JellyBunny-55233",
-        "sell": 15.3
-      },
-      {
-        "name": "CloverPin #58750",
-        "slug": "CloverPin-58750",
-        "sell": 22.0
-      }
-    ],
+    "inventory": [],
     "snowflakes": 10
   },
   "_users": {
@@ -70,7 +59,14 @@
     "name": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉",
     "balance": 52.33,
     "bonus_last": 1798204270.3290923,
-    "inventory": []
+    "inventory": [
+      {
+        "name": "SignetRing #11698",
+        "slug": "SignetRing-11698",
+        "sell": 54.2
+      }
+    ],
+    "snowflakes": 0
   },
   "_giveaways": {
     "gw1798202697_667": {
@@ -321,10 +317,13 @@
       },
       "created_at": 1798272026,
       "ends_at": 1798273303,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 54.2
+      "winner_ids": [
+        "7117203529"
+      ],
+      "sell": 54.2,
+      "ended_at": 1798273303.599945
     },
     "gw1798272276_214": {
       "id": "gw1798272276_214",
