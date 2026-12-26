@@ -3,11 +3,21 @@
     "name": "Вarkichn",
     "balance": 100.0,
     "bonus_last": 0,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "DurovsGlasses #1238",
+        "slug": "DurovsGlasses-1238",
+        "sell": 4800.0
+      }
+    ],
     "snowflakes": 0,
     "turnover": 1000.0,
     "avatar": "https://t.me/i/userpic/320/Darkwqqw.jpg",
-    "equipped": null,
+    "equipped": {
+      "name": "DurovsGlasses #1238",
+      "slug": "DurovsGlasses-1238",
+      "sell": 4800.0
+    },
     "equipped_scale": 1.0
   },
   "_users": {
