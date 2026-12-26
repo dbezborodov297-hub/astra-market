@@ -1,11 +1,11 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 53.4,
+    "balance": 85.4,
     "bonus_last": 1798277076.4304101,
     "inventory": [],
     "snowflakes": 14,
-    "turnover": 2409.5,
+    "turnover": 2429.5,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_0.jpg"
   },
   "_users": {
@@ -700,6 +700,26 @@
       ],
       "sell": 650.0,
       "ended_at": 1798296795.8109531
+    },
+    "gw1798300318_250": {
+      "id": "gw1798300318_250",
+      "slug": "SwissWatch-19682",
+      "name": "SwissWatch #19682",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [
+        "8907438590"
+      ],
+      "participants_names": {
+        "8907438590": "Вarkichn"
+      },
+      "created_at": 1798300318,
+      "ends_at": 1798300918,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": [],
+      "sell": 285.0
     }
   },
   "8089517133": {
