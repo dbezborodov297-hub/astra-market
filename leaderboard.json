@@ -3,11 +3,21 @@
     "id": 7969734487,
     "name": "kosovaa",
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_2.jpg",
-    "balance": 977.81,
+    "balance": 1383.81,
     "snowflakes": 0,
     "level": 2,
-    "turnover": 3380.0,
-    "nft_count": 5
+    "turnover": 3880.0,
+    "nft_count": 0
+  },
+  {
+    "id": 8851636989,
+    "name": "Bespredelщik",
+    "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_3.jpg",
+    "balance": 200.61,
+    "snowflakes": 2,
+    "level": 2,
+    "turnover": 3487.0,
+    "nft_count": 19
   },
   {
     "id": 8907438590,
@@ -18,16 +28,6 @@
     "level": 2,
     "turnover": 3129.5,
     "nft_count": 1
-  },
-  {
-    "id": 8851636989,
-    "name": "Bespredelщik",
-    "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_3.jpg",
-    "balance": 96.61,
-    "snowflakes": 2,
-    "level": 2,
-    "turnover": 2983.0,
-    "nft_count": 18
   },
   {
     "id": 7564637761,
