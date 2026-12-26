@@ -3,7 +3,13 @@
     "name": "Вarkichn",
     "balance": 70.71,
     "bonus_last": 1798263373.6862886,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "HolidayDrink #36180",
+        "slug": "HolidayDrink-36180",
+        "sell": 14.0
+      }
+    ],
     "snowflakes": 11,
     "turnover": 0.0
   },
@@ -440,10 +446,13 @@
       },
       "created_at": 1798274999,
       "ends_at": 1798276199,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 14.0
+      "winner_ids": [
+        "8907438590"
+      ],
+      "sell": 14.0,
+      "ended_at": 1798276199.9308453
     },
     "gw1798275041_994": {
       "id": "gw1798275041_994",
