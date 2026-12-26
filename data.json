@@ -3,13 +3,7 @@
     "name": "Вarkichn",
     "balance": 177.77,
     "bonus_last": 1798277076.4304101,
-    "inventory": [
-      {
-        "name": "MythMask #111182",
-        "slug": "MythMask-111182",
-        "sell": 35.0
-      }
-    ],
+    "inventory": [],
     "snowflakes": 14,
     "turnover": 480.5
   },
@@ -27,7 +21,7 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 15.0,
+    "balance": 6.59,
     "bonus_last": 1798285601.5600295,
     "inventory": [
       {
@@ -89,10 +83,25 @@
         "name": "Fine Pen #37749",
         "slug": "finepen-37749",
         "sell": 27.5
+      },
+      {
+        "name": "Lucky Locket #18201",
+        "slug": "luckylocket-18201",
+        "sell": 49.5
+      },
+      {
+        "name": "MythMask #111182",
+        "slug": "MythMask-111182",
+        "sell": 35.0
+      },
+      {
+        "name": "HolidayDrink #84346",
+        "slug": "holidaydrink-84346",
+        "sell": 16.5
       }
     ],
     "snowflakes": 0,
-    "turnover": 360.0
+    "turnover": 409.0
   },
   "8851636989": {
     "name": "Bespredelщik",
