@@ -3,7 +3,13 @@
     "name": "Вarkichn",
     "balance": 177.77,
     "bonus_last": 1798277076.4304101,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "SnoopCigar #64833",
+        "slug": "SnoopCigar-64833",
+        "sell": 62.0
+      }
+    ],
     "snowflakes": 14,
     "turnover": 480.5
   },
@@ -626,10 +632,13 @@
       },
       "created_at": 1798286383,
       "ends_at": 1798286683,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 62.0
+      "winner_ids": [
+        "8907438590"
+      ],
+      "sell": 62.0,
+      "ended_at": 1798286683.5398543
     }
   },
   "8089517133": {
