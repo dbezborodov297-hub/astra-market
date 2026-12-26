@@ -21,7 +21,7 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 278.93,
+    "balance": 295.43,
     "bonus_last": 1798285601.5600295,
     "inventory": [
       {
@@ -53,11 +53,6 @@
         "name": "MythMask #111182",
         "slug": "MythMask-111182",
         "sell": 35.0
-      },
-      {
-        "name": "HolidayDrink #84346",
-        "slug": "holidaydrink-84346",
-        "sell": 16.5
       },
       {
         "name": "HangingStar #34800",
