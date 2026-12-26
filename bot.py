@@ -4,7 +4,6 @@ import json
 import random
 import time
 import re
-import math
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
@@ -23,7 +22,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8706998547:AAERrDmoGxdLSehHBBTdxmybTg2O8vELOg8"
+BOT_TOKEN = "8873838451:AAHO1SuhHwQKY5spJu0LZFVWzMc1gz2Xhy0"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -36,10 +35,9 @@ bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTM
 dp = Dispatcher()
 
 DATA_FILE = "data.json"
+LEADERBOARD_FILE = "leaderboard.json"
 BONUS_INTERVAL = 600
 BONUS_AMOUNT = 0.05
-MAX_LEVEL = 85
-LEVEL_BASE = 1200.0  # оборот для 1 уровня
 
 _data_lock = asyncio.Lock()
 _dirty = False
@@ -47,6 +45,32 @@ _dirty = False
 giveaways = {}
 _giveaway_tasks = {}
 _admin_drafts = {}
+
+
+# ─── УРОВНИ ─────────────────────────────────────────────────
+def level_requirement(level: int) -> float:
+    """Сколько звёзд оборота нужно для уровня (1 уровень = 1200⭐, дальше рост)."""
+    if level <= 0:
+        return 0.0
+    if level == 1:
+        return 1200.0
+    req = 1200.0
+    for i in range(2, level + 1):
+        factor = 1.0 + 0.12 * (1.0 - (i - 2) * 0.008)
+        req *= factor
+    return round(req, 2)
+
+
+def level_from_turnover(turnover: float) -> int:
+    lvl = 0
+    total_needed = 0.0
+    for i in range(1, 86):
+        total_needed += level_requirement(i)
+        if turnover >= total_needed:
+            lvl = i
+        else:
+            break
+    return lvl
 
 
 def _btn(kb: InlineKeyboardBuilder, text: str, callback_data: str = None, url: str = None):
@@ -65,7 +89,6 @@ def nft_link(slug: str) -> str:
 
 
 async def fetch_nft_price_stars(slug: str) -> float:
-    """Авто-оценка NFT в звёздах через Telegram API, fallback 15–35⭐."""
     if not slug:
         return 15.0
     try:
@@ -79,50 +102,6 @@ async def fetch_nft_price_stars(slug: str) -> float:
     base = 15.0
     seed = sum(ord(c) for c in slug.lower())
     return round(base + (seed % 200) / 10.0, 2)
-
-
-# ─── УРОВНИ ──────────────────────────────────────────────────
-def level_requirement(level: int) -> float:
-    """Сколько звёзд оборота нужно для достижения уровня (с 1 по 85).
-    Уровень 1 = 1200 звёзд, дальше растёт."""
-    if level <= 0:
-        return 0.0
-    if level == 1:
-        return LEVEL_BASE
-    # прогрессия: каждый следующий уровень требует примерно на 8-12% больше
-    req = LEVEL_BASE
-    for i in range(2, level + 1):
-        # плавное нарастание: 1.12, 1.13, ... с небольшим замедлением
-        factor = 1.0 + 0.12 * (1.0 - (i - 2) * 0.008)
-        req *= factor
-    return round(req, 2)
-
-
-def level_from_turnover(turnover: float) -> int:
-    """Определить уровень по накопленному обороту."""
-    lvl = 0
-    total_needed = 0.0
-    for i in range(1, MAX_LEVEL + 1):
-        total_needed += level_requirement(i)
-        if turnover >= total_needed:
-            lvl = i
-        else:
-            break
-    return lvl
-
-
-def level_progress(turnover: float):
-    """Вернуть (уровень, текущий оборот в уровне, нужно для следующего)."""
-    lvl = 0
-    total_needed = 0.0
-    for i in range(1, MAX_LEVEL + 1):
-        req = level_requirement(i)
-        if turnover >= total_needed + req:
-            total_needed += req
-            lvl = i
-        else:
-            return lvl, round(turnover - total_needed, 2), req
-    return MAX_LEVEL, round(turnover - total_needed, 2), 0.0
 
 
 def _load_raw() -> dict:
@@ -156,6 +135,28 @@ async def _run_git(*args):
     return proc.returncode, out.decode(errors="ignore"), err.decode(errors="ignore")
 
 
+async def export_leaderboard():
+    """Создаёт leaderboard.json с топ-50 игроков для HTML-таблицы."""
+    data = _load_raw()
+    rows = []
+    for k, v in data.items():
+        if isinstance(v, dict) and not k.startswith("_") and "balance" in v:
+            turnover = float(v.get("turnover", 0.0))
+            rows.append({
+                "name": v.get("name", "Игрок"),
+                "balance": round(float(v.get("balance", 0)), 2),
+                "snowflakes": int(v.get("snowflakes", 0)),
+                "level": level_from_turnover(turnover),
+                "turnover": round(turnover, 2),
+            })
+    rows.sort(key=lambda x: x["level"], reverse=True)
+    try:
+        with open(LEADERBOARD_FILE, "w", encoding="utf-8") as f:
+            json.dump(rows[:50], f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print("export_leaderboard error:", e)
+
+
 async def git_commit_data(force: bool = False):
     global _dirty
     if not force and not _dirty:
@@ -164,9 +165,10 @@ async def git_commit_data(force: bool = False):
         _dirty = False
         return
     try:
+        await export_leaderboard()
         await _run_git("config", "user.name", "astra-bot")
         await _run_git("config", "user.email", "bot@astra.local")
-        await _run_git("add", DATA_FILE)
+        await _run_git("add", DATA_FILE, LEADERBOARD_FILE)
         code, _, _ = await _run_git("diff", "--cached", "--quiet")
         if code != 0:
             await _run_git("commit", "-m", "update data [skip ci]")
@@ -246,7 +248,6 @@ async def change_balance(uid: int, delta: float, name: str = None) -> float:
 
 
 async def add_turnover(uid: int, amount: float) -> float:
-    """Добавить оборот (при ставках/покупках кейсов)."""
     if amount <= 0:
         return 0.0
     async with _data_lock:
@@ -776,7 +777,6 @@ async def cb_gw_cancel(call: CallbackQuery):
         pass
 
 
-# ─── ПОШАГОВОЕ СОЗДАНИЕ РОЗЫГРЫША (ЦЕНА + ВРЕМЯ В МИНУТАХ) ───
 def _draft_price_kb():
     kb = InlineKeyboardBuilder()
     _btn(kb, "🤖 Авто-оценка", callback_data="gw_auto_price")
@@ -1341,7 +1341,6 @@ async def cmd_giveaways(message: Message):
 
 
 # ─── КЕЙСЫ ───────────────────────────────────────────────────
-# ─── ИЗМЕНЕНО: обновлены цены кейсов ───
 CASES = {
     "1": {"name": "Кейс 1", "price": 1.0, "pool": [
         {"name": "Vice Cream #116662", "type": "nft", "sell": 9.9, "weight": 2, "slug": "vicecream-116662"},
@@ -1430,7 +1429,6 @@ CASES = {
 
 
 def _nft_bonus_multiplier(uid: int) -> float:
-    """Множитель шанса NFT: +25% базово, +35% для уровней 45–55."""
     profile = get_profile_sync(uid)
     turnover = float(profile.get("turnover", 0.0))
     lvl = level_from_turnover(turnover)
@@ -1440,7 +1438,6 @@ def _nft_bonus_multiplier(uid: int) -> float:
 
 
 def pick(pool, nft_bonus: float = 1.0):
-    """Выбор приза с учётом бонуса на NFT."""
     adjusted = []
     for p in pool:
         w = p["weight"]
@@ -2065,7 +2062,7 @@ async def cmd_upgspin(message: Message):
     )
 
 
-# ─── КРАШ-РАКЕТКА (ОБНОВЛЕНО: ВСЕГДА 35 СЕК) ───────────────
+# ─── КРАШ-РАКЕТКА ───────────────────────────────────────────
 crash_games = {}
 _crash_seq = 0
 
@@ -2124,7 +2121,6 @@ async def _safe_edit_crash(g: dict, text: str, kb):
 
 
 async def _crash_lobby(gid: str):
-    """Лобби всегда ждёт полные 35 секунд, даже если игрок один."""
     g = crash_games.get(gid)
     if not g:
         return
@@ -2308,23 +2304,16 @@ def profile_text(profile: dict) -> str:
     snow = profile.get("snowflakes", 0)
     turnover = float(profile.get("turnover", 0.0))
     lvl = level_from_turnover(turnover)
-    lvl_now, prog_cur, prog_need = level_progress(turnover)
     if bonus_available(profile):
         bonus_line = "🎁 Бонус доступен — /bonus"
     else:
         bonus_line = f"⏳ Бонус через {fmt_time(bonus_left(profile))}"
-    if lvl >= MAX_LEVEL:
-        lvl_line = f"🏅 Уровень: <b>{MAX_LEVEL}</b> (максимум)"
-    else:
-        lvl_line = (
-            f"🏅 Уровень: <b>{lvl}</b>\n"
-            f"📈 Оборот в уровне: <b>{fmt(prog_cur)}/{fmt(prog_need)}⭐</b>"
-        )
     return (
         f"🎮 <b>Astra Market</b>\n"
         f"━━━━━━━━━━━━━━\n"
         f"👤 <b>{name}</b>\n"
-        f"{lvl_line}\n"
+        f"🏅 Уровень: <b>{lvl}</b>\n"
+        f"📈 Оборот: <b>{fmt(turnover)}⭐</b>\n"
         f"⭐ Баланс: <b>{fmt(bal)}⭐</b>\n"
         f"❄️ Снежинки: <b>{snow}</b>\n"
         f"🎒 NFT в инвентаре: <b>{inv}</b>\n"
@@ -2496,8 +2485,7 @@ async def cmd_top(message: Message):
             name = v.get("name", "Игрок")
             stars.append((name, float(v.get("balance", 0))))
             snow.append((name, int(v.get("snowflakes", 0))))
-            lvl = level_from_turnover(float(v.get("turnover", 0.0)))
-            levels.append((name, lvl))
+            levels.append((name, level_from_turnover(float(v.get("turnover", 0.0)))))
 
     if not stars:
         await message.answer(
@@ -2971,6 +2959,7 @@ async def main():
             await dp.stop_polling()
         except Exception:
             pass
+        await export_leaderboard()
         await git_commit_data(force=True)
 
 
