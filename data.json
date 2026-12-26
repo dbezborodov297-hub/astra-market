@@ -46,6 +46,11 @@
         "name": "Vice Cream #86730",
         "slug": "vicecream-86730",
         "sell": 5
+      },
+      {
+        "name": "InputKey #132626",
+        "slug": "InputKey-132626",
+        "sell": 18.11
       }
     ],
     "snowflakes": 0
@@ -300,12 +305,14 @@
       "participants": [
         "8907438590",
         "8851636989",
-        "7117203529"
+        "7117203529",
+        "7969734487"
       ],
       "participants_names": {
         "8907438590": "Вarkichn",
         "8851636989": "Bespredelщik",
-        "7117203529": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉"
+        "7117203529": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉",
+        "7969734487": "kosovaa"
       },
       "created_at": 1798272026,
       "ends_at": 1798293626,
@@ -333,10 +340,13 @@
       },
       "created_at": 1798272276,
       "ends_at": 1798272876,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 18.11
+      "winner_ids": [
+        "8873673604"
+      ],
+      "sell": 18.11,
+      "ended_at": 1798272876.178456
     }
   }
 }
