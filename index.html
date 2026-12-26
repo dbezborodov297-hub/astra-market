@@ -2,506 +2,640 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Darkgram — Player Tournament</title>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Таблица лидеров — Зима</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    background: #040a12;
-    color: #eaf3ff;
-    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
+  :root {
+    --bg-1: #030a14;
+    --stroke: rgba(190, 225, 255, 0.22);
+    --stroke-soft: rgba(190, 225, 255, 0.12);
+    --text: #eef7ff;
+    --text-dim: rgba(230, 245, 255, 0.65);
+    --text-mute: rgba(230, 245, 255, 0.42);
+    --ice: #9fd8ff;
+    --radius-lg: 24px;
+    --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
   }
 
-  /* ─── ФОН ─── */
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html { width: 100%; background: var(--bg-1); }
+
+  body {
+    width: 100vw; min-width: 100vw; min-height: 100vh;
+    background: var(--bg-1); color: var(--text);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    position: relative; overflow-x: hidden;
+    padding: 18px 12px 64px;
+  }
+
   .bg {
-    position: fixed; inset: 0; z-index: 0;
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
     background:
-      radial-gradient(900px 500px at 30% 0%, rgba(56, 120, 200, 0.35), transparent 65%),
-      radial-gradient(700px 500px at 90% 40%, rgba(120, 180, 255, 0.18), transparent 60%),
-      linear-gradient(180deg, #071526 0%, #040e19 58%, #02070f 100%);
-    pointer-events: none;
+      radial-gradient(900px 600px at 50% -10%, rgba(80, 150, 230, 0.35), transparent 60%),
+      radial-gradient(700px 500px at 10% 20%, rgba(50, 110, 200, 0.25), transparent 60%),
+      radial-gradient(700px 500px at 90% 30%, rgba(120, 180, 255, 0.18), transparent 60%),
+      linear-gradient(180deg, #030a14 0%, #061326 55%, #02060e 100%);
   }
   .bg::before, .bg::after {
-    content: ""; position: absolute; bottom: 0; width: 44%; height: 56%;
-    background: #030b16;
-    clip-path: polygon(
-      50% 0%, 58% 12%, 53% 12%, 64% 28%, 57% 28%, 72% 48%,
-      63% 48%, 82% 72%, 70% 72%, 95% 100%, 5% 100%, 30% 72%,
-      18% 72%, 37% 48%, 28% 48%, 43% 28%, 36% 28%, 47% 12%, 42% 12%
-    );
+    content: ""; position: absolute; bottom: 0; width: 46%; height: 58%;
+    background: #020810;
+    clip-path: polygon(50% 0%, 58% 12%, 53% 12%, 64% 28%, 57% 28%, 72% 48%, 63% 48%, 82% 72%, 70% 72%, 95% 100%, 5% 100%, 30% 72%, 18% 72%, 37% 48%, 28% 48%, 43% 28%, 36% 28%, 47% 12%, 42% 12%);
+    opacity: 0.92;
   }
-  .bg::before { left: -5%; }
-  .bg::after { right: -5%; transform: scaleX(-1); }
+  .bg::before { left: -6%; }
+  .bg::after { right: -6%; transform: scaleX(-1); }
 
-  #snow-canvas {
-    position: fixed; inset: 0; width: 100%; height: 100%;
-    z-index: 1; pointer-events: none;
+  .bg .rays {
+    position: absolute; inset: -30%;
+    background:
+      linear-gradient(115deg,
+        transparent 0%, transparent 20%,
+        rgba(200, 230, 255, 0.06) 22%,
+        rgba(220, 240, 255, 0.12) 23.5%,
+        rgba(200, 230, 255, 0.06) 25%,
+        transparent 27%, transparent 45%,
+        rgba(200, 230, 255, 0.05) 47%,
+        rgba(220, 240, 255, 0.10) 48.5%,
+        rgba(200, 230, 255, 0.05) 50%,
+        transparent 52%, transparent 70%,
+        rgba(200, 230, 255, 0.04) 72%,
+        rgba(220, 240, 255, 0.08) 73.5%,
+        rgba(200, 230, 255, 0.04) 75%,
+        transparent 77%);
+    animation: raysMove 32s ease-in-out infinite alternate;
+  }
+  @keyframes raysMove {
+    0% { transform: translate3d(-3%, -2%, 0); }
+    100% { transform: translate3d(3%, 2%, 0); }
+  }
+
+  #snow {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    width: 100%; height: 100%;
   }
 
   .wrap {
     position: relative; z-index: 2;
-    max-width: 520px; margin: 0 auto;
-    padding: 20px 16px 110px;
+    width: 100%; max-width: 720px; margin: 0 auto;
   }
 
-  /* ─── СТЕКЛО (общий класс) ─── */
-  .glass {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(22px) saturate(140%);
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
+  .header { text-align: center; padding: 10px 0 18px; }
+  .header .snow-ico {
+    display: inline-block; width: 30px; height: 30px;
+    margin-bottom: 4px; color: var(--ice); opacity: 0.9;
+  }
+  .header h1 {
+    font-size: 26px; font-weight: 900; letter-spacing: -0.8px;
+    background: linear-gradient(90deg, #ffffff 0%, #cfeaff 50%, #9fd8ff 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header p {
+    margin-top: 6px; font-size: 12.5px; color: var(--text-dim); font-weight: 500;
+  }
+
+  .card {
+    width: 100%; padding: 16px 14px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.04) 100%);
+    border: 1px solid var(--stroke);
+    backdrop-filter: blur(30px) saturate(150%);
+    -webkit-backdrop-filter: blur(30px) saturate(150%);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.18),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+      0 12px 40px rgba(0, 0, 0, 0.35);
   }
 
-  .dia {
-    display: inline-block;
-    width: 14px; height: 14px;
-    vertical-align: -2px;
-    margin-left: 4px;
-    color: #7dd3fc;
-    flex-shrink: 0;
-  }
-
-  /* ─── НИКИ ТОП-3 ─── */
-  .top-name {
-    font-weight: 900;
-    letter-spacing: -0.2px;
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-    text-align: center;
-    max-width: 100%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .top-name.p1 { background-image: linear-gradient(90deg, #ffffff 0%, #bae6fd 50%, #7dd3fc 100%); }
-  .top-name.p2 { background-image: linear-gradient(90deg, #f0f9ff 0%, #cbd5e1 50%, #93c5fd 100%); }
-  .top-name.p3 { background-image: linear-gradient(90deg, #e0f2fe 0%, #7dd3fc 50%, #3b82f6 100%); }
-
-  /* ─── ЗАГОЛОВОК ─── */
-  .hero { padding: 4px 2px 20px; }
-  .hero-title {
-    font-size: 34px; line-height: 0.98; font-weight: 900;
-    letter-spacing: -1px;
-    background: linear-gradient(90deg, #eaf4ff 0%, #bae6fd 50%, #7dd3fc 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .hero-sub {
-    margin-top: 10px; max-width: 330px;
-    font-size: 13px; line-height: 1.4; font-weight: 600;
-    color: #bae6fd;
-  }
-
-  /* ─── КОЛОННЫ ТОП-3 (стеклянные) ─── */
-  .col-stage {
+  /* ─── ПОДИУМ ─────────────────────────────── */
+  .podium {
     display: flex; align-items: flex-end; justify-content: center;
-    gap: 10px; padding: 8px 0 12px; min-height: 300px;
+    gap: 6px; margin-bottom: 16px; padding: 6px 2px 0;
   }
-  .col {
+  .p-col {
     display: flex; flex-direction: column; align-items: center;
-    width: 31%; min-width: 0; justify-content: flex-end;
+    width: 32%; min-width: 0;
   }
-  .col-ava-wrap {
-    width: 68px; height: 68px; border-radius: 50%;
-    padding: 3px;
-    background: rgba(255,255,255,0.14);
-    border: 1px solid rgba(255,255,255,0.35);
+
+  /* ─── АВАТАРКА С ПУЗЫРЕМ, НАЕЗЖАЮЩИМ НА НЕЁ ─── */
+  .p-orbit {
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    width: 92px; height: 92px;
+  }
+  .p-col.p2 .p-orbit, .p-col.p3 .p-orbit { width: 80px; height: 80px; }
+  .p-col.p1 .p-orbit { width: 100px; height: 100px; }
+
+  /* Пузырь-подарок: в нижнем-правом углу, НАД аватаркой (наезжает на неё) */
+  .p-orbit .bubble {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 14%, transparent 32%),
+      radial-gradient(circle at 68% 78%, rgba(180, 220, 255, 0.45) 0%, transparent 38%),
+      radial-gradient(circle at 50% 50%, rgba(150, 200, 255, 0.16) 0%, rgba(70, 110, 160, 0.22) 70%, rgba(30, 50, 90, 0.32) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(10px) saturate(170%);
+    -webkit-backdrop-filter: blur(10px) saturate(170%);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.75),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.28),
+      inset 3px 3px 6px rgba(255, 255, 255, 0.18),
+      0 4px 10px rgba(0, 0, 0, 0.35),
+      0 0 12px rgba(140, 200, 255, 0.25);
+    z-index: 3; /* поверх аватарки */
+  }
+
+  /* Главный блик */
+  .p-orbit .bubble::before {
+    content: "";
+    position: absolute;
+    top: 2px; left: 3px;
+    width: 9px; height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.4) 45%, transparent 75%);
+    filter: blur(0.4px);
+    transform: rotate(-25deg);
+    pointer-events: none;
+    z-index: 3;
+  }
+  /* Маленький дополнительный блик */
+  .p-orbit .bubble::after {
+    content: "";
+    position: absolute;
+    bottom: 3px; right: 4px;
+    width: 5px; height: 3px;
+    border-radius: 50%;
+    background: rgba(190, 225, 255, 0.55);
+    filter: blur(0.6px);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .p-orbit .bubble img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+  }
+  .p-orbit .bubble svg {
+    width: 12px; height: 12px;
+    color: #eaf6ff;
+  }
+
+  .p-col.p1 .p-orbit .bubble { width: 30px; height: 30px; }
+  .p-col.p1 .p-orbit .bubble svg { width: 14px; height: 14px; }
+
+  .p-orbit .bubble-inner {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Аватарка — под пузырём */
+  .p-ava-wrap {
+    width: 58px; height: 58px; border-radius: 50%;
+    padding: 2px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     flex-shrink: 0;
     position: relative;
+    z-index: 2;
   }
-  .col.p1 .col-ava-wrap {
-    width: 84px; height: 84px;
-    background: rgba(255,255,255,0.22);
-    border-color: rgba(255,255,255,0.6);
+  .p-col.p1 .p-ava-wrap {
+    width: 74px; height: 74px;
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.65);
   }
-  .col.p2 .col-ava-wrap {
-    background: rgba(200, 225, 255, 0.18);
-    border-color: rgba(200, 225, 255, 0.4);
+  .p-col.p2 .p-ava-wrap {
+    background: rgba(205, 225, 255, 0.18);
+    border-color: rgba(205, 225, 255, 0.45);
   }
-  .col.p3 .col-ava-wrap {
-    background: rgba(160, 200, 255, 0.16);
-    border-color: rgba(160, 200, 255, 0.35);
+  .p-col.p3 .p-ava-wrap {
+    background: rgba(190, 215, 255, 0.16);
+    border-color: rgba(190, 215, 255, 0.4);
   }
 
-  .col-ava {
+  .p-ava {
     width: 100%; height: 100%; border-radius: 50%;
-    background: #12243a; color: #eaf4ff;
+    background: #0e2138; color: #eef7ff;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 22px; overflow: hidden;
-    border: 2px solid #0e1624;
+    font-weight: 900; font-size: 20px; overflow: hidden;
+    border: 2px solid #0b1829;
   }
-  .col-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .p-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-  .col-name { margin-top: 8px; font-size: 13px; max-width: 100%; }
-  .col-val {
-    margin-top: 3px; font-size: 11px; font-weight: 900;
-    color: #bae6fd; font-variant-numeric: tabular-nums;
-    display: inline-flex; align-items: center; gap: 2px;
+  .p-name {
+    margin-top: 6px; font-size: 12px; font-weight: 800;
+    max-width: 100%; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
-  .col-bar {
-    width: 100%;
-    border-radius: 14px 14px 6px 6px;
+  .p-col.p1 .p-name { background-image: linear-gradient(90deg, #ffffff 0%, #cfeaff 55%, #9fd8ff 100%); }
+  .p-col.p2 .p-name { background-image: linear-gradient(90deg, #f0f7ff 0%, #c7d4e6 55%, #9fb8d8 100%); }
+  .p-col.p3 .p-name { background-image: linear-gradient(90deg, #eaf4ff 0%, #c98f62 100%); }
+
+  .p-val {
+    margin-top: 3px; font-size: 11px; font-weight: 800;
+    color: var(--ice); font-variant-numeric: tabular-nums;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+  .p-val svg { width: 10px; height: 10px; }
+
+  .p-step {
+    width: 100%; margin-top: 8px;
+    border-radius: 12px 12px 4px 4px;
     display: flex; flex-direction: column; align-items: center;
-    justify-content: flex-end; padding-bottom: 10px;
-    margin-top: 10px; position: relative; overflow: hidden;
+    justify-content: flex-end; padding-bottom: 8px;
+    position: relative; overflow: hidden;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.14);
     backdrop-filter: blur(18px) saturate(140%);
     -webkit-backdrop-filter: blur(18px) saturate(140%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
-  .col-bar::before {
-    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 10px;
+  .p-step::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px;
   }
-  .col-bar::after {
+  .p-step::after {
     content: ""; position: absolute; top: 0; left: -50%; width: 40%; height: 100%;
-    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.25), transparent);
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.22), transparent);
     transform: skewX(-18deg);
-    animation: sheen 4.5s ease-in-out infinite;
+    animation: sheen 5s ease-in-out infinite;
     pointer-events: none;
   }
-  @keyframes sheen {
-    0%   { left: -50%; }
-    55%  { left: 120%; }
-    100% { left: 120%; }
-  }
-  .col.p1 .col-bar { height: 120px; color: #eaf4ff; }
-  .col.p1 .col-bar::before { background: rgba(255,255,255,0.55); }
-  .col.p2 .col-bar { height: 88px; color: #bae6fd; }
-  .col.p2 .col-bar::before { background: rgba(200,225,255,0.4); }
-  .col.p3 .col-bar { height: 70px; color: #7dd3fc; }
-  .col.p3 .col-bar::before { background: rgba(160,200,255,0.35); }
+  @keyframes sheen { 0%{left:-50%;} 55%{left:120%;} 100%{left:120%;} }
+  .p-col.p1 .p-step { height: 92px; }
+  .p-col.p1 .p-step::before { background: linear-gradient(90deg, #ffe4a3, #d9b36c); }
+  .p-col.p2 .p-step { height: 70px; }
+  .p-col.p2 .p-step::before { background: linear-gradient(90deg, #e2ecf8, #c7d4e6); }
+  .p-col.p3 .p-step { height: 54px; }
+  .p-col.p3 .p-step::before { background: linear-gradient(90deg, #e8b98f, #c98f62); }
 
-  .col-place { font-size: 40px; font-weight: 900; line-height: 1; color: #eaf4ff; }
-  .col.p2 .col-place { color: #bae6fd; }
-  .col.p3 .col-place { color: #7dd3fc; }
-  .col-turnover {
-    font-size: 10px; font-weight: 800; margin-top: 4px;
-    color: #bae6fd; opacity: 0.9;
-    display: inline-flex; align-items: center; gap: 2px;
-  }
+  .p-place { font-size: 28px; font-weight: 900; line-height: 1; color: #eef7ff; }
+  .p-col.p2 .p-place { color: #cfe6ff; }
+  .p-col.p3 .p-place { color: #e8c3a0; }
 
-  /* ─── СПИСОК ─── */
-  .sec-head {
-    display: flex; align-items: baseline; justify-content: space-between;
-    margin: 8px 4px 12px;
-  }
-  .sec-title {
-    font-size: 13px; font-weight: 800; color: #eaf4ff;
-    text-transform: uppercase; letter-spacing: 0.6px;
-  }
-  .sec-count { font-size: 11px; font-weight: 700; color: #7dd3fc; }
-
-  .list { display: flex; flex-direction: column; gap: 8px; }
+  /* ─── СПИСОК ───────────────────────────── */
+  .list { display: flex; flex-direction: column; gap: 6px; }
   .row {
-    display: flex; align-items: center; gap: 12px;
-    padding: 11px 14px;
-    border-radius: 16px;
-    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.16),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--stroke-soft);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    position: relative; overflow: hidden;
   }
   .row::before {
     content: ""; position: absolute; top: 0; left: -40%; width: 35%; height: 100%;
-    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.15), transparent);
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.14), transparent);
     transform: skewX(-18deg);
-    animation: sheen 6s ease-in-out infinite;
+    animation: sheen 7s ease-in-out infinite;
     pointer-events: none;
   }
+
   .r-place {
-    width: 22px; text-align: center;
-    font-size: 14px; font-weight: 900; color: #7dd3fc;
+    width: 20px; text-align: center;
+    font-size: 13px; font-weight: 900; color: var(--ice);
     flex-shrink: 0; font-variant-numeric: tabular-nums;
   }
+
   .r-ava {
-    width: 40px; height: 40px; border-radius: 50%;
-    background: rgba(255,255,255,0.12); color: #eaf4ff;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #eef7ff;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 16px; overflow: hidden; flex-shrink: 0;
-    border: 1px solid rgba(255,255,255,0.3);
+    font-weight: 800; font-size: 14px;
+    overflow: hidden; flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.3);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
   }
   .r-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
   .r-info { flex: 1; min-width: 0; }
-  .r-name { font-size: 14px; font-weight: 800; color: #eaf4ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .r-sub { font-size: 11px; font-weight: 700; color: #7dd3fc; margin-top: 2px; }
+  .r-name {
+    font-size: 13px; font-weight: 800; color: #eef7ff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .r-sub { font-size: 10.5px; font-weight: 700; color: var(--ice); margin-top: 1px; }
+
   .r-val {
-    font-size: 15px; font-weight: 900; color: #eaf4ff;
+    font-size: 14px; font-weight: 900; color: #eef7ff;
     flex-shrink: 0; font-variant-numeric: tabular-nums;
-    display: inline-flex; align-items: center; gap: 4px;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+  .r-val svg { width: 12px; height: 12px; color: var(--ice); }
+
+  .empty, .loading {
+    width: 100%; padding: 36px 16px; text-align: center;
+    font-size: 12.5px; color: var(--text-dim);
+  }
+  .footer {
+    text-align: center; margin-top: 20px;
+    font-size: 11px; color: var(--text-mute); letter-spacing: 0.3px;
   }
 
-  .empty {
-    text-align: center; padding: 28px 16px;
-    color: #bae6fd; font-size: 14px; font-weight: 600;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-  }
-
-  /* ─── НИЖНЕЕ МЕНЮ (стекло) ─── */
-  .dock-wrap {
-    position: fixed; left: 0; right: 0; bottom: 14px; z-index: 5;
-    display: flex; justify-content: center; pointer-events: none;
-  }
-  .dock {
-    pointer-events: auto; display: flex; gap: 4px; padding: 6px;
-    border-radius: 26px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    backdrop-filter: blur(26px) saturate(160%);
-    -webkit-backdrop-filter: blur(26px) saturate(160%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.22),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.04);
-    position: relative; overflow: hidden;
-  }
-  .dock::before {
-    content: ""; position: absolute; top: 0; left: -50%; width: 45%; height: 100%;
-    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.22), transparent);
-    transform: skewX(-18deg);
-    animation: sheen 4.5s ease-in-out infinite;
-    pointer-events: none;
-  }
-  .dock-btn {
-    border: none; background: transparent; color: #7dd3fc;
-    font-family: inherit; font-size: 12px; font-weight: 800;
-    padding: 10px 16px; border-radius: 20px; cursor: pointer;
-    transition: background .15s, color .15s;
-    position: relative;
-  }
-  .dock-btn.active {
-    background: rgba(255, 255, 255, 0.16);
-    color: #eaf4ff;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+  @media (max-width: 420px) {
+    .p-orbit { width: 80px; height: 80px; }
+    .p-col.p1 .p-orbit { width: 90px; height: 90px; }
+    .p-col.p2 .p-orbit, .p-col.p3 .p-orbit { width: 72px; height: 72px; }
+    .p-ava-wrap { width: 50px; height: 50px; }
+    .p-col.p1 .p-ava-wrap { width: 64px; height: 64px; }
+    .p-col.p1 .p-step { height: 80px; }
+    .p-col.p2 .p-step { height: 62px; }
+    .p-col.p3 .p-step { height: 48px; }
+    .p-place { font-size: 24px; }
   }
 </style>
 </head>
 <body>
 
-<div class="bg"></div>
-<canvas id="snow-canvas"></canvas>
+<div class="bg">
+  <div class="rays"></div>
+</div>
+<canvas id="snow"></canvas>
 
 <div class="wrap">
-  <div class="hero">
-    <div class="hero-title">PLAYER<br>TOURNAMENT</div>
-    <div class="hero-sub">Collect. Compete. Win.</div>
+  <div class="header">
+    <svg class="snow-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="2" x2="12" y2="22"/>
+      <line x1="2" y1="12" x2="22" y2="12"/>
+      <line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/>
+      <line x1="19.1" y1="4.9" x2="4.9" y2="19.1"/>
+      <polyline points="9 5 12 8 15 5"/>
+      <polyline points="9 19 12 16 15 19"/>
+      <polyline points="5 9 8 12 5 15"/>
+      <polyline points="19 9 16 12 19 15"/>
+    </svg>
+    <h1>Таблица лидеров</h1>
+    <p>Зимний рейтинг по обороту</p>
   </div>
 
-  <div class="col-stage" id="col-stage"></div>
-
-  <div class="sec-head">
-    <div class="sec-title" id="sec-title">Top by Turnover</div>
-    <div class="sec-count" id="sec-count"></div>
+  <div class="card">
+    <div class="podium" id="podium"></div>
+    <div class="list" id="list"></div>
   </div>
 
-  <div class="list" id="list">
-    <div class="empty">Loading…</div>
-  </div>
-</div>
-
-<div class="dock-wrap">
-  <div class="dock">
-    <button class="dock-btn active" data-sort="turnover" onclick="switchDock(this)">Turnover</button>
-    <button class="dock-btn" data-sort="level" onclick="switchDock(this)">Level</button>
-    <button class="dock-btn" data-sort="nft_count" onclick="switchDock(this)">NFT</button>
-  </div>
+  <div class="footer" id="footer">Обновлено</div>
 </div>
 
 <script>
-const DEMO = [
-  { id: 1, name: 'Keny_Neko', avatar: '', turnover: 6668.16, level: 42, nft_count: 12, snowflakes: 444, balance: 444 },
-  { id: 2, name: 'sonek32', avatar: '', turnover: 3406.11, level: 35, nft_count: 8, snowflakes: 333, balance: 333 },
-  { id: 3, name: 'emodidud', avatar: '', turnover: 1506.27, level: 28, nft_count: 5, snowflakes: 222, balance: 222 },
-  { id: 4, name: 'Darkwqqw', avatar: '', turnover: 980.5, level: 22, nft_count: 3, snowflakes: 150, balance: 180 },
-  { id: 5, name: 'AstraKing', avatar: '', turnover: 745.2, level: 19, nft_count: 2, snowflakes: 120, balance: 140 },
-  { id: 6, name: 'NikitaX', avatar: '', turnover: 512.9, level: 16, nft_count: 2, snowflakes: 95, balance: 95 },
-  { id: 7, name: 'Frosty', avatar: '', turnover: 301.4, level: 12, nft_count: 1, snowflakes: 70, balance: 60 },
-  { id: 8, name: 'Glacier', avatar: '', turnover: 150.0, level: 8, nft_count: 0, snowflakes: 45, balance: 22 },
-];
+(function () {
+  "use strict";
 
-let lbData = [];
-let lbSort = 'turnover';
+  var DEMO = [
+    { name: "Astral",   level: 58, turnover: 128450.75, avatar: "", nft_slug: "vicecream-116662" },
+    { name: "Nebula",   level: 52, turnover: 98230.50,  avatar: "", nft_slug: "luckylocket-33155" },
+    { name: "Vortex",   level: 49, turnover: 86120.00,  avatar: "", nft_slug: "diamondring-17084" },
+    { name: "Krypto",   level: 45, turnover: 71450.30,  avatar: "", nft_slug: "rarebird-3754" },
+    { name: "Lumen",    level: 42, turnover: 62340.80,  avatar: "", nft_slug: "voodoodoll-7864" },
+    { name: "Nova",     level: 39, turnover: 54890.10,  avatar: "", nft_slug: "snowglobe-47327" },
+    { name: "Pulse",    level: 36, turnover: 47210.45,  avatar: "", nft_slug: "snowmittens-12255" },
+    { name: "Zenith",   level: 33, turnover: 40180.20,  avatar: "", nft_slug: "winterwreath-3931" },
+    { name: "Echo",     level: 30, turnover: 33540.60,  avatar: "", nft_slug: "hangingstar-16265" },
+    { name: "Frost",    level: 27, turnover: 27990.15,  avatar: "", nft_slug: "holidaydrink-19673" },
+    { name: "Drift",    level: 24, turnover: 21460.30,  avatar: "", nft_slug: "candycane-91530" },
+    { name: "Spark",    level: 20, turnover: 15830.90,  avatar: "", nft_slug: "finepen-37749" }
+  ];
 
-const DIAMOND = '<svg class="dia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'
-  + '<polygon points="7,3 17,3 22,9 12,21 2,9"/>'
-  + '<polyline points="2,9 22,9"/>'
-  + '<polyline points="12,21 9,9 7,3"/>'
-  + '<polyline points="12,21 15,9 17,3"/>'
-  + '<polyline points="9,9 12,3 15,9"/>'
-  + '</svg>';
+  var DIAMOND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'
+    + '<polygon points="7,3 17,3 22,9 12,21 2,9"/>'
+    + '<polyline points="2,9 22,9"/>'
+    + '<polyline points="12,21 9,9 7,3"/>'
+    + '<polyline points="12,21 15,9 17,3"/>'
+    + '<polyline points="9,9 12,3 15,9"/>'
+    + '</svg>';
 
-function fmtNum(n) { return (Number(n) || 0).toFixed(2); }
-function avatarLetter(name) { return (name || 'P').trim().charAt(0).toUpperCase(); }
+  var NFT_FALLBACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'
+    + '<polygon points="7,3 17,3 22,9 12,21 2,9"/>'
+    + '<polyline points="2,9 22,9"/>'
+    + '</svg>';
 
-function valFor(r, key) {
-  if (key === 'turnover') return fmtNum(r.turnover) + DIAMOND;
-  if (key === 'level') return 'Lv. ' + (r.level || 0);
-  if (key === 'nft_count') return (r.nft_count || 0) + ' NFT';
-  return '0';
-}
-function subValFor(r, key) {
-  if (key === 'turnover') return 'Lv. ' + (r.level || 0);
-  if (key === 'level') return fmtNum(r.turnover) + DIAMOND;
-  if (key === 'nft_count') return fmtNum(r.turnover) + DIAMOND;
-  return '';
-}
-function renderAvatar(r, cls) {
-  const url = r.avatar && String(r.avatar).startsWith('http') ? r.avatar : '';
-  if (url) {
-    return `<div class="${cls}"><img src="${url}" alt="" loading="lazy" onerror="this.parentElement.textContent='${avatarLetter(r.name)}'"></div>`;
+  function fmt(n) {
+    var v = Number(n) || 0;
+    return v.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
   }
-  return `<div class="${cls}">${avatarLetter(r.name)}</div>`;
-}
-
-function renderColumns() {
-  const stage = document.getElementById('col-stage');
-  const sorted = [...lbData].sort((a, b) => (b[lbSort] || 0) - (a[lbSort] || 0));
-  const top = sorted.slice(0, 3);
-  if (!top.length) { stage.innerHTML = ''; return; }
-
-  const order = [top[1], top[0], top[2]];
-  const classes = ['p2', 'p1', 'p3'];
-  const places = ['2', '1', '3'];
-
-  stage.innerHTML = order.map((r, idx) => {
-    if (!r) return `<div class="col ${classes[idx]}" style="visibility:hidden"></div>`;
-    return `
-      <div class="col ${classes[idx]}">
-        <div class="col-ava-wrap">${renderAvatar(r, 'col-ava')}</div>
-        <div class="col-name top-name ${classes[idx]}">${r.name || 'Player'}</div>
-        <div class="col-val">${valFor(r, lbSort)}</div>
-        <div class="col-bar">
-          <div class="col-place">${places[idx]}</div>
-          <div class="col-turnover">${subValFor(r, lbSort)}</div>
-        </div>
-      </div>`;
-  }).join('');
-}
-
-function renderList() {
-  const list = document.getElementById('list');
-  const titles = { turnover: 'Top by Turnover', level: 'Top by Level', nft_count: 'Top by NFT' };
-  document.getElementById('sec-title').textContent = titles[lbSort] || 'Top';
-  document.getElementById('sec-count').textContent = lbData.length + ' players';
-
-  const sorted = [...lbData].sort((a, b) => (b[lbSort] || 0) - (a[lbSort] || 0));
-  const rest = sorted.slice(3);
-
-  if (!rest.length) {
-    list.innerHTML = lbData.length ? '' : '<div class="empty">Empty — play and get in top</div>';
-    return;
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
   }
-
-  list.innerHTML = rest.map((r, i) => {
-    const place = i + 4;
-    return `
-      <div class="row" style="animation-delay:${i * 0.12}s">
-        <div class="r-place">${place}</div>
-        ${renderAvatar(r, 'r-ava')}
-        <div class="r-info">
-          <div class="r-name">${r.name || 'Player'}</div>
-          <div class="r-sub">${subValFor(r, lbSort)}</div>
-        </div>
-        <div class="r-val">${valFor(r, lbSort)}</div>
-      </div>`;
-  }).join('');
-}
-
-function switchDock(btn) {
-  document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  lbSort = btn.dataset.sort;
-  renderColumns();
-  renderList();
-}
-
-async function loadLb() {
-  try {
-    const res = await fetch('leaderboard.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    lbData = (Array.isArray(data) && data.length) ? data : DEMO;
-  } catch (e) {
-    lbData = DEMO;
+  function avatarLetter(name) {
+    return (name || "P").trim().charAt(0).toUpperCase();
   }
-  renderColumns();
-  renderList();
-}
-
-(function snowInit() {
-  const canvas = document.getElementById('snow-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  let W = 0, H = 0, flakes = [], raf = null;
-  const DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-  function resize() {
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = W * DPR; canvas.height = H * DPR;
-    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const count = Math.max(120, Math.min(260, Math.floor(W * H / 4000)));
-    flakes = Array.from({ length: count }, makeFlake);
-  }
-  function makeFlake() {
-    const depth = Math.random();
-    return {
-      x: Math.random() * W, y: Math.random() * H,
-      r: 0.8 + depth * 2.8, speed: 0.6 + depth * 2.0,
-      drift: (Math.random() - 0.5) * 0.7,
-      alpha: 0.3 + depth * 0.55,
-      phase: Math.random() * Math.PI * 2,
-      phaseSpeed: 0.008 + Math.random() * 0.016
-    };
-  }
-  function tick() {
-    ctx.clearRect(0, 0, W, H);
-    for (const f of flakes) {
-      f.phase += f.phaseSpeed;
-      f.y += f.speed;
-      f.x += f.drift + Math.sin(f.phase) * 0.6;
-      if (f.y > H + 5) { f.y = -10; f.x = Math.random() * W; }
-      if (f.x < -10) f.x = W + 10;
-      if (f.x > W + 10) f.x = -10;
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(230, 245, 255, ${f.alpha})`;
-      ctx.fill();
+  function renderAvatar(r, cls) {
+    var url = r.avatar && String(r.avatar).startsWith("http") ? r.avatar : "";
+    if (url) {
+      var d = el("div", cls);
+      var img = document.createElement("img");
+      img.src = url; img.alt = ""; img.loading = "lazy";
+      img.onerror = function () { d.textContent = avatarLetter(r.name); };
+      d.appendChild(img);
+      return d;
     }
-    raf = requestAnimationFrame(tick);
+    return el("div", cls, avatarLetter(r.name));
   }
-  window.addEventListener('resize', resize);
-  resize();
-  tick();
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = null; }
-    else if (!raf) tick();
-  });
+  function nftImageUrl(slug) {
+    if (!slug) return "";
+    return "https://nft.fragment.com/gift/" + String(slug).toLowerCase() + ".medium.jpg";
+  }
+
+  /* Один пузырь с NFT — статично в нижнем-правом углу, НАД аватаркой */
+  function buildBubble(slug) {
+    var b = el("div", "bubble");
+    var inner = el("div", "bubble-inner");
+    var url = nftImageUrl(slug);
+    if (url) {
+      var img = document.createElement("img");
+      img.src = url; img.alt = ""; img.loading = "lazy";
+      img.onerror = function () { inner.innerHTML = NFT_FALLBACK; };
+      inner.appendChild(img);
+    } else {
+      inner.innerHTML = NFT_FALLBACK;
+    }
+    b.appendChild(inner);
+    return b;
+  }
+
+  function renderPodium(items) {
+    var podium = document.getElementById("podium");
+    podium.innerHTML = "";
+    var top = items.slice(0, 3);
+    if (!top.length) return;
+
+    var order = [top[1], top[0], top[2]];
+    var cls = ["p2", "p1", "p3"];
+    var places = ["2", "1", "3"];
+
+    order.forEach(function (r, i) {
+      if (!r) {
+        podium.appendChild(el("div", "p-col " + cls[i]));
+        return;
+      }
+      var col = el("div", "p-col " + cls[i]);
+      var orbit = el("div", "p-orbit");
+
+      var avaWrap = el("div", "p-ava-wrap");
+      avaWrap.appendChild(renderAvatar(r, "p-ava"));
+      orbit.appendChild(avaWrap);
+
+      /* пузырь добавляем ПОСЛЕ аватарки — он поверх (z-index: 3) */
+      orbit.appendChild(buildBubble(r.nft_slug || ""));
+
+      col.appendChild(orbit);
+      col.appendChild(el("div", "p-name", r.name || "Игрок"));
+
+      var val = el("div", "p-val");
+      val.innerHTML = fmt(r.turnover) + DIAMOND;
+      col.appendChild(val);
+
+      var step = el("div", "p-step");
+      step.appendChild(el("div", "p-place", places[i]));
+      col.appendChild(step);
+
+      podium.appendChild(col);
+    });
+  }
+
+  function renderList(items) {
+    var list = document.getElementById("list");
+    list.innerHTML = "";
+    if (!items.length) {
+      list.appendChild(el("div", "empty", "Пока никто не сыграл — стань первым"));
+      return;
+    }
+
+    var rest = items.slice(3);
+    if (!rest.length) return;
+
+    rest.forEach(function (r, idx) {
+      var place = idx + 4;
+      var row = el("div", "row");
+      row.appendChild(el("div", "r-place", String(place)));
+      row.appendChild(renderAvatar(r, "r-ava"));
+
+      var info = el("div", "r-info");
+      info.appendChild(el("div", "r-name", r.name || "Игрок"));
+      info.appendChild(el("div", "r-sub", "Ур. " + (r.level || 0)));
+      row.appendChild(info);
+
+      var val = el("div", "r-val");
+      val.innerHTML = fmt(r.turnover) + DIAMOND;
+      row.appendChild(val);
+
+      list.appendChild(row);
+    });
+  }
+
+  function renderAll(items, label) {
+    items.sort(function (a, b) { return (Number(b.turnover) || 0) - (Number(a.turnover) || 0); });
+    renderPodium(items);
+    renderList(items);
+    var d = new Date();
+    var hh = String(d.getHours()).padStart(2, "0");
+    var mm = String(d.getMinutes()).padStart(2, "0");
+    document.getElementById("footer").textContent =
+      "Обновлено в " + hh + ":" + mm + " · " + label;
+  }
+
+  function load() {
+    fetch("leaderboard.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (data) {
+        var items = Array.isArray(data) ? data : [];
+        if (!items.length) renderAll(DEMO.slice(), "демо-данные");
+        else renderAll(items, "реальные данные");
+      })
+      .catch(function () {
+        renderAll(DEMO.slice(), "демо-данные");
+      });
+  }
+
+  renderAll(DEMO.slice(), "демо-данные");
+  load();
+  setInterval(load, 30000);
+
+  (function snow() {
+    var canvas = document.getElementById("snow");
+    var ctx = canvas.getContext("2d");
+    var flakes = [];
+    var W = 0, H = 0;
+    var DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      canvas.style.width = W + "px";
+      canvas.style.height = H + "px";
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      buildFlakes();
+    }
+
+    function buildFlakes() {
+      flakes = [];
+      var count = Math.max(60, Math.min(160, Math.floor((W * H) / 6000)));
+      for (var i = 0; i < count; i++) {
+        var depth = Math.random();
+        flakes.push({
+          x: Math.random() * W, y: Math.random() * H,
+          r: 0.6 + depth * 2.4, vy: 0.4 + depth * 1.8,
+          vx: -0.5 + Math.random() * 1.0,
+          a: 0.25 + depth * 0.55,
+          phase: Math.random() * Math.PI * 2,
+          sway: 0.4 + Math.random() * 1.2
+        });
+      }
+    }
+
+    var t = 0;
+    function tick() {
+      t += 0.01;
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(t * f.sway + f.phase) * 0.4;
+        if (f.y - f.r > H + 4) { f.y = -6; f.x = Math.random() * W; }
+        if (f.x < -8) f.x = W + 8;
+        if (f.x > W + 8) f.x = -8;
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(235, 248, 255, " + f.a.toFixed(3) + ")";
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+    requestAnimationFrame(tick);
+  })();
 })();
-
-loadLb();
-setInterval(loadLb, 30000);
 </script>
-
 </body>
 </html>
