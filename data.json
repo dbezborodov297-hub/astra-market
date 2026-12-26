@@ -654,6 +654,22 @@
       ],
       "sell": 199.0,
       "ended_at": 1798293587.550971
+    },
+    "gw1798295510_142": {
+      "id": "gw1798295510_142",
+      "slug": "PoolFloat-115011",
+      "name": "PoolFloat #115011",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [],
+      "participants_names": {},
+      "created_at": 1798295510,
+      "ends_at": 1798295570,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": [],
+      "sell": 46.0
     }
   },
   "8089517133": {
