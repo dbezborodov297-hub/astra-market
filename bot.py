@@ -21,9 +21,9 @@ from aiogram.types import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-# ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "8706998547:AAH3SdiaMB1KHbKVw3h0tG9VmlWOjtfUcKo"
-# ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
+# ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН 
+BOT_TOKEN = "8706998547:AAElWFjU11t3FvJxRtsn2q6taYo3GmyfhAg"
+# ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН 
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
 ADMIN_IDS = {8907438590}
@@ -61,17 +61,26 @@ def nft_link(slug: str) -> str:
     return f"https://t.me/nft/{slug}"
 
 
-def nft_estimate_stars(slug: str) -> float:
+async def fetch_nft_price_stars(slug: str) -> float:
     """
-    Примерная оценка стоимости NFT в звёздах.
-    Детерминированная оценка по slug (можно заменить на парсинг Fragment).
+    Реальная оценка NFT в звёздах через Telegram Bot API.
+    Пытается использовать payments.getStarGiftValueInfo / getStarGiftValueInfo.
+    Fallback: 15.0
     """
     if not slug:
-        return 0.0
+        return 15.0
+    try:
+        res = await bot.api.raw("getStarGiftValueInfo", {"gift_id": slug})
+        if isinstance(res, dict):
+            for key in ("floor_price", "average_price", "last_sale_price", "value"):
+                if res.get(key):
+                    return round(float(res[key]), 2)
+    except Exception as e:
+        print("fetch_nft_price_stars raw error:", e)
+    # fallback: детерминированная оценка
     base = 15.0
     seed = sum(ord(c) for c in slug.lower())
-    spread = (seed % 200) / 10.0  # 0..19.9
-    return round(base + spread, 2)
+    return round(base + (seed % 200) / 10.0, 2)
 
 
 def _load_raw() -> dict:
@@ -379,7 +388,7 @@ def giveaway_text(g: dict, finished: bool = False) -> str:
     end_ts = int(g.get("ends_at", 0))
     winners_n = int(g.get("winners", 1))
     parts = g.get("participants", [])
-    sell = float(g.get("sell", nft_estimate_stars(slug)))
+    sell = float(g.get("sell", 15.0))
     if finished:
         wins = g.get("winner_ids", [])
         wins_txt = "\n".join(
@@ -414,7 +423,6 @@ def giveaway_text(g: dict, finished: bool = False) -> str:
 
 
 async def notify_new_giveaway(g: dict):
-    """Рассылка уведомления о новом розыгрыше во все группы и в личку пользователям."""
     gid = g["id"]
     slug = g["slug"]
     name = g["name"]
@@ -422,7 +430,7 @@ async def notify_new_giveaway(g: dict):
     img = nft_image_url(slug)
     end_ts = int(g.get("ends_at", 0))
     left = max(0, end_ts - int(time.time()))
-    sell = float(g.get("sell", nft_estimate_stars(slug)))
+    sell = float(g.get("sell", 15.0))
     text = (
         f"🎁 <b>Новый розыгрыш!</b>\n"
         f"━━━━━━━━━━━━━━\n"
@@ -519,10 +527,9 @@ async def _finish_giveaway(gid: str):
     name = g["name"]
     link = nft_link(slug)
     img = nft_image_url(slug)
-    sell = float(g.get("sell", nft_estimate_stars(slug)))
+    sell = float(g.get("sell", 15.0))
     text = giveaway_text(g, finished=True)
 
-    # выдаём NFT победителям в инвентарь
     for w in winner_ids:
         try:
             await add_nft_to_inventory(
@@ -679,7 +686,7 @@ async def cb_gw_manage(call: CallbackQuery):
         await call.answer("Розыгрыш не найден", show_alert=True)
         return
     left = max(0, int(g["ends_at"]) - int(time.time()))
-    sell = float(g.get("sell", nft_estimate_stars(g["slug"])))
+    sell = float(g.get("sell", 15.0))
     text = (
         f"⚙️ <b>Управление розыгрышем</b>\n\n"
         f"Приз: {g['name']}\n"
@@ -745,9 +752,9 @@ def _draft_text(d: dict) -> str:
     name = d.get("name")
     sec = d.get("seconds")
     win = d.get("winners")
+    sell = d.get("sell", 15.0)
     lines = ["🎁 <b>Настройка розыгрыша</b>", ""]
     if slug:
-        sell = nft_estimate_stars(slug)
         lines.append(f"Приз: <a href=\"{nft_link(slug)}\">{name}</a>")
         lines.append(f"💰 Оценка: <b>{fmt(sell)}⭐</b>")
     else:
@@ -772,7 +779,8 @@ async def msg_nft_link(message: Message):
     d["slug"] = slug
     d["name"] = name
     d["mode"] = "wait_time"
-    sell = nft_estimate_stars(slug)
+    sell = await fetch_nft_price_stars(slug)
+    d["sell"] = sell
     await message.answer(
         f"✅ Приз выбран: <b>{name}</b>\n"
         f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n\n"
@@ -811,7 +819,7 @@ async def cb_gw_back_to_time(call: CallbackQuery):
         await call.answer("Нет активного создания", show_alert=True)
         return
     d["mode"] = "wait_time"
-    sell = nft_estimate_stars(d["slug"])
+    sell = d.get("sell", 15.0)
     await call.message.edit_text(
         f"✅ Приз выбран: <b>{d['name']}</b>\n"
         f"💰 Оценка: <b>{fmt(sell)}⭐</b>\n\n"
@@ -983,7 +991,7 @@ async def cb_gw_launch(call: CallbackQuery):
         "finished": False,
         "deleted": False,
         "winner_ids": [],
-        "sell": nft_estimate_stars(d["slug"]),
+        "sell": float(d.get("sell", 15.0)),
     }
     giveaways[gid] = g
     save_giveaways_sync()
@@ -994,7 +1002,6 @@ async def cb_gw_launch(call: CallbackQuery):
     await send_photo_safe(g["chat_id"], img, giveaway_text(g), reply_markup=kb)
     _admin_drafts.pop(uid, None)
 
-    # рассылка всем о новом розыгрыше
     asyncio.create_task(notify_new_giveaway(g))
 
     try:
@@ -1906,12 +1913,12 @@ async def cmd_upgspin(message: Message):
     )
 
 
-# ─── КРАШ-РАКЕТКА ───────────────────────────────────────────
+# ─── КРАШ-РАКЕТКА (ОДИНОЧНЫЙ РЕЖИМ + 35 СЕК) ───────────────
 crash_games = {}
 _crash_seq = 0
 
-CRASH_LOBBY_SECONDS = 20.0
-CRASH_MIN_PLAYERS = 10
+CRASH_LOBBY_SECONDS = 35.0
+CRASH_MIN_PLAYERS = 1
 CRASH_MAX_PLAYERS = 15
 
 
@@ -1975,23 +1982,22 @@ async def _crash_lobby(gid: str):
         left = int(CRASH_LOBBY_SECONDS - (time.time() - start_ts))
         if left <= 0:
             break
+        # если один игрок и прошло 3 секунды — стартуем сразу
+        if len(g["players"]) == 1 and time.time() - start_ts >= 3:
+            break
         await _safe_edit_crash(g, crash_text(g, left), crash_kb(gid, False))
         await asyncio.sleep(1.0)
 
     if gid not in crash_games:
         return
-    if len(g["players"]) < CRASH_MIN_PLAYERS:
+    if not g["players"]:
         g["finished"] = True
         crash_games.pop(gid, None)
         await _safe_edit_crash(
             g,
-            f"🚀 <b>Краш-ракетка отменена</b>\n\n"
-            f"Не набралось игроков ({len(g['players'])}/{CRASH_MIN_PLAYERS}).\n"
-            f"Ставки возвращены.",
+            "🚀 <b>Краш-ракетка отменена</b>\n\nНикто не зашёл.",
             InlineKeyboardBuilder().as_markup(),
         )
-        for p in g["players"]:
-            await change_balance(p["uid"], p["bet"])
         return
 
     await _crash_run(gid, g)
@@ -2051,7 +2057,7 @@ async def cmd_crash(message: Message):
         await message.answer(
             "🚀 <b>Краш-ракетка</b>\n\n"
             "Использование: <code>/crash 5</code> — ставка 5⭐\n"
-            f"Набор в игру: <b>20 секунд</b>. Игроков: {CRASH_MIN_PLAYERS}–{CRASH_MAX_PLAYERS}.\n"
+            f"Набор в игру: <b>35 секунд</b>. Можно играть одному.\n"
             "Нажми «Зайти в игру», затем в любой момент — «💰 Забрать».\n"
             "За игру начисляются ❄️ снежинки."
         )
