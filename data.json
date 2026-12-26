@@ -131,11 +131,17 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 224.0,
+    "balance": 218.0,
     "bonus_last": 1798272272.2742226,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "Diamond Ring #26590",
+        "slug": "diamondring-26590",
+        "sell": 88.0
+      }
+    ],
     "snowflakes": 2,
-    "turnover": 24.0
+    "turnover": 30.0
   },
   "8873673604": {
     "name": "Wweqww",
