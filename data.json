@@ -1,25 +1,9 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 0.6,
-    "bonus_last": 1798207113.4023871,
-    "inventory": [
-      {
-        "name": "HolidayDrink #84346",
-        "slug": "holidaydrink-84346",
-        "sell": 15
-      },
-      {
-        "name": "Vice Cream #86730",
-        "slug": "vicecream-86730",
-        "sell": 5
-      },
-      {
-        "name": "Voodoo Doll #16527",
-        "slug": "voodoodoll-16527",
-        "sell": 66.0
-      }
-    ],
+    "balance": 46.65,
+    "bonus_last": 1798263373.6862886,
+    "inventory": [],
     "snowflakes": 10
   },
   "_users": {
@@ -35,14 +19,14 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 0.5,
+    "balance": 22.7,
     "bonus_last": 1798263303.396788,
     "inventory": [],
     "snowflakes": 0
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 0.0,
+    "balance": 20.0,
     "bonus_last": 1798213547.8587098,
     "inventory": [],
     "snowflakes": 2
