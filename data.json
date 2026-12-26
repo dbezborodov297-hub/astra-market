@@ -3,7 +3,13 @@
     "name": "Вarkichn",
     "balance": 101.9,
     "bonus_last": 1798277076.4304101,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "PoolFloat #115011",
+        "slug": "PoolFloat-115011",
+        "sell": 46.0
+      }
+    ],
     "snowflakes": 14,
     "turnover": 2709.5,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_0.jpg"
@@ -24,56 +30,26 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 455.73,
+    "balance": 905.53,
     "bonus_last": 1798285601.5600295,
-    "inventory": [
-      {
-        "name": "Lucky Locket #18201",
-        "slug": "luckylocket-18201",
-        "sell": 49.5
-      },
-      {
-        "name": "MythMask #111182",
-        "slug": "MythMask-111182",
-        "sell": 35.0
-      },
-      {
-        "name": "HangingStar #34800",
-        "slug": "hangingstar-34800",
-        "sell": 19.8
-      },
-      {
-        "name": "HolidayDrink #16314",
-        "slug": "holidaydrink-16314",
-        "sell": 16.5
-      },
-      {
-        "name": "HolidayDrink #84346",
-        "slug": "holidaydrink-84346",
-        "sell": 16.5
-      },
-      {
-        "name": "Fine Pen #39749",
-        "slug": "finepen-39749",
-        "sell": 27.5
-      },
-      {
-        "name": "SwissWatch #19682",
-        "slug": "SwissWatch-19682",
-        "sell": 285.0
-      }
-    ],
+    "inventory": [],
     "snowflakes": 0,
     "turnover": 795.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_2.jpg"
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 470.74,
+    "balance": 580.74,
     "bonus_last": 1798272272.2742226,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "PoolFloat #115011",
+        "slug": "PoolFloat-115011",
+        "sell": 46.0
+      }
+    ],
     "snowflakes": 2,
-    "turnover": 922.0,
+    "turnover": 942.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_3.jpg"
   },
   "8873673604": {
@@ -718,6 +694,32 @@
       ],
       "sell": 285.0,
       "ended_at": 1798300918.2185488
+    },
+    "gw1798301142_795": {
+      "id": "gw1798301142_795",
+      "slug": "PoolFloat-115011",
+      "name": "PoolFloat #115011",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 3,
+      "participants": [
+        "8851636989",
+        "8907438590"
+      ],
+      "participants_names": {
+        "8851636989": "Bespredelщik",
+        "8907438590": "Вarkichn"
+      },
+      "created_at": 1798301142,
+      "ends_at": 1798301202,
+      "finished": true,
+      "deleted": false,
+      "winner_ids": [
+        "8851636989",
+        "8907438590"
+      ],
+      "sell": 46.0,
+      "ended_at": 1798301202.9003837
     }
   },
   "8089517133": {
