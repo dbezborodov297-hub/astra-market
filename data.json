@@ -131,17 +131,22 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 225.7,
+    "balance": 219.7,
     "bonus_last": 1798272272.2742226,
     "inventory": [
       {
         "name": "Rare Bird #9842",
         "slug": "rarebird-9842",
         "sell": 77.0
+      },
+      {
+        "name": "Voodoo Doll #16527",
+        "slug": "voodoodoll-16527",
+        "sell": 66.0
       }
     ],
     "snowflakes": 2,
-    "turnover": 428.0
+    "turnover": 434.0
   },
   "8873673604": {
     "name": "Wweqww",
