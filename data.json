@@ -1,15 +1,9 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 198.87,
+    "balance": 260.87,
     "bonus_last": 1798277076.4304101,
-    "inventory": [
-      {
-        "name": "SnoopCigar #64833",
-        "slug": "SnoopCigar-64833",
-        "sell": 62.0
-      }
-    ],
+    "inventory": [],
     "snowflakes": 14,
     "turnover": 514.0
   },
