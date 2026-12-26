@@ -3,99 +3,108 @@
     "id": 8907438590,
     "name": "Вarkichn",
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_0.jpg",
-    "balance": 52.9,
-    "snowflakes": 14,
-    "level": 10,
-    "turnover": 23239.5,
+    "balance": 100.0,
+    "snowflakes": 0,
+    "level": 1,
+    "turnover": 1000.0,
     "nft_count": 0,
-    "equipped_slug": "PlushPepe-1412"
-  },
-  {
-    "id": 8851636989,
-    "name": "Bespredelщik",
-    "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_3.jpg",
-    "balance": 76.36,
-    "snowflakes": 2,
-    "level": 10,
-    "turnover": 22251.0,
-    "nft_count": 0,
-    "equipped_slug": ""
+    "equipped_slug": "PlushPepe-1412",
+    "equipped_scale": 1.0
   },
   {
     "id": 7969734487,
     "name": "kosovaa",
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_2.jpg",
-    "balance": 1675.81,
-    "snowflakes": 0,
-    "level": 3,
-    "turnover": 4198.0,
-    "nft_count": 0,
-    "equipped_slug": ""
-  },
-  {
-    "id": 7564637761,
-    "name": "ᛣ ᛠᚾᛈᚤᛋ ᛣ",
-    "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_1.jpg",
-    "balance": 70.05,
+    "balance": 100.0,
     "snowflakes": 0,
     "level": 1,
-    "turnover": 20.0,
-    "nft_count": 1,
-    "equipped_slug": ""
+    "turnover": 1000.0,
+    "nft_count": 0,
+    "equipped_slug": "",
+    "equipped_scale": 1.0
   },
   {
-    "id": 7295349087,
-    "name": "#🕊️𝓂𝓎_ℒ𝒾𝓉𝓉𝓁ℯ_𝓈𝓊𝓃🌞",
-    "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_4.jpg",
-    "balance": 18.98,
+    "id": 8851636989,
+    "name": "Bespredelщik",
+    "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_3.jpg",
+    "balance": 100.0,
     "snowflakes": 0,
     "level": 1,
-    "turnover": 14.0,
+    "turnover": 1000.0,
     "nft_count": 0,
-    "equipped_slug": ""
+    "equipped_slug": "",
+    "equipped_scale": 1.0
   },
   {
     "id": 8873673604,
     "name": "Wweqww",
     "avatar": "",
-    "balance": 9.0,
+    "balance": 100.0,
     "snowflakes": 0,
     "level": 1,
-    "turnover": 0.0,
+    "turnover": 1000.0,
     "nft_count": 2,
-    "equipped_slug": ""
+    "equipped_slug": "",
+    "equipped_scale": 1.0
   },
   {
     "id": 8205354321,
     "name": "Зебра",
     "avatar": "",
-    "balance": 49.24,
+    "balance": 100.0,
     "snowflakes": 0,
     "level": 1,
-    "turnover": 0.0,
+    "turnover": 1000.0,
     "nft_count": 0,
-    "equipped_slug": ""
+    "equipped_slug": "",
+    "equipped_scale": 1.0
   },
   {
     "id": 7117203529,
     "name": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉",
     "avatar": "",
-    "balance": 52.33,
+    "balance": 100.0,
     "snowflakes": 0,
     "level": 1,
-    "turnover": 0.0,
+    "turnover": 1000.0,
     "nft_count": 1,
-    "equipped_slug": ""
+    "equipped_slug": "",
+    "equipped_scale": 1.0
   },
   {
     "id": 8089517133,
     "name": "Julia💋❤️ྀི",
     "avatar": "",
-    "balance": 22.55,
+    "balance": 100.0,
     "snowflakes": 0,
     "level": 1,
-    "turnover": 0.0,
+    "turnover": 1000.0,
     "nft_count": 0,
-    "equipped_slug": ""
+    "equipped_slug": "",
+    "equipped_scale": 1.0
+  },
+  {
+    "id": 7564637761,
+    "name": "ᛣ ᛠᚾᛈᚤᛋ ᛣ",
+    "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_1.jpg",
+    "balance": 100.0,
+    "snowflakes": 0,
+    "level": 1,
+    "turnover": 1000.0,
+    "nft_count": 1,
+    "equipped_slug": "",
+    "equipped_scale": 1.0
+  },
+  {
+    "id": 7295349087,
+    "name": "#🕊️𝓂𝓎_ℒ𝒾𝓉𝓉𝓁ℯ_𝓈𝓊𝓃🌞",
+    "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_4.jpg",
+    "balance": 100.0,
+    "snowflakes": 0,
+    "level": 1,
+    "turnover": 1000.0,
+    "nft_count": 0,
+    "equipped_slug": "",
+    "equipped_scale": 1.0
   }
 ]

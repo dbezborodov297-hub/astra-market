@@ -1,11 +1,11 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 52.9,
-    "bonus_last": 1798303355.983165,
+    "balance": 100.0,
+    "bonus_last": 0,
     "inventory": [],
-    "snowflakes": 14,
-    "turnover": 23239.5,
+    "snowflakes": 0,
+    "turnover": 1000.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_0.jpg",
     "equipped": {
       "name": "PlushPepe #1412",
@@ -29,26 +29,26 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 1675.81,
-    "bonus_last": 1798303621.1256185,
+    "balance": 100.0,
+    "bonus_last": 0,
     "inventory": [],
     "snowflakes": 0,
-    "turnover": 4198.0,
+    "turnover": 1000.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_2.jpg"
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 76.36,
-    "bonus_last": 1798302326.0583057,
+    "balance": 100.0,
+    "bonus_last": 0,
     "inventory": [],
-    "snowflakes": 2,
-    "turnover": 22251.0,
+    "snowflakes": 0,
+    "turnover": 1000.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_3.jpg",
     "equipped": null
   },
   "8873673604": {
     "name": "Wweqww",
-    "balance": 9.0,
+    "balance": 100.0,
     "bonus_last": 0,
     "inventory": [
       {
@@ -62,18 +62,21 @@
         "sell": 18.11
       }
     ],
-    "snowflakes": 0
+    "snowflakes": 0,
+    "turnover": 1000.0
   },
   "8205354321": {
     "name": "Зебра",
-    "balance": 49.24,
+    "balance": 100.0,
     "bonus_last": 0,
-    "inventory": []
+    "inventory": [],
+    "turnover": 1000.0,
+    "snowflakes": 0
   },
   "7117203529": {
     "name": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉",
-    "balance": 52.33,
-    "bonus_last": 1798204270.3290923,
+    "balance": 100.0,
+    "bonus_last": 0,
     "inventory": [
       {
         "name": "SignetRing #11698",
@@ -81,7 +84,8 @@
         "sell": 54.2
       }
     ],
-    "snowflakes": 0
+    "snowflakes": 0,
+    "turnover": 1000.0
   },
   "_giveaways": {
     "gw1798202697_667": {
@@ -743,15 +747,15 @@
   },
   "8089517133": {
     "name": "Julia💋❤️ྀི",
-    "balance": 22.55,
-    "bonus_last": 1798288632.000016,
+    "balance": 100.0,
+    "bonus_last": 0,
     "inventory": [],
     "snowflakes": 0,
-    "turnover": 0.0
+    "turnover": 1000.0
   },
   "7564637761": {
     "name": "ᛣ ᛠᚾᛈᚤᛋ ᛣ",
-    "balance": 70.05,
+    "balance": 100.0,
     "bonus_last": 0,
     "inventory": [
       {
@@ -761,16 +765,17 @@
       }
     ],
     "snowflakes": 0,
-    "turnover": 20.0,
+    "turnover": 1000.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_1.jpg"
   },
   "7295349087": {
     "name": "#🕊️𝓂𝓎_ℒ𝒾𝓉𝓉𝓁ℯ_𝓈𝓊𝓃🌞",
-    "balance": 18.98,
-    "bonus_last": 1798297241.6489916,
+    "balance": 100.0,
+    "bonus_last": 0,
     "inventory": [],
     "snowflakes": 0,
-    "turnover": 14.0,
+    "turnover": 1000.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_4.jpg"
-  }
+  },
+  "_reset_v2": true
 }
