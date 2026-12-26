@@ -490,6 +490,22 @@
       "deleted": false,
       "winner_ids": [],
       "sell": 25.0
+    },
+    "gw1798277467_885": {
+      "id": "gw1798277467_885",
+      "slug": "ResistanceDog-12187",
+      "name": "ResistanceDog #12187",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [],
+      "participants_names": {},
+      "created_at": 1798277467,
+      "ends_at": 1798363867,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": [],
+      "sell": 1000.5
     }
   },
   "8089517133": {
