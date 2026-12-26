@@ -3,338 +3,572 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Astra Market — Таблица лидеров</title>
+<title>Darkgram — Зимний сезон</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    background: #070d18;
-    color: #e6f1ff;
+    background: #060d18;
+    color: #eaf3ff;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
+    overflow-x: hidden;
   }
 
-  .frost-lb {
-    position: relative;
-    max-width: 720px;
-    margin: 16px auto;
-    padding: 0;
-    background: linear-gradient(180deg, #0a1120 0%, #0d1a2c 100%);
-    border: 1px solid rgba(147, 197, 253, 0.14);
-    border-radius: 20px;
-    overflow: hidden;
+  /* Фон-подложка */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(1200px 600px at 20% -10%, rgba(56, 120, 200, 0.18), transparent 60%),
+      radial-gradient(900px 500px at 100% 10%, rgba(120, 180, 255, 0.10), transparent 60%),
+      #060d18;
+    z-index: 0;
+    pointer-events: none;
   }
 
-  .frost-snow-canvas {
-    position: absolute;
+  /* СНЕГ — ПОВЕРХ ФОНА, ПОД КОНТЕНТОМ */
+  #snow-canvas {
+    position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
-    z-index: 0;
-  }
-
-  .frost-lb-inner {
-    position: relative;
     z-index: 1;
-    padding: 22px 16px 16px;
   }
 
-  .frost-lb-head {
+  .wrap {
+    position: relative;
+    z-index: 2;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 22px 16px 60px;
+  }
+
+  .glass {
+    background: rgba(20, 34, 56, 0.42);
+    border: 1px solid rgba(190, 220, 255, 0.14);
+    border-radius: 24px;
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+  }
+
+  .head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 16px;
-    padding: 0 4px;
+    margin-bottom: 18px;
+    padding: 0 6px;
   }
-  .frost-lb-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .head-title {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    color: #f4f9ff;
   }
-  .frost-ico { color: #7dd3fc; flex-shrink: 0; }
-  .frost-lb-title {
-    margin: 0;
-    font-size: 21px;
-    font-weight: 700;
-    letter-spacing: -0.3px;
-    color: #f0f9ff;
+  .head-sub {
+    font-size: 12px;
+    color: #8aa6c6;
+    margin-top: 2px;
   }
 
-  .frost-lb-refresh {
-    width: 36px;
-    height: 36px;
-    border: 1px solid rgba(147,197,253,0.18);
+  .profile {
+    padding: 20px 18px 18px;
+    margin-bottom: 22px;
+  }
+  .profile-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .profile-ava {
+    width: 58px;
+    height: 58px;
     border-radius: 50%;
-    background: rgba(10, 25, 45, 0.6);
-    color: #7dd3fc;
+    background: rgba(214, 236, 255, 0.92);
+    color: #0c1a2e;
     display: flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    transition: background .15s, transform .15s, border-color .15s;
+    font-weight: 800;
+    font-size: 23px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,0.6);
   }
-  .frost-lb-refresh:active {
-    background: rgba(56, 189, 248, 0.25);
-    border-color: rgba(147,197,253,0.4);
-    transform: scale(0.94);
+  .profile-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f4f9ff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .profile-lvl {
+    display: inline-block;
+    margin-top: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0c1a2e;
+    background: rgba(186, 230, 253, 0.92);
+    padding: 2px 10px;
+    border-radius: 8px;
   }
 
-  .frost-lb-seg {
-    display: flex;
-    background: rgba(10, 25, 45, 0.65);
-    border: 1px solid rgba(147,197,253,0.12);
-    border-radius: 12px;
-    padding: 3px;
-    margin-bottom: 16px;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+  .lvl-bar {
+    height: 8px;
+    background: rgba(10, 22, 40, 0.55);
+    border: 1px solid rgba(190, 220, 255, 0.12);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 6px;
   }
-  .frost-seg-btn {
+  .lvl-bar-fill {
+    height: 100%;
+    background: #9fd8ff;
+    border-radius: 99px;
+    transition: width .4s ease;
+  }
+  .lvl-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #8aa6c6;
+    margin-bottom: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat {
+    background: rgba(12, 24, 44, 0.45);
+    border: 1px solid rgba(190, 220, 255, 0.10);
+    border-radius: 16px;
+    padding: 12px 14px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .stat-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #8aa6c6;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .stat-label svg { width: 12px; height: 12px; color: #9fd8ff; flex-shrink: 0; }
+  .stat-value {
+    font-size: 19px;
+    font-weight: 700;
+    color: #f4f9ff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lb-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding: 0 6px;
+  }
+  .lb-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: #f4f9ff;
+  }
+  .lb-count { font-size: 12px; color: #8aa6c6; }
+
+  .lb-tabs {
+    position: relative;
+    display: flex;
+    background: rgba(20, 34, 56, 0.45);
+    border: 1px solid rgba(190, 220, 255, 0.12);
+    border-radius: 14px;
+    padding: 3px;
+    margin-bottom: 14px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow: hidden;
+  }
+  .lb-tabs::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -40%;
+    width: 40%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.22), transparent);
+    transform: skewX(-18deg);
+    animation: sheen 4.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes sheen {
+    0%   { left: -40%; }
+    50%  { left: 100%; }
+    100% { left: 100%; }
+  }
+
+  .lb-tab {
+    position: relative;
     flex: 1;
     border: none;
     background: transparent;
-    color: #8ea9c8;
-    font-size: 14px;
+    color: #8aa6c6;
+    font-size: 13px;
     font-weight: 600;
-    padding: 9px 4px;
-    border-radius: 9px;
+    padding: 10px 4px;
+    border-radius: 11px;
     cursor: pointer;
-    transition: all .15s;
     font-family: inherit;
+    transition: background .15s, color .15s;
+    overflow: hidden;
   }
-  .frost-seg-btn.active {
-    background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+  .lb-tab.active {
+    background: rgba(214, 236, 255, 0.92);
     color: #0c1a2e;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+  }
+  .lb-tab.active::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -60%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.75), transparent);
+    transform: skewX(-18deg);
+    animation: sheen-btn 2.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes sheen-btn {
+    0%   { left: -60%; }
+    60%  { left: 100%; }
+    100% { left: 100%; }
   }
 
-  .frost-lb-list {
+  .lb-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
 
-  .frost-lb-row {
+  .lb-row {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 13px 14px;
-    background: rgba(15, 30, 52, 0.72);
-    border: 1px solid rgba(147,197,253,0.1);
-    border-radius: 14px;
-    transition: background .12s, border-color .12s;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    padding: 12px 14px;
+    background: rgba(20, 34, 56, 0.42);
+    border: 1px solid rgba(190, 220, 255, 0.12);
+    border-radius: 16px;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    overflow: hidden;
   }
-  .frost-lb-row:active {
-    background: rgba(30, 58, 95, 0.8);
-    border-color: rgba(147,197,253,0.25);
+  .lb-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -35%;
+    width: 35%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.14), transparent);
+    transform: skewX(-18deg);
+    animation: sheen-row 6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes sheen-row {
+    0%   { left: -35%; }
+    45%  { left: 100%; }
+    100% { left: 100%; }
   }
 
-  .frost-lb-row.top1 {
-    background: linear-gradient(180deg, rgba(56,189,248,0.18) 0%, rgba(15,30,52,0.75) 100%);
-    border-color: rgba(125,211,252,0.4);
-  }
-  .frost-lb-row.top2 {
-    background: linear-gradient(180deg, rgba(147,197,253,0.13) 0%, rgba(15,30,52,0.75) 100%);
-    border-color: rgba(147,197,253,0.3);
-  }
-  .frost-lb-row.top3 {
-    background: linear-gradient(180deg, rgba(96,165,250,0.13) 0%, rgba(15,30,52,0.75) 100%);
-    border-color: rgba(96,165,250,0.28);
-  }
+  .lb-row.top1 { border-color: rgba(160, 215, 255, 0.45); background: rgba(28, 48, 78, 0.5); }
+  .lb-row.top2 { border-color: rgba(150, 200, 245, 0.32); background: rgba(24, 42, 68, 0.46); }
+  .lb-row.top3 { border-color: rgba(130, 180, 230, 0.26); background: rgba(22, 38, 62, 0.44); }
 
-  .frost-lb-place {
-    width: 26px;
+  .lb-place {
+    width: 24px;
     text-align: center;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
-    color: #7b98b8;
+    color: #8aa6c6;
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;
   }
-  .frost-lb-row.top1 .frost-lb-place { color: #bae6fd; }
-  .frost-lb-row.top2 .frost-lb-place { color: #e0f2fe; }
-  .frost-lb-row.top3 .frost-lb-place { color: #93c5fd; }
+  .lb-row.top1 .lb-place { color: #e6f4ff; }
+  .lb-row.top2 .lb-place { color: #cfe8ff; }
+  .lb-row.top3 .lb-place { color: #b6d8f7; }
 
-  .frost-lb-ava {
-    width: 40px;
-    height: 40px;
+  .lb-ava {
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
-    background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
-    color: #0c1a2e;
+    background: rgba(30, 52, 84, 0.7);
+    color: #cfe8ff;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 16px;
+    font-size: 14px;
     flex-shrink: 0;
+    border: 1px solid rgba(190, 220, 255, 0.18);
   }
-  .frost-lb-row.top1 .frost-lb-ava {
-    background: linear-gradient(180deg, #ffffff 0%, #bae6fd 100%);
-  }
+  .lb-row.top1 .lb-ava { background: rgba(214, 236, 255, 0.92); color: #0c1a2e; }
 
-  .frost-lb-info { flex: 1; min-width: 0; }
-  .frost-lb-name {
-    font-size: 16px;
+  .lb-info { flex: 1; min-width: 0; }
+  .lb-name {
+    font-size: 14px;
     font-weight: 600;
-    color: #f0f9ff;
+    color: #f4f9ff;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .frost-lb-sub {
-    font-size: 12px;
-    color: #7b98b8;
-    margin-top: 2px;
-  }
-
-  .frost-lb-val {
-    font-size: 16px;
+  .lb-sub { font-size: 11px; color: #8aa6c6; margin-top: 1px; }
+  .lb-val {
+    font-size: 14px;
     font-weight: 700;
     white-space: nowrap;
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;
   }
-  .frost-lb-val.lvl { color: #7dd3fc; }
-  .frost-lb-val.stars { color: #bae6fd; }
-  .frost-lb-val.snow { color: #e0f2fe; }
+  .lb-val.lvl { color: #9fd8ff; }
+  .lb-val.stars { color: #e6f4ff; }
+  .lb-val.snow { color: #cfe8ff; }
 
-  .frost-lb-empty {
+  .lb-empty {
     text-align: center;
     padding: 30px 16px;
-    color: #7b98b8;
-    font-size: 15px;
-    background: rgba(15, 30, 52, 0.55);
-    border: 1px solid rgba(147,197,253,0.08);
-    border-radius: 14px;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    color: #8aa6c6;
+    font-size: 14px;
+    background: rgba(20, 34, 56, 0.42);
+    border: 1px solid rgba(190, 220, 255, 0.10);
+    border-radius: 16px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
   }
 </style>
 </head>
 <body>
 
-<div class="frost-lb">
-  <canvas id="frost-snow" class="frost-snow-canvas"></canvas>
+<canvas id="snow-canvas"></canvas>
 
-  <div class="frost-lb-inner">
-    <div class="frost-lb-head">
-      <div class="frost-lb-title-wrap">
-        <svg class="frost-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="12" y1="2" x2="12" y2="22"/>
-          <line x1="2" y1="12" x2="22" y2="12"/>
-          <line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/>
-          <line x1="19.1" y1="4.9" x2="4.9" y2="19.1"/>
-          <polyline points="9 5 12 8 15 5"/>
-          <polyline points="9 19 12 16 15 19"/>
-          <polyline points="5 9 8 12 5 15"/>
-          <polyline points="19 9 16 12 19 15"/>
-        </svg>
-        <h2 class="frost-lb-title">Таблица лидеров</h2>
-      </div>
-      <button class="frost-lb-refresh" onclick="loadLeaderboard()" aria-label="Обновить">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-          <polyline points="21 3 21 9 15 9"/>
-        </svg>
-      </button>
-    </div>
+<div class="wrap">
 
-    <div class="frost-lb-seg">
-      <button class="frost-seg-btn active" data-sort="level" onclick="switchLbTab(this)">Уровень</button>
-      <button class="frost-seg-btn" data-sort="balance" onclick="switchLbTab(this)">Звёзды</button>
-      <button class="frost-seg-btn" data-sort="snowflakes" onclick="switchLbTab(this)">Снежинки</button>
-    </div>
-
-    <div id="frost-lb-list" class="frost-lb-list">
-      <div class="frost-lb-empty">Загрузка…</div>
+  <div class="head">
+    <div>
+      <div class="head-title">Darkgram</div>
+      <div class="head-sub">Зимний сезон</div>
     </div>
   </div>
+
+  <div class="profile glass">
+    <div class="profile-top">
+      <div class="profile-ava" id="p-ava">И</div>
+      <div style="min-width:0">
+        <div class="profile-name" id="p-name">Загрузка…</div>
+        <div class="profile-lvl" id="p-lvl">Ур. 1</div>
+      </div>
+    </div>
+
+    <div class="lvl-bar"><div class="lvl-bar-fill" id="p-bar" style="width:0%"></div></div>
+    <div class="lvl-info">
+      <span id="p-prog-cur">0</span>
+      <span id="p-prog-next">/ 1200</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="21 7 15 7 21 13"/></svg>
+          Оборот
+        </div>
+        <div class="stat-value" id="p-turnover">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 9 16.5 13.5 18.5 21 12 16.5 5.5 21 7.5 13.5 2 9 9 9 12 2"/></svg>
+          Баланс
+        </div>
+        <div class="stat-value" id="p-balance">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="4.9" y2="19.1"/></svg>
+          Снежинки
+        </div>
+        <div class="stat-value" id="p-snow">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          NFT
+        </div>
+        <div class="stat-value" id="p-nft">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lb-head">
+    <div class="lb-title">Таблица лидеров</div>
+    <div class="lb-count" id="lb-count"></div>
+  </div>
+
+  <div class="lb-tabs">
+    <button class="lb-tab active" data-sort="level" onclick="switchLbTab(this)">Уровень</button>
+    <button class="lb-tab" data-sort="balance" onclick="switchLbTab(this)">Звёзды</button>
+    <button class="lb-tab" data-sort="snowflakes" onclick="switchLbTab(this)">Снежинки</button>
+  </div>
+
+  <div id="lb-list" class="lb-list">
+    <div class="lb-empty">Загрузка…</div>
+  </div>
+
 </div>
 
 <script>
-let astraLbData = [];
-let astraLbSort = 'level';
+function tgUser() {
+  try {
+    if (window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe) {
+      return Telegram.WebApp.initDataUnsafe.user || null;
+    }
+  } catch (e) {}
+  return null;
+}
+const me = tgUser();
 
-function astraRenderLeaderboard() {
-  const list = document.getElementById('frost-lb-list');
-  if (!astraLbData.length) {
-    list.innerHTML = '<div class="frost-lb-empty">Пока пусто — сыграй и попади в топ</div>';
+function levelReq(lvl) {
+  if (lvl <= 0) return 0;
+  if (lvl === 1) return 1200;
+  let req = 1200;
+  for (let i = 2; i <= lvl; i++) {
+    const factor = 1 + 0.12 * (1 - (i - 2) * 0.008);
+    req *= factor;
+  }
+  return req;
+}
+function totalReq(lvl) {
+  let t = 0;
+  for (let i = 1; i < lvl; i++) t += levelReq(i);
+  return t;
+}
+function fmtNum(n) {
+  n = Number(n) || 0;
+  return n.toFixed(2).replace('.', ',');
+}
+
+function renderProfile(rows) {
+  let myRow = null;
+  if (me && me.id) {
+    myRow = rows.find(r => (r.name || '').toLowerCase() === (me.first_name || '').toLowerCase());
+  }
+  if (!myRow && rows.length) myRow = rows[0];
+
+  const name = myRow ? myRow.name : (me ? (me.first_name || 'Игрок') : 'Игрок');
+  const level = myRow ? myRow.level : 0;
+  const turnover = myRow ? myRow.turnover : 0;
+  const balance = myRow ? myRow.balance : 0;
+  const snow = myRow ? myRow.snowflakes : 0;
+
+  document.getElementById('p-ava').textContent = (name || 'И').trim().charAt(0).toUpperCase();
+  document.getElementById('p-name').textContent = name;
+  document.getElementById('p-lvl').textContent = 'Ур. ' + level;
+  document.getElementById('p-turnover').textContent = fmtNum(turnover);
+  document.getElementById('p-balance').textContent = fmtNum(balance);
+  document.getElementById('p-snow').textContent = snow;
+  document.getElementById('p-nft').textContent = '—';
+
+  const nextReq = levelReq(level + 1);
+  const curStart = totalReq(level);
+  const prog = Math.max(0, Math.min(1, (turnover - curStart) / Math.max(1, nextReq)));
+  document.getElementById('p-bar').style.width = (prog * 100) + '%';
+  document.getElementById('p-prog-cur').textContent = Math.max(0, turnover - curStart).toFixed(0);
+  document.getElementById('p-prog-next').textContent = '/ ' + nextReq.toFixed(0);
+}
+
+let lbData = [];
+let lbSort = 'level';
+
+function renderLb() {
+  const list = document.getElementById('lb-list');
+  const count = document.getElementById('lb-count');
+
+  if (!lbData.length) {
+    count.textContent = '';
+    list.innerHTML = '<div class="lb-empty">Пока пусто — сыграй и попади в топ</div>';
     return;
   }
-  const sorted = [...astraLbData].sort((a, b) => (b[astraLbSort] || 0) - (a[astraLbSort] || 0));
+  count.textContent = lbData.length + ' игроков';
 
+  const sorted = [...lbData].sort((a, b) => (b[lbSort] || 0) - (a[lbSort] || 0));
   list.innerHTML = sorted.map((r, i) => {
     const place = i + 1;
     const topClass = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
     const letter = (r.name || 'И').trim().charAt(0).toUpperCase();
-
     let valHtml = '';
-    if (astraLbSort === 'level') {
-      valHtml = `<div class="frost-lb-val lvl">Ур. ${r.level}</div>`;
-    } else if (astraLbSort === 'balance') {
-      valHtml = `<div class="frost-lb-val stars">${(r.balance || 0).toFixed(2)}</div>`;
-    } else {
-      valHtml = `<div class="frost-lb-val snow">${r.snowflakes || 0}</div>`;
-    }
+    if (lbSort === 'level') valHtml = `<div class="lb-val lvl">Ур. ${r.level}</div>`;
+    else if (lbSort === 'balance') valHtml = `<div class="lb-val stars">${fmtNum(r.balance)}</div>`;
+    else valHtml = `<div class="lb-val snow">${r.snowflakes || 0}</div>`;
 
     return `
-      <div class="frost-lb-row ${topClass}">
-        <div class="frost-lb-place">${place}</div>
-        <div class="frost-lb-ava">${letter}</div>
-        <div class="frost-lb-info">
-          <div class="frost-lb-name">${r.name || 'Игрок'}</div>
-          <div class="frost-lb-sub">Оборот ${(r.turnover || 0).toFixed(0)}</div>
+      <div class="lb-row ${topClass}" style="animation-delay:${i * 0.15}s">
+        <div class="lb-place">${place}</div>
+        <div class="lb-ava">${letter}</div>
+        <div class="lb-info">
+          <div class="lb-name">${r.name || 'Игрок'}</div>
+          <div class="lb-sub">Оборот ${(r.turnover || 0).toFixed(0)}</div>
         </div>
         ${valHtml}
-      </div>
-    `;
+      </div>`;
   }).join('');
 }
 
 function switchLbTab(btn) {
-  document.querySelectorAll('.frost-seg-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.lb-tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  astraLbSort = btn.dataset.sort;
-  astraRenderLeaderboard();
+  lbSort = btn.dataset.sort;
+  renderLb();
 }
 
-async function loadLeaderboard() {
+async function loadLb() {
   try {
     const res = await fetch('leaderboard.json?t=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    astraLbData = await res.json();
-    astraRenderLeaderboard();
+    lbData = await res.json();
+    renderLb();
+    renderProfile(lbData);
   } catch (e) {
-    document.getElementById('frost-lb-list').innerHTML =
-      '<div class="frost-lb-empty">Ошибка загрузки таблицы</div>';
-    console.error('leaderboard:', e);
+    document.getElementById('lb-list').innerHTML =
+      '<div class="lb-empty">Ошибка загрузки</div>';
+    console.error(e);
   }
 }
 
-/* ─── ПАДАЮЩИЙ СНЕГ ─── */
+/* ─── БУРЯ СНЕЖИНОК ─── */
 (function snowInit() {
-  const canvas = document.getElementById('frost-snow');
+  const canvas = document.getElementById('snow-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, flakes = [], raf = null;
   const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
   function resize() {
-    const rect = canvas.parentElement.getBoundingClientRect();
-    W = rect.width;
-    H = rect.height;
+    W = window.innerWidth;
+    H = window.innerHeight;
     canvas.width = W * DPR;
     canvas.height = H * DPR;
     canvas.style.width = W + 'px';
     canvas.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const count = Math.max(35, Math.min(90, Math.floor(W * H / 9000)));
+    // БУРЯ: больше снежинок
+    const count = Math.max(140, Math.min(320, Math.floor(W * H / 3500)));
     flakes = Array.from({ length: count }, makeFlake);
   }
 
@@ -343,33 +577,29 @@ async function loadLeaderboard() {
     return {
       x: Math.random() * W,
       y: Math.random() * H,
-      r: 0.6 + depth * 2.2,
-      speed: 0.25 + depth * 0.9,
-      drift: (Math.random() - 0.5) * 0.35,
-      alpha: 0.25 + depth * 0.55,
+      r: 1.0 + depth * 3.2,                 // крупнее
+      speed: 0.8 + depth * 2.6,             // быстрее
+      drift: (Math.random() - 0.5) * 0.9,   // сильнее сносит ветром
+      alpha: 0.35 + depth * 0.55,
       phase: Math.random() * Math.PI * 2,
-      phaseSpeed: 0.006 + Math.random() * 0.012
+      phaseSpeed: 0.01 + Math.random() * 0.02
     };
   }
 
   function tick() {
     ctx.clearRect(0, 0, W, H);
-    for (let i = 0; i < flakes.length; i++) {
-      const f = flakes[i];
+    for (const f of flakes) {
       f.phase += f.phaseSpeed;
       f.y += f.speed;
-      f.x += f.drift + Math.sin(f.phase) * 0.35;
+      f.x += f.drift + Math.sin(f.phase) * 0.8;
+      if (f.y > H + 5) { f.y = -10; f.x = Math.random() * W; }
+      if (f.x < -10) f.x = W + 10;
+      if (f.x > W + 10) f.x = -10;
 
-      if (f.y > H + 5) {
-        f.y = -5;
-        f.x = Math.random() * W;
-      }
-      if (f.x < -5) f.x = W + 5;
-      if (f.x > W + 5) f.x = -5;
-
+      // мягкое свечение снежинки (без неона — просто лёгкий ореол)
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(224, 242, 254, ${f.alpha})`;
+      ctx.fillStyle = `rgba(235, 248, 255, ${f.alpha})`;
       ctx.fill();
     }
     raf = requestAnimationFrame(tick);
@@ -378,19 +608,14 @@ async function loadLeaderboard() {
   window.addEventListener('resize', resize);
   resize();
   tick();
-
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      if (raf) cancelAnimationFrame(raf);
-      raf = null;
-    } else if (!raf) {
-      tick();
-    }
+    if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = null; }
+    else if (!raf) tick();
   });
 })();
 
-loadLeaderboard();
-setInterval(loadLeaderboard, 30000);
+loadLb();
+setInterval(loadLb, 30000);
 </script>
 
 </body>
