@@ -286,6 +286,30 @@
       "deleted": false,
       "winner_ids": [],
       "sell": 32.7
+    },
+    "gw1798272026_418": {
+      "id": "gw1798272026_418",
+      "slug": "SignetRing-11698",
+      "name": "SignetRing #11698",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [
+        "8907438590",
+        "8851636989",
+        "7117203529"
+      ],
+      "participants_names": {
+        "8907438590": "Вarkichn",
+        "8851636989": "Bespredelщik",
+        "7117203529": "𓊈☭ℱ𝓪𝓷_𝒦𝓸𝓶𝓹𝓸𝓽 ☭𓊉"
+      },
+      "created_at": 1798272026,
+      "ends_at": 1798293626,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": [],
+      "sell": 54.2
     }
   }
 }
