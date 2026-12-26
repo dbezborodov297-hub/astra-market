@@ -3,7 +3,13 @@
     "name": "Вarkichn",
     "balance": 260.87,
     "bonus_last": 1798277076.4304101,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "IonGem #529",
+        "slug": "IonGem-529",
+        "sell": 199.0
+      }
+    ],
     "snowflakes": 14,
     "turnover": 514.0
   },
@@ -655,10 +661,13 @@
       },
       "created_at": 1798293527,
       "ends_at": 1798293587,
-      "finished": false,
+      "finished": true,
       "deleted": false,
-      "winner_ids": [],
-      "sell": 199.0
+      "winner_ids": [
+        "8907438590"
+      ],
+      "sell": 199.0,
+      "ended_at": 1798293587.550971
     }
   },
   "8089517133": {
