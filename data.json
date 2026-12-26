@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 101.9,
+    "balance": 231.9,
     "bonus_last": 1798277076.4304101,
     "inventory": [
       {
@@ -11,7 +11,7 @@
       }
     ],
     "snowflakes": 14,
-    "turnover": 2709.5,
+    "turnover": 2809.5,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_0.jpg"
   },
   "_users": {
@@ -30,7 +30,7 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 905.53,
+    "balance": 785.53,
     "bonus_last": 1798285601.5600295,
     "inventory": [],
     "snowflakes": 0,
@@ -39,17 +39,22 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 580.74,
+    "balance": 390.24,
     "bonus_last": 1798272272.2742226,
     "inventory": [
       {
         "name": "PoolFloat #115011",
         "slug": "PoolFloat-115011",
         "sell": 46.0
+      },
+      {
+        "name": "Vice Cream #86730",
+        "slug": "vicecream-86730",
+        "sell": 5.5
       }
     ],
     "snowflakes": 2,
-    "turnover": 942.0,
+    "turnover": 949.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_3.jpg"
   },
   "8873673604": {
