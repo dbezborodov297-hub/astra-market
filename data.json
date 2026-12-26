@@ -30,16 +30,22 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 785.53,
+    "balance": 960.53,
     "bonus_last": 1798285601.5600295,
-    "inventory": [],
+    "inventory": [
+      {
+        "name": "SkyStilettos #19810",
+        "slug": "SkyStilettos-19810",
+        "sell": 75.0
+      }
+    ],
     "snowflakes": 0,
-    "turnover": 795.0,
+    "turnover": 845.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_2.jpg"
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "balance": 390.24,
+    "balance": 200.24,
     "bonus_last": 1798272272.2742226,
     "inventory": [
       {
@@ -54,7 +60,7 @@
       }
     ],
     "snowflakes": 2,
-    "turnover": 949.0,
+    "turnover": 1049.0,
     "avatar": "https://api.telegram.org/file/bot8873838451:AAFd-26aK1pIObOOLJCBT1FnceAN9HGs7hY/photos/file_3.jpg"
   },
   "8873673604": {
@@ -725,6 +731,31 @@
       ],
       "sell": 46.0,
       "ended_at": 1798301202.9003837
+    },
+    "gw1798301470_135": {
+      "id": "gw1798301470_135",
+      "slug": "SkyStilettos-19810",
+      "name": "SkyStilettos #19810",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [
+        "8851636989",
+        "7969734487"
+      ],
+      "participants_names": {
+        "8851636989": "Bespredelщik",
+        "7969734487": "kosovaa"
+      },
+      "created_at": 1798301470,
+      "ends_at": 1798301530,
+      "finished": true,
+      "deleted": false,
+      "winner_ids": [
+        "7969734487"
+      ],
+      "sell": 75.0,
+      "ended_at": 1798301530.2580445
     }
   },
   "8089517133": {
