@@ -27,7 +27,7 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 64.13,
+    "balance": 72.28,
     "bonus_last": 1798285601.5600295,
     "inventory": [
       {
@@ -114,10 +114,15 @@
         "name": "Voodoo Doll #7864",
         "slug": "voodoodoll-7864",
         "sell": 66.0
+      },
+      {
+        "name": "HolidayDrink #16314",
+        "slug": "holidaydrink-16314",
+        "sell": 16.5
       }
     ],
     "snowflakes": 0,
-    "turnover": 504.0
+    "turnover": 525.0
   },
   "8851636989": {
     "name": "Bespredelщik",
