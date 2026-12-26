@@ -606,6 +606,28 @@
       ],
       "sell": 35.0,
       "ended_at": 1798286109.5782542
+    },
+    "gw1798286383_133": {
+      "id": "gw1798286383_133",
+      "slug": "SnoopCigar-64833",
+      "name": "SnoopCigar #64833",
+      "chat_id": 8907438590,
+      "creator": 8907438590,
+      "winners": 1,
+      "participants": [
+        "7969734487",
+        "8907438590"
+      ],
+      "participants_names": {
+        "7969734487": "kosovaa",
+        "8907438590": "Вarkichn"
+      },
+      "created_at": 1798286383,
+      "ends_at": 1798286683,
+      "finished": false,
+      "deleted": false,
+      "winner_ids": [],
+      "sell": 62.0
     }
   },
   "8089517133": {
