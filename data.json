@@ -1,18 +1,13 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "balance": 144.27,
+    "balance": 150.87,
     "bonus_last": 1798277076.4304101,
     "inventory": [
       {
         "name": "SnoopCigar #64833",
         "slug": "SnoopCigar-64833",
         "sell": 62.0
-      },
-      {
-        "name": "Vice Cream #115032",
-        "slug": "vicecream-115032",
-        "sell": 6.6
       }
     ],
     "snowflakes": 14,
