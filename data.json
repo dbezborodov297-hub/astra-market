@@ -21,8 +21,8 @@
   },
   "7969734487": {
     "name": "kosovaa",
-    "balance": 32.06,
-    "bonus_last": 1798263303.396788,
+    "balance": 28.6,
+    "bonus_last": 1798285601.5600295,
     "inventory": [
       {
         "name": "CandyCane #18422",
@@ -43,10 +43,15 @@
         "name": "Lucky Locket #33155",
         "slug": "luckylocket-33155",
         "sell": 49.5
+      },
+      {
+        "name": "HolidayDrink #19673",
+        "slug": "holidaydrink-19673",
+        "sell": 16.5
       }
     ],
     "snowflakes": 0,
-    "turnover": 189.0
+    "turnover": 243.0
   },
   "8851636989": {
     "name": "Bespredelщik",
