@@ -1,4 +1,4 @@
-BOT_TOKEN = "8720082091:AAHsJyGCCUZi_p6fEYM8tIW018hqNZNhuyQ"
+BOT_TOKEN = "8720082091:AAHi-x3GVbtfGICizsGbqnEiYuVgidioooI"
 ADMIN_IDS = [8907438590]
 
 import asyncio
@@ -43,6 +43,7 @@ DEFAULT_DATA = {
     "nfts": {},
     "cases": {},
     "giveaways": {},
+    "crash": {},
 }
 
 def load_data() -> dict:
@@ -98,16 +99,11 @@ def update_user(uid: int, **kwargs):
 def is_admin(uid: int) -> bool:
     return uid in ADMIN_IDS
 
-def nft_title_from_link(link: str) -> str:
-    # вытаскиваем название из ссылки: /nft/xxx или последний сегмент
-    try:
-        part = link.rstrip("/").split("/")[-1]
-        return part if part else "NFT подарок"
-    except Exception:
-        return "NFT подарок"
+def q(text: str) -> str:
+    return f"<blockquote>{text}</blockquote>"
 
 # ============================================================
-#  UI / ПРОФИЛЬ
+#  ПРОФИЛЬ / КЛАВИАТУРА
 # ============================================================
 def profile_text(uid: int) -> str:
     u = get_user(uid)
@@ -116,9 +112,7 @@ def profile_text(uid: int) -> str:
     bonus_ready = (time.time() - u.get("last_bonus", 0)) >= 24 * 3600
     bonus_line = "🎁 Бонус доступен — жми /bonus (+10⭐)" if bonus_ready else \
         f"⏳ Бонус через {int(24*3600 - (time.time()-u.get('last_bonus',0)))} сек"
-    return (
-        "🎮 <b>DARKGRAM</b>\n"
-        "━━━━━━━━━━━━━━━━━━\n"
+    return "🎮 <b>DARKGRAM</b>\n" + q(
         f"👤 Игрок: <b>{u.get('username') or 'user'}</b>\n"
         f"🏅 Уровень: {u.get('level', 1)}\n"
         f"📈 Оборот: {u.get('turnover', 0):.1f}⭐\n"
@@ -126,14 +120,12 @@ def profile_text(uid: int) -> str:
         f"❄️ Снежинки: {u.get('snowflakes', 0)}\n"
         f"🎒 NFT: {len(inv)}\n"
         f"👕 Надето: {equipped}\n"
-        f"{bonus_line}\n"
-        "━━━━━━━━━━━━━━━━━━"
+        f"{bonus_line}"
     )
 
 main_kb = ReplyKeyboardMarkup(
     keyboard=[
-        [KeyboardButton(text="/cases"), KeyboardButton(text="/chicken")],
-        [KeyboardButton(text="/pvp"), KeyboardButton(text="/upgrade")],
+        [KeyboardButton(text="/cases"), KeyboardButton(text="/pvp")],
         [KeyboardButton(text="/giveaways"), KeyboardButton(text="/join")],
         [KeyboardButton(text="/inv"), KeyboardButton(text="/equip")],
         [KeyboardButton(text="/equipsize"), KeyboardButton(text="/unequip")],
@@ -145,29 +137,25 @@ main_kb = ReplyKeyboardMarkup(
 )
 
 # ============================================================
-#  СТАРТ / ИНСТРУКЦИИ / HELP
+#  СТАРТ / HELP
 # ============================================================
 @router.message(CommandStart())
 async def cmd_start(m: Message):
     get_user(m.from_user.id)
     update_user(m.from_user.id, username=m.from_user.username or str(m.from_user.id))
     welcome = (
-        "👋 <b>Добро пожаловать в Darkgram!</b>\n\n"
-        "Это игровой бот с кейсами, дуэлями, маркетом NFT и кучей азарта.\n"
-        "💸 Тебе уже начислено <b>50⭐</b> на старт!\n\n"
-        "━━━━━━━━━━━━━━━━━━\n"
-        "🎮 <b>Как играть:</b>\n"
-        "• /chicken — крути коровку, выбирай ставку и забирай банк\n"
-        "• /pvp — вызови соперника на дуэль (победитель забирает всё)\n"
-        "• /upgrade — улучшай ставку с шансом ×2 (60%)\n"
-        "• /cases — открывай кейсы с NFT и валютой\n"
-        "• /market — покупай и продавай NFT\n"
-        "• /inv — твой инвентарь\n"
-        "• /top — таблица лидеров\n"
-        "• /bonus — забирай бесплатные 10⭐ каждый день\n"
-        "• /giveaways — участвуй в розыгрышах\n"
-        "━━━━━━━━━━━━━━━━━━\n"
-        "Жми <b>/help</b>, чтобы увидеть все команды и подробные инструкции."
+        "👋 <b>Добро пожаловать в Darkgram!</b>\n"
+        + q("Игровой бот с кейсами, краш-ракеткой, маркетом NFT и азартом.\n"
+            "💸 На старте у тебя уже <b>50⭐</b>.") + "\n"
+        "🎮 <b>Что доступно:</b>\n"
+        + q("• /pvp — Краш-Ракетка (2–20 игроков, сбор 1 мин, ставки от 1⭐)\n"
+            "• /cases — открывай кейсы с NFT и валютой\n"
+            "• /market — покупай и продавай NFT\n"
+            "• /inv — инвентарь\n"
+            "• /top — таблица лидеров\n"
+            "• /bonus — ежедневный бонус +10⭐\n"
+            "• /giveaways — розыгрыши") + "\n"
+        "Жми <b>/help</b> — там подробные инструкции."
     )
     await m.answer(welcome, reply_markup=main_kb)
 
@@ -177,34 +165,17 @@ async def cmd_play(m: Message):
 
 @router.message(Command("help", "хелп"))
 async def cmd_help(m: Message):
-    text = (
-        "🆘 <b>Помощь по командам</b>\n"
-        "━━━━━━━━━━━━━━━━━━\n"
-        "🎁 <b>Кейсы</b>\n"
-        "/cases — список кейсов и открытие\n"
-        "Как открыть: жми /cases → выбери кейс → нажми кнопку.\n\n"
-        "🎲 <b>Игры</b>\n"
-        "/chicken — коровка. Выбери ставку кнопкой, шанс и множитель указаны.\n"
-        "/pvp — дуэль с ботом. Победитель забирает ставку.\n"
-        "/upgrade &lt;ставка&gt; — шанс ×2 (60%). Пример: /upgrade 50\n\n"
-        "🎉 <b>Розыгрыши</b>\n"
-        "/giveaways — активные розыгрыши\n"
-        "/join &lt;id&gt; — участвовать\n\n"
-        "🎒 <b>Инвентарь</b>\n"
-        "/inv — NFT в инвентаре\n"
-        "/equip &lt;id&gt; — надеть NFT\n"
-        "/unequip — снять\n"
-        "/equipsize — размер надетого\n\n"
-        "🛒 <b>Маркет NFT</b>\n"
-        "/market — купить/продать NFT\n"
-        "Как продать: /inv → нажми «Продать» → введи цену.\n\n"
-        "💰 <b>Экономика</b>\n"
-        "/bonus — бонус +10⭐ раз в 24ч\n"
-        "/top — топ по обороту\n"
+    text = "🆘 <b>Помощь и инструкции</b>\n" + q(
+        "🎁 <b>Кейсы</b>\nЖми /cases → выбери кейс → кнопка «Открыть».\n\n"
+        "🚀 <b>Краш-Ракетка (/pvp)</b>\nСбор 1 мин, 2–20 игроков.\n"
+        "Ставка — любая от 1⭐. Победитель забирает банк.\n\n"
+        "🛒 <b>Маркет NFT</b>\n/market — список лотов, кнопка «Купить».\n"
+        "Продать: /inv → «Продать» → введи цену.\n\n"
+        "🎒 <b>Инвентарь</b>\n/inv — список NFT\n/equip &lt;id&gt; — надеть\n/unequip — снять\n\n"
+        "💰 <b>Экономика</b>\n/bonus — +10⭐ раз в 24ч\n/top — топ по обороту\n"
         "/gift &lt;id&gt; &lt;сумма&gt; — подарить ⭐\n"
         "/giftnft &lt;id&gt; &lt;nft_id&gt; — подарить NFT\n\n"
-        "━━━━━━━━━━━━━━━━━━\n"
-        "🎮 /play — профиль и клавиатура"
+        "🎉 <b>Розыгрыши</b>\n/giveaways — активные\n/join &lt;id&gt; — участвовать"
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🛠 Админ-панель", callback_data="admin_panel", style="primary")]
@@ -219,19 +190,20 @@ async def cmd_bonus(m: Message):
     u = get_user(m.from_user.id)
     if time.time() - u.get("last_bonus", 0) < 24 * 3600:
         left = int(24 * 3600 - (time.time() - u.get("last_bonus", 0)))
-        await m.answer(f"⏳ Бонус ещё не готов. Подожди {left} сек.")
+        await m.answer(q(f"⏳ Бонус ещё не готов. Подожди {left} сек."))
         return
     update_user(m.from_user.id, balance=u["balance"] + 10.0, last_bonus=int(time.time()))
-    await m.answer("🎁 Ты получил бонус: <b>+10⭐</b>\nЗаходи завтра ещё!")
+    await m.answer(q("🎁 Ты получил бонус: <b>+10⭐</b>\nЗаходи завтра ещё!"))
 
 @router.message(Command("top"))
 async def cmd_top(m: Message):
     users = list(DATA["users"].items())
     users.sort(key=lambda x: x[1].get("turnover", 0), reverse=True)
-    text = "🏆 <b>Топ игроков по обороту:</b>\n\n"
-    for i, (uid, u) in enumerate(users[:10], 1):
-        text += f"{i}. {u.get('username') or uid} — {u.get('turnover', 0):.1f}⭐ (баланс {u.get('balance', 0):.1f}⭐)\n"
-    await m.answer(text if users else "Пока пусто.")
+    lines = [
+        f"{i}. {u.get('username') or uid} — {u.get('turnover', 0):.1f}⭐ (баланс {u.get('balance', 0):.1f}⭐)"
+        for i, (uid, u) in enumerate(users[:10], 1)
+    ]
+    await m.answer("🏆 <b>Топ игроков по обороту</b>\n" + q("\n".join(lines) if lines else "Пока пусто."))
 
 # ============================================================
 #  ИНВЕНТАРЬ / ЭКИП / ПОДАРКИ
@@ -241,89 +213,90 @@ async def cmd_inv(m: Message):
     uid = str(m.from_user.id)
     inv = DATA["inventory"].get(uid, [])
     if not inv:
-        await m.answer("🎒 Инвентарь пуст.\nОткрой кейс (/cases) или купи NFT (/market).")
+        await m.answer(q("🎒 Инвентарь пуст.\nОткрой кейс (/cases) или купи NFT (/market)."))
         return
-    text = "🎒 <b>Твой инвентарь:</b>\n\n"
+    lines = []
     kb_rows = []
     for nid in inv:
         nft = DATA["nfts"].get(nid, {"name": nid})
-        text += f"• <b>{nft.get('name', nid)}</b>  (<code>{nid}</code>)\n"
+        lines.append(f"• <b>{nft.get('name', nid)}</b> (<code>{nid}</code>)")
         kb_rows.append([InlineKeyboardButton(
             text=f"🛒 Продать {nft.get('name', nid)}",
             callback_data=f"market_sell:{nid}",
             style="primary"
         )])
-    await m.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
+    await m.answer("🎒 <b>Твой инвентарь</b>\n" + q("\n".join(lines)),
+                   reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
 
 @router.message(Command("equip"))
 async def cmd_equip(m: Message):
     args = m.text.split(maxsplit=1)
     if len(args) < 2:
-        await m.answer("Использование: /equip &lt;id NFT&gt;\nСписок ID: /inv")
+        await m.answer(q("Использование: /equip &lt;id NFT&gt;\nСписок ID: /inv"))
         return
     nid = args[1].strip()
     if nid not in DATA["inventory"].get(str(m.from_user.id), []):
-        await m.answer("❌ У тебя нет такого NFT. Проверь /inv")
+        await m.answer(q("❌ У тебя нет такого NFT. Проверь /inv"))
         return
     update_user(m.from_user.id, equipped_nft=nid)
-    await m.answer(f"👕 Надето: <b>{DATA['nfts'].get(nid, {}).get('name', nid)}</b>")
+    await m.answer(q(f"👕 Надето: <b>{DATA['nfts'].get(nid, {}).get('name', nid)}</b>"))
 
 @router.message(Command("unequip"))
 async def cmd_unequip(m: Message):
     update_user(m.from_user.id, equipped_nft=None)
-    await m.answer("👕 NFT снято.")
+    await m.answer(q("👕 NFT снято."))
 
 @router.message(Command("equipsize"))
 async def cmd_equipsize(m: Message):
     u = get_user(m.from_user.id)
     if not u.get("equipped_nft"):
-        await m.answer("Размер: 0x0 (ничего не надето)")
+        await m.answer(q("Размер: 0x0 (ничего не надето)"))
         return
-    await m.answer(f"👕 Надето: {u['equipped_nft']}\n📐 Размер: 1x1")
+    await m.answer(q(f"👕 Надето: {u['equipped_nft']}\n📐 Размер: 1x1"))
 
 @router.message(Command("gift"))
 async def cmd_gift(m: Message):
     args = m.text.split()
     if len(args) != 3:
-        await m.answer("Использование: /gift &lt;user_id&gt; &lt;сумма⭐&gt;\nПример: /gift 123456789 50")
+        await m.answer(q("Использование: /gift &lt;user_id&gt; &lt;сумма⭐&gt;"))
         return
     try:
         target = int(args[1])
         amount = float(args[2].replace(",", "."))
     except ValueError:
-        await m.answer("❌ Неверные параметры.")
+        await m.answer(q("❌ Неверные параметры."))
         return
     u = get_user(m.from_user.id)
     if amount <= 0 or u["balance"] < amount:
-        await m.answer("❌ Недостаточно средств.")
+        await m.answer(q("❌ Недостаточно средств."))
         return
     t = get_user(target)
     update_user(m.from_user.id, balance=u["balance"] - amount)
     update_user(target, balance=t["balance"] + amount)
-    await m.answer(f"🎁 Ты подарил {amount:.1f}⭐ пользователю {target}")
+    await m.answer(q(f"🎁 Ты подарил {amount:.1f}⭐ пользователю {target}"))
 
 @router.message(Command("giftnft"))
 async def cmd_giftnft(m: Message):
     args = m.text.split()
     if len(args) != 3:
-        await m.answer("Использование: /giftnft &lt;user_id&gt; &lt;id NFT&gt;")
+        await m.answer(q("Использование: /giftnft &lt;user_id&gt; &lt;id NFT&gt;"))
         return
     try:
         target = int(args[1])
     except ValueError:
-        await m.answer("❌ Неверный user_id.")
+        await m.answer(q("❌ Неверный user_id."))
         return
     nid = args[2].strip()
     uid = str(m.from_user.id)
     inv = DATA["inventory"].get(uid, [])
     if nid not in inv:
-        await m.answer("❌ У тебя нет такого NFT.")
+        await m.answer(q("❌ У тебя нет такого NFT."))
         return
     inv.remove(nid)
     DATA["inventory"][uid] = inv
     DATA["inventory"].setdefault(str(target), []).append(nid)
     save_data(DATA)
-    await m.answer(f"🎁 NFT <code>{nid}</code> подарен {target}")
+    await m.answer(q(f"🎁 NFT <code>{nid}</code> подарен {target}"))
 
 # ============================================================
 #  КЕЙСЫ
@@ -331,18 +304,19 @@ async def cmd_giftnft(m: Message):
 @router.message(Command("cases"))
 async def cmd_cases(m: Message):
     if not DATA["cases"]:
-        await m.answer("📦 Кейсов пока нет. Админ скоро добавит!")
+        await m.answer(q("📦 Кейсов пока нет. Админ скоро добавит!"))
         return
-    text = "📦 <b>Доступные кейсы:</b>\n\n"
+    lines = []
     kb = []
     for cid, c in DATA["cases"].items():
-        text += f"🎁 <b>{c['name']}</b> — {c['price']:.1f}⭐\n"
+        lines.append(f"🎁 <b>{c['name']}</b> — {c['price']:.1f}⭐")
         kb.append([InlineKeyboardButton(
             text=f"Открыть {c['name']} ({c['price']:.1f}⭐)",
             callback_data=f"case_open:{cid}",
             style="primary"
         )])
-    await m.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb))
+    await m.answer("📦 <b>Доступные кейсы</b>\n" + q("\n".join(lines)),
+                   reply_markup=InlineKeyboardMarkup(inline_keyboard=kb))
 
 @router.callback_query(F.data.startswith("case_open:"))
 async def cb_case_open(cb: CallbackQuery):
@@ -356,13 +330,11 @@ async def cb_case_open(cb: CallbackQuery):
         await cb.answer("❌ Недостаточно средств", show_alert=True)
         return
     update_user(cb.from_user.id, balance=u["balance"] - c["price"])
-
     items = c.get("items", [])
     if not items:
-        await cb.message.answer("⚠️ В кейсе нет предметов.")
+        await cb.message.answer(q("⚠️ В кейсе нет предметов."))
         await cb.answer()
         return
-
     r = random.uniform(0, 100)
     acc = 0
     picked = items[-1]
@@ -371,7 +343,6 @@ async def cb_case_open(cb: CallbackQuery):
         if r <= acc:
             picked = it
             break
-
     rtype, rval = picked["reward_type"], picked["reward_value"]
     if rtype == "balance":
         update_user(cb.from_user.id, balance=get_user(cb.from_user.id)["balance"] + float(rval))
@@ -384,95 +355,132 @@ async def cb_case_open(cb: CallbackQuery):
         DATA["inventory"].setdefault(str(cb.from_user.id), []).append(rval)
         save_data(DATA)
         reward_txt = f"NFT <code>{rval}</code>"
-
-    await cb.message.answer(
-        f"🎉 Ты открыл <b>{c['name']}</b>\nВыпало: <b>{picked['name']}</b> ({reward_txt})"
-    )
+    await cb.message.answer("🎉 <b>Открытие кейса</b>\n" + q(
+        f"Кейс: <b>{c['name']}</b>\nВыпало: <b>{picked['name']}</b>\nНаграда: {reward_txt}"
+    ))
     await cb.answer()
 
 # ============================================================
-#  ИГРЫ
+#  КРАШ-РАКЕТКА (/pvp)
 # ============================================================
-@router.message(Command("chicken"))
-async def cmd_chicken(m: Message):
-    u = get_user(m.from_user.id)
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="50⭐ (шанс 50%)", callback_data="chick:50:50", style="primary")],
-        [InlineKeyboardButton(text="100⭐ (шанс 55%)", callback_data="chick:100:55", style="primary")],
-        [InlineKeyboardButton(text="250⭐ (шанс 60%)", callback_data="chick:250:60", style="primary")],
-        [InlineKeyboardButton(text="500⭐ (шанс 65%)", callback_data="chick:500:65", style="primary")],
-    ])
-    await m.answer(
-        f"🐔 <b>Коровка</b>\nБаланс: {u['balance']:.1f}⭐\nВыбери ставку:",
-        reply_markup=kb
-    )
-
-@router.callback_query(F.data.startswith("chick:"))
-async def cb_chicken(cb: CallbackQuery):
-    _, bet_s, chance_s = cb.data.split(":")
-    bet = float(bet_s)
-    chance = float(chance_s) / 100
-    u = get_user(cb.from_user.id)
-    if u["balance"] < bet:
-        await cb.answer("❌ Недостаточно средств", show_alert=True)
-        return
-    if random.random() < chance:
-        update_user(cb.from_user.id, balance=u["balance"] + bet)
-        await cb.message.answer(f"🐔 Коровка принесла <b>+{bet:.1f}⭐</b>! Победа!")
-    else:
-        update_user(cb.from_user.id, balance=u["balance"] - bet)
-        await cb.message.answer(f"🐔 Коровка убежала... <b>-{bet:.1f}⭐</b>")
-    await cb.answer()
+class CrashStates(StatesGroup):
+    waiting_bet = State()
 
 @router.message(Command("pvp"))
-async def cmd_pvp(m: Message):
+async def cmd_pvp(m: Message, state: FSMContext):
     u = get_user(m.from_user.id)
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="50⭐", callback_data="pvp:50", style="primary")],
-        [InlineKeyboardButton(text="100⭐", callback_data="pvp:100", style="primary")],
-        [InlineKeyboardButton(text="250⭐", callback_data="pvp:250", style="primary")],
-    ])
+    game = DATA["crash"]
+    if game and game.get("active"):
+        if any(p["uid"] == m.from_user.id for p in game.get("players", [])):
+            await m.answer(q("🚀 Ты уже в игре! Жди старта."))
+            return
+        if len(game.get("players", [])) >= 20:
+            await m.answer(q("❌ В игре уже 20 игроков. Максимум."))
+            return
+        await state.update_data(bet_min=1.0)
+        await state.set_state(CrashStates.waiting_bet)
+        await m.answer(q(f"🚀 Игра уже идёт (сбор {max(0, int(game['end_time']-time.time()))} сек).\nВведи свою ставку в ⭐ (минимум 1):"))
+        return
+    DATA["crash"] = {
+        "active": True,
+        "started_at": int(time.time()),
+        "end_time": int(time.time()) + 60,
+        "players": [],
+        "winner": None,
+    }
+    save_data(DATA)
+    await state.update_data(bet_min=1.0)
+    await state.set_state(CrashStates.waiting_bet)
     await m.answer(
-        f"⚔️ <b>PvP-дуэль</b>\nБаланс: {u['balance']:.1f}⭐\nВыбери ставку (победитель забирает всё):",
-        reply_markup=kb
+        "🚀 <b>Краш-Ракетка</b>\n" + q(
+            "Набор игроков — 1 минута.\n"
+            "От 2 до 20 человек.\n"
+            "Ставка — любая от 1⭐.\n\n"
+            "Введи свою ставку в ⭐:"
+        )
     )
 
-@router.callback_query(F.data.startswith("pvp:"))
-async def cb_pvp(cb: CallbackQuery):
-    bet = float(cb.data.split(":")[1])
-    u = get_user(cb.from_user.id)
-    if u["balance"] < bet:
-        await cb.answer("❌ Недостаточно средств", show_alert=True)
-        return
-    if random.random() < 0.5:
-        update_user(cb.from_user.id, balance=u["balance"] + bet)
-        await cb.message.answer(f"⚔️ Ты победил бота! <b>+{bet:.1f}⭐</b>")
-    else:
-        update_user(cb.from_user.id, balance=u["balance"] - bet)
-        await cb.message.answer(f"⚔️ Бот оказался сильнее... <b>-{bet:.1f}⭐</b>")
-    await cb.answer()
-
-@router.message(Command("upgrade"))
-async def cmd_upgrade(m: Message):
-    args = m.text.split()
-    if len(args) < 2:
-        await m.answer("Использование: /upgrade &lt;ставка⭐&gt;\nПример: /upgrade 50")
-        return
+@router.message(CrashStates.waiting_bet)
+async def crash_bet(m: Message, state: FSMContext):
     try:
-        bet = float(args[1].replace(",", "."))
+        bet = float(m.text.replace(",", "."))
+        if bet < 1:
+            raise ValueError
     except ValueError:
-        await m.answer("❌ Неверная ставка.")
+        await m.answer(q("❌ Введи число от 1 и больше."))
         return
     u = get_user(m.from_user.id)
-    if bet <= 0 or u["balance"] < bet:
-        await m.answer("❌ Недостаточно средств.")
+    if u["balance"] < bet:
+        await m.answer(q("❌ Недостаточно средств."))
         return
-    if random.random() < 0.6:
-        update_user(m.from_user.id, balance=u["balance"] + bet)
-        await m.answer(f"⬆️ Улучшение успешно! <b>+{bet:.1f}⭐</b> (шанс 60%)")
-    else:
-        update_user(m.from_user.id, balance=u["balance"] - bet)
-        await m.answer(f"💥 Улучшение провалено... <b>-{bet:.1f}⭐</b>")
+    game = DATA["crash"]
+    if not game or not game.get("active"):
+        await m.answer(q("❌ Игра уже завершилась."))
+        await state.clear()
+        return
+    if len(game.get("players", [])) >= 20:
+        await m.answer(q("❌ Игра заполнена (20 игроков)."))
+        await state.clear()
+        return
+    if any(p["uid"] == m.from_user.id for p in game.get("players", [])):
+        await m.answer(q("Ты уже сделал ставку в этом раунде."))
+        await state.clear()
+        return
+    update_user(m.from_user.id, balance=u["balance"] - bet)
+    game.setdefault("players", []).append({
+        "uid": m.from_user.id,
+        "username": m.from_user.username or str(m.from_user.id),
+        "bet": bet
+    })
+    DATA["crash"] = game
+    save_data(DATA)
+    await state.clear()
+    await m.answer(q(
+        f"✅ Ты в игре! Ставка: {bet:.1f}⭐\n"
+        f"Игроков: {len(game['players'])}/20\n"
+        f"Старт через {max(0, int(game['end_time']-time.time()))} сек."
+    ))
+    asyncio.create_task(crash_finish_later(game["started_at"]))
+
+async def crash_finish_later(started_at: int):
+    await asyncio.sleep(60)
+    game = DATA["crash"]
+    if not game or game.get("started_at") != started_at or not game.get("active"):
+        return
+    players = game.get("players", [])
+    if len(players) < 2:
+        for p in players:
+            u = get_user(p["uid"])
+            update_user(p["uid"], balance=u["balance"] + p["bet"])
+        game["active"] = False
+        DATA["crash"] = game
+        save_data(DATA)
+        if players:
+            try:
+                await bot.send_message(players[0]["uid"], q("🚀 Игра отменена: менее 2 игроков.\nСтавки возвращены."))
+            except Exception:
+                pass
+        return
+    winner = random.choice(players)
+    total = sum(p["bet"] for p in players)
+    u = get_user(winner["uid"])
+    update_user(winner["uid"], balance=u["balance"] + total,
+                turnover=u.get("turnover", 0) + total)
+    game["active"] = False
+    game["winner"] = winner
+    DATA["crash"] = game
+    save_data(DATA)
+    text = "🚀 <b>Краш-Ракетка завершена!</b>\n" + q(
+        f"🏆 Победитель: <b>{winner['username']}</b>\n"
+        f"💰 Банк: {total:.1f}⭐\n"
+        f"📈 Множитель: ×{random.uniform(1.01, 10.0):.2f}\n\n"
+        f"Игроков: {len(players)}"
+    )
+    for p in players:
+        try:
+            await bot.send_message(p["uid"], text)
+        except Exception:
+            pass
 
 # ============================================================
 #  РОЗЫГРЫШИ
@@ -481,30 +489,31 @@ async def cmd_upgrade(m: Message):
 async def cmd_giveaways(m: Message):
     active = {gid: g for gid, g in DATA["giveaways"].items() if not g.get("finished")}
     if not active:
-        await m.answer("🎉 Активных розыгрышей нет.")
+        await m.answer(q("🎉 Активных розыгрышей нет."))
         return
-    text = "🎉 <b>Активные розыгрыши:</b>\n\n"
-    for gid, g in active.items():
-        text += f"#{gid} {g['title']} — {g['prize']} (до {datetime.fromtimestamp(g['end_time']):%d.%m %H:%M})\n"
-    await m.answer(text + "\nУчаствовать: /join &lt;id&gt;")
+    lines = [
+        f"#{gid} {g['title']} — {g['prize']} (до {datetime.fromtimestamp(g['end_time']):%d.%m %H:%M})"
+        for gid, g in active.items()
+    ]
+    await m.answer("🎉 <b>Активные розыгрыши</b>\n" + q("\n".join(lines)) + "\nУчаствовать: /join &lt;id&gt;")
 
 @router.message(Command("join"))
 async def cmd_join(m: Message):
     args = m.text.split()
     if len(args) < 2:
-        await m.answer("Использование: /join &lt;id&gt;")
+        await m.answer(q("Использование: /join &lt;id&gt;"))
         return
     gid = args[1]
     g = DATA["giveaways"].get(gid)
     if not g or g.get("finished"):
-        await m.answer("❌ Розыгрыш не найден.")
+        await m.answer(q("❌ Розыгрыш не найден."))
         return
     if m.from_user.id in g["participants"]:
-        await m.answer("Ты уже участвуешь.")
+        await m.answer(q("Ты уже участвуешь."))
         return
     g["participants"].append(m.from_user.id)
     save_data(DATA)
-    await m.answer(f"✅ Ты участвуешь в розыгрыше #{gid}")
+    await m.answer(q(f"✅ Ты участвуешь в розыгрыше #{gid}"))
 
 # ============================================================
 #  МАРКЕТ NFT
@@ -533,15 +542,14 @@ async def cmd_market(m: Message):
     lots = [(nid, n) for nid, n in DATA["nfts"].items()
             if n.get("in_market") and n.get("stock_left", 0) > 0]
     if not lots:
-        await m.answer("🛒 Маркет пуст. Выстави NFT из /inv.")
+        await m.answer(q("🛒 Маркет пуст. Выстави NFT из /inv."))
         return
     lots.sort(key=lambda x: x[1].get("price", 0))
     for nid, n in lots:
         tag = "🔨 АУКЦИОН" if n.get("is_auction") else "💰 Обычная продажа"
         link = n.get("link") or "—"
-        text = (
-            f"🏷 <b>{n['name']}</b>\n"
-            f"━━━━━━━━━━━━━━\n"
+        text = "🏷 <b>Лот в маркете</b>\n" + q(
+            f"🎁 Название: <b>{n['name']}</b>\n"
             f"💰 Цена: <b>{n['price']:.1f}⭐</b>\n"
             f"📦 Осталось: <b>{n['stock_left']}</b> шт.\n"
             f"📌 Статус: {tag}\n"
@@ -549,7 +557,8 @@ async def cmd_market(m: Message):
             f"🆔 ID: <code>{nid}</code>"
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=f"🛒 Купить за {n['price']:.1f}⭐", callback_data=f"market_buy:{nid}", style="primary")]
+            [InlineKeyboardButton(text=f"🛒 Купить за {n['price']:.1f}⭐",
+                                  callback_data=f"market_buy:{nid}", style="primary")]
         ])
         await m.answer(text, reply_markup=kb)
 
@@ -561,7 +570,7 @@ async def cb_market_sell(cb: CallbackQuery, state: FSMContext):
         return
     await state.update_data(sell_nid=nid, seller_id=cb.from_user.id)
     await state.set_state(MarketStates.sell_price)
-    await cb.message.answer(f"💬 Введи цену для <code>{nid}</code> в ⭐:")
+    await cb.message.answer(q(f"💬 Введи цену для <code>{nid}</code> в ⭐:"))
     await cb.answer()
 
 @router.message(MarketStates.sell_price)
@@ -571,7 +580,7 @@ async def mkt_price_set(m: Message, state: FSMContext):
         if price <= 0:
             raise ValueError
     except ValueError:
-        await m.answer("❌ Введи число > 0.")
+        await m.answer(q("❌ Введи число > 0."))
         return
     data = await state.get_data()
     nid, seller = data["sell_nid"], data["seller_id"]
@@ -593,7 +602,7 @@ async def mkt_price_set(m: Message, state: FSMContext):
     }
     save_data(DATA)
     await state.clear()
-    await m.answer(f"✅ <b>{DATA['nfts'][nid]['name']}</b> выставлен за {price:.1f}⭐")
+    await m.answer(q(f"✅ <b>{DATA['nfts'][nid]['name']}</b> выставлен за {price:.1f}⭐"))
 
 @router.callback_query(F.data.startswith("market_buy:"))
 async def cb_market_buy(cb: CallbackQuery):
@@ -601,9 +610,6 @@ async def cb_market_buy(cb: CallbackQuery):
     n = DATA["nfts"].get(nid)
     if not n or not n.get("in_market") or n.get("stock_left", 0) <= 0:
         await cb.answer("❌ Лот недоступен", show_alert=True)
-        return
-    if n.get("is_auction") and time.time() < n.get("auction_end", 0):
-        await cb.answer("🔨 Аукцион ещё идёт.", show_alert=True)
         return
     buyer = get_user(cb.from_user.id)
     if buyer["balance"] < n["price"]:
@@ -615,7 +621,7 @@ async def cb_market_buy(cb: CallbackQuery):
     if n["stock_left"] <= 0:
         n["in_market"] = False
     save_data(DATA)
-    await cb.message.answer(f"✅ Куплено <b>{n['name']}</b> за {n['price']:.1f}⭐")
+    await cb.message.answer(q(f"✅ Куплено <b>{n['name']}</b> за {n['price']:.1f}⭐"))
     await cb.answer()
 
 # ============================================================
@@ -634,7 +640,7 @@ async def cb_admin_panel(cb: CallbackQuery):
         [InlineKeyboardButton(text="🎉 Создать розыгрыш", callback_data="admin_giveaway_new", style="primary")],
         [InlineKeyboardButton(text="👤 Выдать валюту юзеру", callback_data="admin_gift_currency", style="primary")],
     ])
-    await cb.message.answer("🛠 <b>Админ-панель</b>\nВыбери действие:", reply_markup=kb)
+    await cb.message.answer("🛠 <b>Админ-панель</b>\n" + q("Выбери действие кнопкой ниже:"), reply_markup=kb)
     await cb.answer()
 
 # ---- NFT ----
@@ -644,7 +650,7 @@ async def cb_admin_nft_add(cb: CallbackQuery, state: FSMContext):
         await cb.answer("❌", show_alert=True)
         return
     await state.set_state(MarketStates.nft_link)
-    await cb.message.answer("🔗 Отправь ссылку на NFT-подарок (название возьмётся из ссылки):")
+    await cb.message.answer(q("🔗 Отправь ссылку на NFT-подарок (название возьмётся из ссылки):"))
     await cb.answer()
 
 @router.message(MarketStates.nft_link)
@@ -653,10 +659,10 @@ async def adm_nft_link(m: Message, state: FSMContext):
         await state.clear()
         return
     link = m.text.strip()
-    name = nft_title_from_link(link)
+    name = link.rstrip("/").split("/")[-1] or "NFT подарок"
     await state.update_data(link=link, name=name)
     await state.set_state(MarketStates.nft_price)
-    await m.answer(f"💰 Цена (⭐) для <b>{name}</b>:")
+    await m.answer(q(f"💰 Цена (⭐) для <b>{name}</b>:"))
 
 @router.message(MarketStates.nft_price)
 async def adm_nft_price(m: Message, state: FSMContext):
@@ -668,11 +674,11 @@ async def adm_nft_price(m: Message, state: FSMContext):
         if price <= 0:
             raise ValueError
     except ValueError:
-        await m.answer("❌ Число > 0.")
+        await m.answer(q("❌ Число > 0."))
         return
     await state.update_data(price=price)
     await state.set_state(MarketStates.nft_auction)
-    await m.answer("🔨 Аукцион? (да/нет):")
+    await m.answer(q("🔨 Аукцион? (да/нет):"))
 
 @router.message(MarketStates.nft_auction)
 async def adm_nft_auction(m: Message, state: FSMContext):
@@ -680,9 +686,10 @@ async def adm_nft_auction(m: Message, state: FSMContext):
         await state.clear()
         return
     auc = m.text.strip().lower() in ("да", "yes", "1", "д")
-    await state.update_data(is_auction=auc, auction_end=int(time.time()) + 3600 if auc else 0)
+    await state.update_data(is_auction=auc,
+                            auction_end=int(time.time()) + 3600 if auc else 0)
     await state.set_state(MarketStates.nft_stock)
-    await m.answer("📦 Сколько штук всего можно купить?")
+    await m.answer(q("📦 Сколько штук всего можно купить?"))
 
 @router.message(MarketStates.nft_stock)
 async def adm_nft_stock(m: Message, state: FSMContext):
@@ -694,7 +701,7 @@ async def adm_nft_stock(m: Message, state: FSMContext):
         if stock <= 0:
             raise ValueError
     except ValueError:
-        await m.answer("❌ Целое > 0.")
+        await m.answer(q("❌ Целое > 0."))
         return
     data = await state.get_data()
     nid = "nft_" + uuid.uuid4().hex[:10]
@@ -711,12 +718,12 @@ async def adm_nft_stock(m: Message, state: FSMContext):
     }
     save_data(DATA)
     await state.clear()
-    await m.answer(
+    await m.answer(q(
         f"✅ NFT <b>{data['name']}</b> добавлен!\n"
         f"🆔 ID: <code>{nid}</code>\n"
         f"💰 Цена: {data['price']:.1f}⭐\n"
         f"📦 Всего: {stock} шт."
-    )
+    ))
 
 @router.callback_query(F.data == "admin_nft_list")
 async def cb_admin_nft_list(cb: CallbackQuery):
@@ -724,7 +731,7 @@ async def cb_admin_nft_list(cb: CallbackQuery):
         await cb.answer("❌", show_alert=True)
         return
     if not DATA["nfts"]:
-        await cb.message.answer("Нет NFT.")
+        await cb.message.answer(q("Нет NFT."))
         await cb.answer()
         return
     for nid, n in DATA["nfts"].items():
@@ -732,15 +739,13 @@ async def cb_admin_nft_list(cb: CallbackQuery):
             [InlineKeyboardButton(text="💲 Изменить цену", callback_data=f"admin_chprice:{nid}", style="primary")],
             [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"admin_delnft:{nid}", style="primary")],
         ])
-        await cb.message.answer(
+        await cb.message.answer(q(
             f"🏷 <b>{n['name']}</b>\n"
-            f"━━━━━━━━━━━━━━\n"
             f"🆔 ID: <code>{nid}</code>\n"
             f"💰 Цена: {n['price']:.1f}⭐\n"
             f"📦 Осталось: {n['stock_left']}/{n['stock_total']}\n"
-            f"📌 В маркете: {'да' if n.get('in_market') else 'нет'}",
-            reply_markup=kb
-        )
+            f"📌 В маркете: {'да' if n.get('in_market') else 'нет'}"
+        ), reply_markup=kb)
     await cb.answer()
 
 @router.callback_query(F.data.startswith("admin_chprice:"))
@@ -751,7 +756,7 @@ async def cb_admin_chprice(cb: CallbackQuery, state: FSMContext):
     nid = cb.data.split(":")[1]
     await state.update_data(chprice_nid=nid)
     await state.set_state(MarketStates.chprice)
-    await cb.message.answer(f"Введи новую цену для <code>{nid}</code>:")
+    await cb.message.answer(q(f"Введи новую цену для <code>{nid}</code>:"))
     await cb.answer()
 
 @router.message(MarketStates.chprice)
@@ -764,16 +769,16 @@ async def adm_chprice_set(m: Message, state: FSMContext):
         if price <= 0:
             raise ValueError
     except ValueError:
-        await m.answer("❌ Число > 0.")
+        await m.answer(q("❌ Число > 0."))
         return
     data = await state.get_data()
     nid = data["chprice_nid"]
     if nid in DATA["nfts"]:
         DATA["nfts"][nid]["price"] = price
         save_data(DATA)
-        await m.answer(f"✅ Цена <code>{nid}</code> изменена на {price:.1f}⭐")
+        await m.answer(q(f"✅ Цена <code>{nid}</code> изменена на {price:.1f}⭐"))
     else:
-        await m.answer("❌ NFT не найден.")
+        await m.answer(q("❌ NFT не найден."))
     await state.clear()
 
 @router.callback_query(F.data.startswith("admin_delnft:"))
@@ -784,7 +789,7 @@ async def cb_admin_delnft(cb: CallbackQuery):
     nid = cb.data.split(":")[1]
     DATA["nfts"].pop(nid, None)
     save_data(DATA)
-    await cb.message.answer(f"🗑 NFT <code>{nid}</code> удалён.")
+    await cb.message.answer(q(f"🗑 NFT <code>{nid}</code> удалён."))
     await cb.answer()
 
 # ---- Кейсы ----
@@ -796,7 +801,7 @@ async def cb_admin_case_new(cb: CallbackQuery, state: FSMContext):
     await state.clear()
     await state.update_data(case_items=[])
     await state.set_state(MarketStates.case_name)
-    await cb.message.answer("📦 Название кейса:")
+    await cb.message.answer(q("📦 Название кейса:"))
     await cb.answer()
 
 @router.message(MarketStates.case_name)
@@ -806,7 +811,7 @@ async def adm_case_name(m: Message, state: FSMContext):
         return
     await state.update_data(case_name=m.text.strip(), case_items=[])
     await state.set_state(MarketStates.case_price)
-    await m.answer("💰 Цена кейса (⭐):")
+    await m.answer(q("💰 Цена кейса (⭐):"))
 
 @router.message(MarketStates.case_price)
 async def adm_case_price(m: Message, state: FSMContext):
@@ -818,11 +823,11 @@ async def adm_case_price(m: Message, state: FSMContext):
         if price <= 0:
             raise ValueError
     except ValueError:
-        await m.answer("❌ Число > 0.")
+        await m.answer(q("❌ Число > 0."))
         return
     await state.update_data(case_price=price)
     await state.set_state(MarketStates.case_item_name)
-    await m.answer("🎁 Название предмета (или 'готово' чтобы сохранить):")
+    await m.answer(q("🎁 Название предмета (или 'готово' чтобы сохранить):"))
 
 @router.message(MarketStates.case_item_name)
 async def adm_case_item_name(m: Message, state: FSMContext):
@@ -831,6 +836,9 @@ async def adm_case_item_name(m: Message, state: FSMContext):
         return
     if m.text.strip().lower() in ("готово", "done"):
         data = await state.get_data()
+        if not data.get("case_items"):
+            await m.answer(q("⚠️ Добавь хотя бы один предмет."))
+            return
         cid = "case_" + uuid.uuid4().hex[:8]
         DATA["cases"][cid] = {
             "name": data["case_name"],
@@ -839,11 +847,15 @@ async def adm_case_item_name(m: Message, state: FSMContext):
         }
         save_data(DATA)
         await state.clear()
-        await m.answer(f"✅ Кейс <b>{data['case_name']}</b> создан!\nID: <code>{cid}</code>")
+        await m.answer(q(
+            f"✅ Кейс <b>{data['case_name']}</b> создан!\n"
+            f"ID: <code>{cid}</code>\n"
+            f"Предметов: {len(data['case_items'])}"
+        ))
         return
     await state.update_data(cur_item_name=m.text.strip())
     await state.set_state(MarketStates.case_item_chance)
-    await m.answer("📊 Шанс (0–100):")
+    await m.answer(q("📊 Шанс (0–100):"))
 
 @router.message(MarketStates.case_item_chance)
 async def adm_case_item_chance(m: Message, state: FSMContext):
@@ -855,11 +867,11 @@ async def adm_case_item_chance(m: Message, state: FSMContext):
         if not (0 < ch <= 100):
             raise ValueError
     except ValueError:
-        await m.answer("❌ Число от 1 до 100.")
+        await m.answer(q("❌ Число от 1 до 100."))
         return
     await state.update_data(cur_item_chance=ch)
     await state.set_state(MarketStates.case_item_type)
-    await m.answer("🎯 Тип награды: balance / snowflakes / nft")
+    await m.answer(q("🎯 Тип награды: balance / snowflakes / nft"))
 
 @router.message(MarketStates.case_item_type)
 async def adm_case_item_type(m: Message, state: FSMContext):
@@ -868,16 +880,16 @@ async def adm_case_item_type(m: Message, state: FSMContext):
         return
     t = m.text.strip().lower()
     if t not in ("balance", "snowflakes", "nft"):
-        await m.answer("❌ Только balance / snowflakes / nft")
+        await m.answer(q("❌ Только balance / snowflakes / nft"))
         return
     await state.update_data(cur_item_type=t)
     await state.set_state(MarketStates.case_item_value)
     if t == "balance":
-        await m.answer("💰 Сколько ⭐?")
+        await m.answer(q("💰 Сколько ⭐?"))
     elif t == "snowflakes":
-        await m.answer("❄️ Сколько снежинок?")
+        await m.answer(q("❄️ Сколько снежинок?"))
     else:
-        await m.answer("🎁 Введи ID NFT:")
+        await m.answer(q("🎁 Введи ID NFT:"))
 
 @router.message(MarketStates.case_item_value)
 async def adm_case_item_value(m: Message, state: FSMContext):
@@ -894,7 +906,7 @@ async def adm_case_item_value(m: Message, state: FSMContext):
     })
     await state.update_data(case_items=items)
     await state.set_state(MarketStates.case_item_name)
-    await m.answer("✅ Предмет добавлен. Следующий предмет или 'готово':")
+    await m.answer(q("✅ Предмет добавлен. Следующий предмет или 'готово':"))
 
 @router.callback_query(F.data == "admin_case_list")
 async def cb_admin_case_list(cb: CallbackQuery):
@@ -902,7 +914,7 @@ async def cb_admin_case_list(cb: CallbackQuery):
         await cb.answer("❌", show_alert=True)
         return
     if not DATA["cases"]:
-        await cb.message.answer("Кейсов нет.")
+        await cb.message.answer(q("Кейсов нет."))
         await cb.answer()
         return
     for cid, c in DATA["cases"].items():
@@ -913,10 +925,10 @@ async def cb_admin_case_list(cb: CallbackQuery):
             f"  • {it['name']} — {it['chance']}% ({it['reward_type']}: {it['reward_value']})"
             for it in c["items"]
         )
-        await cb.message.answer(
-            f"📦 <b>{c['name']}</b> — {c['price']:.1f}⭐\nID: <code>{cid}</code>\n{items_txt}",
-            reply_markup=kb
-        )
+        await cb.message.answer(q(
+            f"📦 <b>{c['name']}</b> — {c['price']:.1f}⭐\n"
+            f"ID: <code>{cid}</code>\n{items_txt}"
+        ), reply_markup=kb)
     await cb.answer()
 
 @router.callback_query(F.data.startswith("admin_delcase:"))
@@ -927,7 +939,7 @@ async def cb_admin_delcase(cb: CallbackQuery):
     cid = cb.data.split(":")[1]
     DATA["cases"].pop(cid, None)
     save_data(DATA)
-    await cb.message.answer(f"🗑 Кейс <code>{cid}</code> удалён.")
+    await cb.message.answer(q(f"🗑 Кейс <code>{cid}</code> удалён."))
     await cb.answer()
 
 # ---- Розыгрыш ----
@@ -937,7 +949,7 @@ async def cb_admin_giveaway_new(cb: CallbackQuery, state: FSMContext):
         await cb.answer("❌", show_alert=True)
         return
     await state.set_state(MarketStates.give_title)
-    await cb.message.answer("🎉 Название розыгрыша:")
+    await cb.message.answer(q("🎉 Название розыгрыша:"))
     await cb.answer()
 
 @router.message(MarketStates.give_title)
@@ -947,7 +959,7 @@ async def adm_give_title(m: Message, state: FSMContext):
         return
     await state.update_data(give_title=m.text.strip())
     await state.set_state(MarketStates.give_prize)
-    await m.answer("🏆 Приз (например 100⭐ или NFT ID):")
+    await m.answer(q("🏆 Приз (например 100⭐ или NFT ID):"))
 
 @router.message(MarketStates.give_prize)
 async def adm_give_prize(m: Message, state: FSMContext):
@@ -956,7 +968,7 @@ async def adm_give_prize(m: Message, state: FSMContext):
         return
     await state.update_data(give_prize=m.text.strip())
     await state.set_state(MarketStates.give_time)
-    await m.answer("⏰ Через сколько часов закончится? (число):")
+    await m.answer(q("⏰ Через сколько часов закончится? (число):"))
 
 @router.message(MarketStates.give_time)
 async def adm_give_time(m: Message, state: FSMContext):
@@ -968,7 +980,7 @@ async def adm_give_time(m: Message, state: FSMContext):
         if hours <= 0:
             raise ValueError
     except ValueError:
-        await m.answer("❌ Число > 0.")
+        await m.answer(q("❌ Число > 0."))
         return
     data = await state.get_data()
     gid = str(len(DATA["giveaways"]) + 1)
@@ -981,7 +993,7 @@ async def adm_give_time(m: Message, state: FSMContext):
     }
     save_data(DATA)
     await state.clear()
-    await m.answer(f"✅ Розыгрыш #{gid} создан на {hours} ч.\nПриз: {data['give_prize']}")
+    await m.answer(q(f"✅ Розыгрыш #{gid} создан на {hours} ч.\nПриз: {data['give_prize']}"))
 
 # ---- Выдача валюты ----
 @router.callback_query(F.data == "admin_gift_currency")
@@ -990,7 +1002,7 @@ async def cb_admin_gift_currency(cb: CallbackQuery, state: FSMContext):
         await cb.answer("❌", show_alert=True)
         return
     await state.set_state(MarketStates.admin_gift_target)
-    await cb.message.answer("👤 Введи user_id получателя:")
+    await cb.message.answer(q("👤 Введи user_id получателя:"))
     await cb.answer()
 
 @router.message(MarketStates.admin_gift_target)
@@ -1001,11 +1013,11 @@ async def adm_gift_target(m: Message, state: FSMContext):
     try:
         target = int(m.text.strip())
     except ValueError:
-        await m.answer("❌ Неверный user_id.")
+        await m.answer(q("❌ Неверный user_id."))
         return
     await state.update_data(target=target)
     await state.set_state(MarketStates.admin_gift_amount)
-    await m.answer("💰 Сколько ⭐ выдать?")
+    await m.answer(q("💰 Сколько ⭐ выдать?"))
 
 @router.message(MarketStates.admin_gift_amount)
 async def adm_gift_amount(m: Message, state: FSMContext):
@@ -1017,14 +1029,14 @@ async def adm_gift_amount(m: Message, state: FSMContext):
         if amount <= 0:
             raise ValueError
     except ValueError:
-        await m.answer("❌ Число > 0.")
+        await m.answer(q("❌ Число > 0."))
         return
     data = await state.get_data()
     target = data["target"]
     t = get_user(target)
     update_user(target, balance=t["balance"] + amount)
     await state.clear()
-    await m.answer(f"✅ Выдано {amount:.1f}⭐ пользователю {target}")
+    await m.answer(q(f"✅ Выдано {amount:.1f}⭐ пользователю {target}"))
 
 # ============================================================
 #  ЗАПУСК
