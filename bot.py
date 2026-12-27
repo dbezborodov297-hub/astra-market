@@ -1,4 +1,4 @@
-BOT_TOKEN = "8720082091:AAHi-x3GVbtfGICizsGbqnEiYuVgidioooI"
+BOT_TOKEN = "8720082091:AAF-4PRpJvMgmb-StajFQGNuGWJrWvTTAkY"
 ADMIN_IDS = [8907438590]
 
 import asyncio
@@ -44,6 +44,12 @@ DEFAULT_DATA = {
     "cases": {},
     "giveaways": {},
     "crash": {},
+    "market_settings": {
+        "growth_percent": 1.0,   # % роста за активность
+        "max_price_mult": 5.0,   # максимум ×5 от начальной
+        "initial_prices": {},    # nid -> initial price
+        "global_step": 0
+    },
 }
 
 def load_data() -> dict:
@@ -101,6 +107,64 @@ def is_admin(uid: int) -> bool:
 
 def q(text: str) -> str:
     return f"<blockquote>{text}</blockquote>"
+
+# ============================================================
+#  ДИНАМИКА ЦЕН В МАРКЕТЕ
+# ============================================================
+def ensure_initial_price(nid: str):
+    ms = DATA["market_settings"]
+    if nid not in ms["initial_prices"]:
+        nft = DATA["nfts"].get(nid)
+        if nft:
+            ms["initial_prices"][nid] = nft["price"]
+            save_data(DATA)
+
+def bump_price(nid: str, factor: float = None):
+    """
+    Плавно повышает цену NFT с учётом настроек.
+    Не превышает max_price_mult от начальной.
+    """
+    nft = DATA["nfts"].get(nid)
+    if not nft:
+        return
+    ensure_initial_price(nid)
+    ms = DATA["market_settings"]
+    initial = ms["initial_prices"].get(nid, nft["price"])
+    if factor is None:
+        pct = ms.get("growth_percent", 1.0)
+        factor = 1.0 + max(0.0, min(5.0, pct)) / 100.0
+    max_price = initial * ms.get("max_price_mult", 5.0)
+    new_price = min(max_price, nft["price"] * factor)
+    # округляем до 2 знаков и чуть сглаживаем
+    nft["price"] = round(max(initial, new_price), 2)
+    save_data(DATA)
+
+def price_line(nid: str) -> str:
+    nft = DATA["nfts"].get(nid)
+    if not nft:
+        return ""
+    ensure_initial_price(nid)
+    initial = DATA["market_settings"]["initial_prices"].get(nid, nft["price"])
+    if initial <= 0:
+        return f"💰 Цена: <b>{nft['price']:.2f}⭐</b>"
+    pct = (nft["price"] - initial) / initial * 100
+    sign = "+" if pct >= 0 else ""
+    return (
+        f"💰 Цена: <b>{nft['price']:.2f}⭐</b>\n"
+        f"📈 Начальная: {initial:.2f}⭐ ({sign}{pct:.1f}%)"
+    )
+
+# ============================================================
+#  РАССЫЛКА С ЗАДЕРЖКОЙ 8–9 СЕК
+# ============================================================
+async def broadcast(text: str, kb=None):
+    uids = list(DATA["users"].keys())
+    for uid_s in uids:
+        try:
+            await bot.send_message(int(uid_s), text, reply_markup=kb)
+        except Exception:
+            pass
+        await asyncio.sleep(8 + random.random())
 
 # ============================================================
 #  ПРОФИЛЬ / КЛАВИАТУРА
@@ -170,6 +234,7 @@ async def cmd_help(m: Message):
         "🚀 <b>Краш-Ракетка (/pvp)</b>\nСбор 1 мин, 2–20 игроков.\n"
         "Ставка — любая от 1⭐. Победитель забирает банк.\n\n"
         "🛒 <b>Маркет NFT</b>\n/market — список лотов, кнопка «Купить».\n"
+        "Цены растут с активностью игроков (плавно).\n"
         "Продать: /inv → «Продать» → введи цену.\n\n"
         "🎒 <b>Инвентарь</b>\n/inv — список NFT\n/equip &lt;id&gt; — надеть\n/unequip — снять\n\n"
         "💰 <b>Экономика</b>\n/bonus — +10⭐ раз в 24ч\n/top — топ по обороту\n"
@@ -199,10 +264,10 @@ async def cmd_bonus(m: Message):
 async def cmd_top(m: Message):
     users = list(DATA["users"].items())
     users.sort(key=lambda x: x[1].get("turnover", 0), reverse=True)
-    lines = [
-        f"{i}. {u.get('username') or uid} — {u.get('turnover', 0):.1f}⭐ (баланс {u.get('balance', 0):.1f}⭐)"
-        for i, (uid, u) in enumerate(users[:10], 1)
-    ]
+    lines = []
+    for i, (uid, u) in enumerate(users[:10], 1):
+        name = u.get("username") or f"user_{uid}"
+        lines.append(f"{i}. <b>{name}</b> — {u.get('turnover', 0):.1f}⭐")
     await m.answer("🏆 <b>Топ игроков по обороту</b>\n" + q("\n".join(lines) if lines else "Пока пусто."))
 
 # ============================================================
@@ -318,6 +383,18 @@ async def cmd_cases(m: Message):
     await m.answer("📦 <b>Доступные кейсы</b>\n" + q("\n".join(lines)),
                    reply_markup=InlineKeyboardMarkup(inline_keyboard=kb))
 
+def pick_case_item(items):
+    total = sum(max(0, it["chance"]) for it in items)
+    if total <= 0:
+        return random.choice(items)
+    r = random.uniform(0, total)
+    acc = 0
+    for it in items:
+        acc += max(0, it["chance"])
+        if r <= acc:
+            return it
+    return items[-1]
+
 @router.callback_query(F.data.startswith("case_open:"))
 async def cb_case_open(cb: CallbackQuery):
     cid = cb.data.split(":")[1]
@@ -335,15 +412,10 @@ async def cb_case_open(cb: CallbackQuery):
         await cb.message.answer(q("⚠️ В кейсе нет предметов."))
         await cb.answer()
         return
-    r = random.uniform(0, 100)
-    acc = 0
-    picked = items[-1]
-    for it in items:
-        acc += it["chance"]
-        if r <= acc:
-            picked = it
-            break
+
+    picked = pick_case_item(items)
     rtype, rval = picked["reward_type"], picked["reward_value"]
+
     if rtype == "balance":
         update_user(cb.from_user.id, balance=get_user(cb.from_user.id)["balance"] + float(rval))
         reward_txt = f"+{float(rval):.1f}⭐"
@@ -352,35 +424,54 @@ async def cb_case_open(cb: CallbackQuery):
         update_user(cb.from_user.id, snowflakes=u2["snowflakes"] + int(float(rval)))
         reward_txt = f"+{int(float(rval))}❄️"
     else:
-        DATA["inventory"].setdefault(str(cb.from_user.id), []).append(rval)
+        nid = str(rval).strip()
+        nft_meta = DATA["nfts"].get(nid)
+        nft_name = nft_meta.get("name", nid) if nft_meta else nid
+        if not nft_meta:
+            DATA["nfts"][nid] = {
+                "name": nid, "link": "", "price": 0,
+                "is_auction": False, "auction_end": 0,
+                "stock_total": 1, "stock_left": 1,
+                "in_market": False, "owner_id": 0
+            }
+        DATA["inventory"].setdefault(str(cb.from_user.id), []).append(nid)
         save_data(DATA)
-        reward_txt = f"NFT <code>{rval}</code>"
+        reward_txt = f"NFT <b>{nft_name}</b> (<code>{nid}</code>)"
+
     await cb.message.answer("🎉 <b>Открытие кейса</b>\n" + q(
-        f"Кейс: <b>{c['name']}</b>\nВыпало: <b>{picked['name']}</b>\nНаграда: {reward_txt}"
+        f"Кейс: <b>{c['name']}</b>\n"
+        f"Выпало: <b>{picked['name']}</b>\n"
+        f"Шанс: {picked['chance']}%\n"
+        f"Награда: {reward_txt}"
     ))
+    # активность -> плавный рост цен на NFT
+    for nid in list(DATA["nfts"].keys()):
+        if DATA["nfts"][nid].get("in_market"):
+            bump_price(nid)
     await cb.answer()
 
 # ============================================================
-#  КРАШ-РАКЕТКА (/pvp)
+#  КРАШ-РАКЕТКА
 # ============================================================
 class CrashStates(StatesGroup):
     waiting_bet = State()
 
 @router.message(Command("pvp"))
 async def cmd_pvp(m: Message, state: FSMContext):
-    u = get_user(m.from_user.id)
     game = DATA["crash"]
     if game and game.get("active"):
-        if any(p["uid"] == m.from_user.id for p in game.get("players", [])):
-            await m.answer(q("🚀 Ты уже в игре! Жди старта."))
-            return
-        if len(game.get("players", [])) >= 20:
-            await m.answer(q("❌ В игре уже 20 игроков. Максимум."))
-            return
-        await state.update_data(bet_min=1.0)
-        await state.set_state(CrashStates.waiting_bet)
-        await m.answer(q(f"🚀 Игра уже идёт (сбор {max(0, int(game['end_time']-time.time()))} сек).\nВведи свою ставку в ⭐ (минимум 1):"))
+        await m.answer(
+            "🚀 <b>Краш-Ракетка</b>\n" + q(
+                f"Игра уже идёт. Игроков: {len(game.get('players', []))}/20\n"
+                f"Старт через {max(0, int(game['end_time']-time.time()))} сек.\n"
+                "Жми кнопку ниже, чтобы присоединиться."
+            ),
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="🚀 Присоединиться", callback_data="crash_join", style="primary")]
+            ])
+        )
         return
+
     DATA["crash"] = {
         "active": True,
         "started_at": int(time.time()),
@@ -389,16 +480,34 @@ async def cmd_pvp(m: Message, state: FSMContext):
         "winner": None,
     }
     save_data(DATA)
-    await state.update_data(bet_min=1.0)
-    await state.set_state(CrashStates.waiting_bet)
     await m.answer(
-        "🚀 <b>Краш-Ракетка</b>\n" + q(
-            "Набор игроков — 1 минута.\n"
-            "От 2 до 20 человек.\n"
-            "Ставка — любая от 1⭐.\n\n"
-            "Введи свою ставку в ⭐:"
-        )
+        "🚀 <b>Краш-Ракетка — лобби открыто!</b>\n" + q(
+            "Набор игроков: 1 минута\n"
+            "Игроков: 2–20\n"
+            "Ставка: от 1⭐\n\n"
+            "Жми кнопку «Присоединиться», чтобы сделать ставку."
+        ),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🚀 Присоединиться", callback_data="crash_join", style="primary")]
+        ])
     )
+    asyncio.create_task(crash_finish_later(DATA["crash"]["started_at"]))
+
+@router.callback_query(F.data == "crash_join")
+async def cb_crash_join(cb: CallbackQuery, state: FSMContext):
+    game = DATA["crash"]
+    if not game or not game.get("active"):
+        await cb.answer("❌ Лобби закрыто.", show_alert=True)
+        return
+    if any(p["uid"] == cb.from_user.id for p in game.get("players", [])):
+        await cb.answer("Ты уже в игре.", show_alert=True)
+        return
+    if len(game.get("players", [])) >= 20:
+        await cb.answer("❌ Игра заполнена (20).", show_alert=True)
+        return
+    await state.set_state(CrashStates.waiting_bet)
+    await cb.message.answer(q("💰 Введи ставку в ⭐ (минимум 1):"))
+    await cb.answer()
 
 @router.message(CrashStates.waiting_bet)
 async def crash_bet(m: Message, state: FSMContext):
@@ -440,7 +549,6 @@ async def crash_bet(m: Message, state: FSMContext):
         f"Игроков: {len(game['players'])}/20\n"
         f"Старт через {max(0, int(game['end_time']-time.time()))} сек."
     ))
-    asyncio.create_task(crash_finish_later(game["started_at"]))
 
 async def crash_finish_later(started_at: int):
     await asyncio.sleep(60)
@@ -473,7 +581,7 @@ async def crash_finish_later(started_at: int):
     text = "🚀 <b>Краш-Ракетка завершена!</b>\n" + q(
         f"🏆 Победитель: <b>{winner['username']}</b>\n"
         f"💰 Банк: {total:.1f}⭐\n"
-        f"📈 Множитель: ×{random.uniform(1.01, 10.0):.2f}\n\n"
+        f"📈 Множитель: ×{random.uniform(1.01, 10.0):.2f}\n"
         f"Игроков: {len(players)}"
     )
     for p in players:
@@ -481,6 +589,10 @@ async def crash_finish_later(started_at: int):
             await bot.send_message(p["uid"], text)
         except Exception:
             pass
+    # рост цен за активность игры
+    for nid in list(DATA["nfts"].keys()):
+        if DATA["nfts"][nid].get("in_market"):
+            bump_price(nid)
 
 # ============================================================
 #  РОЗЫГРЫШИ
@@ -536,6 +648,9 @@ class MarketStates(StatesGroup):
     give_time = State()
     admin_gift_target = State()
     admin_gift_amount = State()
+    growth_pct = State()
+    manual_bump = State()
+    reset_growth = State()
 
 @router.message(Command("market"))
 async def cmd_market(m: Message):
@@ -550,14 +665,14 @@ async def cmd_market(m: Message):
         link = n.get("link") or "—"
         text = "🏷 <b>Лот в маркете</b>\n" + q(
             f"🎁 Название: <b>{n['name']}</b>\n"
-            f"💰 Цена: <b>{n['price']:.1f}⭐</b>\n"
+            f"{price_line(nid)}\n"
             f"📦 Осталось: <b>{n['stock_left']}</b> шт.\n"
             f"📌 Статус: {tag}\n"
             f"🔗 Ссылка: {link}\n"
             f"🆔 ID: <code>{nid}</code>"
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=f"🛒 Купить за {n['price']:.1f}⭐",
+            [InlineKeyboardButton(text=f"🛒 Купить за {n['price']:.2f}⭐",
                                   callback_data=f"market_buy:{nid}", style="primary")]
         ])
         await m.answer(text, reply_markup=kb)
@@ -600,9 +715,18 @@ async def mkt_price_set(m: Message, state: FSMContext):
         "in_market": True,
         "owner_id": 0
     }
+    DATA["market_settings"]["initial_prices"][nid] = price
     save_data(DATA)
     await state.clear()
-    await m.answer(q(f"✅ <b>{DATA['nfts'][nid]['name']}</b> выставлен за {price:.1f}⭐"))
+    await m.answer(q(f"✅ <b>{DATA['nfts'][nid]['name']}</b> выставлен за {price:.2f}⭐"))
+
+    asyncio.create_task(broadcast(
+        "🛒 <b>Новый лот в маркете!</b>\n" + q(
+            f"🎁 <b>{DATA['nfts'][nid]['name']}</b>\n"
+            f"💰 Цена: {price:.2f}⭐\n"
+            f"Жми /market, чтобы купить."
+        )
+    ))
 
 @router.callback_query(F.data.startswith("market_buy:"))
 async def cb_market_buy(cb: CallbackQuery):
@@ -621,8 +745,12 @@ async def cb_market_buy(cb: CallbackQuery):
     if n["stock_left"] <= 0:
         n["in_market"] = False
     save_data(DATA)
-    await cb.message.answer(q(f"✅ Куплено <b>{n['name']}</b> за {n['price']:.1f}⭐"))
+    await cb.message.answer(q(f"✅ Куплено <b>{n['name']}</b> за {n['price']:.2f}⭐"))
     await cb.answer()
+    # покупка — активность, плавно повышаем цены
+    for fid in list(DATA["nfts"].keys()):
+        if DATA["nfts"][fid].get("in_market"):
+            bump_price(fid)
 
 # ============================================================
 #  АДМИН-ПАНЕЛЬ
@@ -639,6 +767,9 @@ async def cb_admin_panel(cb: CallbackQuery):
         [InlineKeyboardButton(text="📃 Список кейсов", callback_data="admin_case_list", style="primary")],
         [InlineKeyboardButton(text="🎉 Создать розыгрыш", callback_data="admin_giveaway_new", style="primary")],
         [InlineKeyboardButton(text="👤 Выдать валюту юзеру", callback_data="admin_gift_currency", style="primary")],
+        [InlineKeyboardButton(text="📈 Рост цен: настроить %", callback_data="admin_growth_pct", style="primary")],
+        [InlineKeyboardButton(text="⭐ Поднять цены на N⭐", callback_data="admin_bump_stars", style="primary")],
+        [InlineKeyboardButton(text="🔄 Сбросить рост цен", callback_data="admin_reset_growth", style="primary")],
     ])
     await cb.message.answer("🛠 <b>Админ-панель</b>\n" + q("Выбери действие кнопкой ниже:"), reply_markup=kb)
     await cb.answer()
@@ -716,13 +847,21 @@ async def adm_nft_stock(m: Message, state: FSMContext):
         "in_market": True,
         "owner_id": 0
     }
+    DATA["market_settings"]["initial_prices"][nid] = data["price"]
     save_data(DATA)
     await state.clear()
     await m.answer(q(
         f"✅ NFT <b>{data['name']}</b> добавлен!\n"
         f"🆔 ID: <code>{nid}</code>\n"
-        f"💰 Цена: {data['price']:.1f}⭐\n"
+        f"💰 Цена: {data['price']:.2f}⭐\n"
         f"📦 Всего: {stock} шт."
+    ))
+    asyncio.create_task(broadcast(
+        "🛒 <b>Новый подарок в маркете!</b>\n" + q(
+            f"🎁 <b>{data['name']}</b>\n"
+            f"💰 Цена: {data['price']:.2f}⭐\n"
+            f"Жми /market, чтобы купить."
+        )
     ))
 
 @router.callback_query(F.data == "admin_nft_list")
@@ -742,7 +881,7 @@ async def cb_admin_nft_list(cb: CallbackQuery):
         await cb.message.answer(q(
             f"🏷 <b>{n['name']}</b>\n"
             f"🆔 ID: <code>{nid}</code>\n"
-            f"💰 Цена: {n['price']:.1f}⭐\n"
+            f"{price_line(nid)}\n"
             f"📦 Осталось: {n['stock_left']}/{n['stock_total']}\n"
             f"📌 В маркете: {'да' if n.get('in_market') else 'нет'}"
         ), reply_markup=kb)
@@ -775,8 +914,9 @@ async def adm_chprice_set(m: Message, state: FSMContext):
     nid = data["chprice_nid"]
     if nid in DATA["nfts"]:
         DATA["nfts"][nid]["price"] = price
+        DATA["market_settings"]["initial_prices"][nid] = price
         save_data(DATA)
-        await m.answer(q(f"✅ Цена <code>{nid}</code> изменена на {price:.1f}⭐"))
+        await m.answer(q(f"✅ Цена <code>{nid}</code> изменена на {price:.2f}⭐"))
     else:
         await m.answer(q("❌ NFT не найден."))
     await state.clear()
@@ -788,8 +928,87 @@ async def cb_admin_delnft(cb: CallbackQuery):
         return
     nid = cb.data.split(":")[1]
     DATA["nfts"].pop(nid, None)
+    DATA["market_settings"]["initial_prices"].pop(nid, None)
     save_data(DATA)
     await cb.message.answer(q(f"🗑 NFT <code>{nid}</code> удалён."))
+    await cb.answer()
+
+# ---- Настройка роста цен ----
+@router.callback_query(F.data == "admin_growth_pct")
+async def cb_admin_growth_pct(cb: CallbackQuery, state: FSMContext):
+    if not is_admin(cb.from_user.id):
+        await cb.answer("❌", show_alert=True)
+        return
+    cur = DATA["market_settings"].get("growth_percent", 1.0)
+    await state.set_state(MarketStates.growth_pct)
+    await cb.message.answer(q(
+        f"📈 Текущий рост цен: <b>{cur}%</b> за активность.\n"
+        "Введи новый процент (например 1.5):"
+    ))
+    await cb.answer()
+
+@router.message(MarketStates.growth_pct)
+async def adm_growth_pct_set(m: Message, state: FSMContext):
+    if not is_admin(m.from_user.id):
+        await state.clear()
+        return
+    try:
+        pct = float(m.text.replace(",", "."))
+        if pct < 0 or pct > 50:
+            raise ValueError
+    except ValueError:
+        await m.answer(q("❌ Число от 0 до 50."))
+        return
+    DATA["market_settings"]["growth_percent"] = pct
+    save_data(DATA)
+    await state.clear()
+    await m.answer(q(f"✅ Рост цен установлен: <b>{pct}%</b> за активность."))
+
+@router.callback_query(F.data == "admin_bump_stars")
+async def cb_admin_bump_stars(cb: CallbackQuery, state: FSMContext):
+    if not is_admin(cb.from_user.id):
+        await cb.answer("❌", show_alert=True)
+        return
+    await state.set_state(MarketStates.manual_bump)
+    await cb.message.answer(q("⭐ Введи на сколько звёзд поднять цены всех лотов в маркете:"))
+    await cb.answer()
+
+@router.message(MarketStates.manual_bump)
+async def adm_manual_bump_set(m: Message, state: FSMContext):
+    if not is_admin(m.from_user.id):
+        await state.clear()
+        return
+    try:
+        delta = float(m.text.replace(",", "."))
+        if delta == 0:
+            raise ValueError
+    except ValueError:
+        await m.answer(q("❌ Введи число (например 5 или -3)."))
+        return
+    ms = DATA["market_settings"]
+    for nid, n in DATA["nfts"].items():
+        if not n.get("in_market"):
+            continue
+        ensure_initial_price(nid)
+        initial = ms["initial_prices"].get(nid, n["price"])
+        new_price = max(initial, n["price"] + delta)
+        n["price"] = round(new_price, 2)
+    save_data(DATA)
+    await state.clear()
+    await m.answer(q(f"✅ Цены всех лотов в маркете изменены на {delta:+.2f}⭐"))
+
+@router.callback_query(F.data == "admin_reset_growth")
+async def cb_admin_reset_growth(cb: CallbackQuery):
+    if not is_admin(cb.from_user.id):
+        await cb.answer("❌", show_alert=True)
+        return
+    ms = DATA["market_settings"]
+    for nid, n in DATA["nfts"].items():
+        if nid in ms["initial_prices"]:
+            n["price"] = round(ms["initial_prices"][nid], 2)
+    ms["growth_percent"] = 1.0
+    save_data(DATA)
+    await cb.message.answer(q("🔄 Рост цен сброшен, цены возвращены к начальным."))
     await cb.answer()
 
 # ---- Кейсы ----
@@ -851,6 +1070,13 @@ async def adm_case_item_name(m: Message, state: FSMContext):
             f"✅ Кейс <b>{data['case_name']}</b> создан!\n"
             f"ID: <code>{cid}</code>\n"
             f"Предметов: {len(data['case_items'])}"
+        ))
+        asyncio.create_task(broadcast(
+            "📦 <b>Новый кейс в игре!</b>\n" + q(
+                f"🎁 <b>{data['case_name']}</b>\n"
+                f"💰 Цена: {data['case_price']:.2f}⭐\n"
+                f"Жми /cases, чтобы открыть."
+            )
         ))
         return
     await state.update_data(cur_item_name=m.text.strip())
@@ -926,7 +1152,7 @@ async def cb_admin_case_list(cb: CallbackQuery):
             for it in c["items"]
         )
         await cb.message.answer(q(
-            f"📦 <b>{c['name']}</b> — {c['price']:.1f}⭐\n"
+            f"📦 <b>{c['name']}</b> — {c['price']:.2f}⭐\n"
             f"ID: <code>{cid}</code>\n{items_txt}"
         ), reply_markup=kb)
     await cb.answer()
@@ -994,6 +1220,13 @@ async def adm_give_time(m: Message, state: FSMContext):
     save_data(DATA)
     await state.clear()
     await m.answer(q(f"✅ Розыгрыш #{gid} создан на {hours} ч.\nПриз: {data['give_prize']}"))
+    asyncio.create_task(broadcast(
+        "🎉 <b>Новый розыгрыш!</b>\n" + q(
+            f"🏆 Приз: {data['give_prize']}\n"
+            f"⏰ До: {datetime.fromtimestamp(DATA['giveaways'][gid]['end_time']):%d.%m %H:%M}\n"
+            f"Участвуй: /join {gid}"
+        )
+    ))
 
 # ---- Выдача валюты ----
 @router.callback_query(F.data == "admin_gift_currency")
