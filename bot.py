@@ -1,5 +1,5 @@
-BOT_TOKEN = "8720082091:AAGPXtD0BNpBIk4Wy_H5NO_1K-OvcVXBvsM"
-ADMIN_IDS = [8907438590] 
+BOT_TOKEN = "8720082091:AAHsJyGCCUZi_p6fEYM8tIW018hqNZNhuyQ"
+ADMIN_IDS = [8907438590]
 
 import asyncio
 import json
@@ -83,7 +83,7 @@ def get_user(uid: int) -> dict:
     if uid not in DATA["users"]:
         DATA["users"][uid] = {
             "username": "", "level": 1, "turnover": 0.0,
-            "balance": 50.0,   # <-- СТАРТОВЫЙ БАЛАНС 50⭐
+            "balance": 50.0,
             "snowflakes": 0, "equipped_nft": None,
             "last_bonus": 0
         }
@@ -97,6 +97,14 @@ def update_user(uid: int, **kwargs):
 
 def is_admin(uid: int) -> bool:
     return uid in ADMIN_IDS
+
+def nft_title_from_link(link: str) -> str:
+    # вытаскиваем название из ссылки: /nft/xxx или последний сегмент
+    try:
+        part = link.rstrip("/").split("/")[-1]
+        return part if part else "NFT подарок"
+    except Exception:
+        return "NFT подарок"
 
 # ============================================================
 #  UI / ПРОФИЛЬ
@@ -137,7 +145,7 @@ main_kb = ReplyKeyboardMarkup(
 )
 
 # ============================================================
-#  СТАРТ / ПРИВЕТСТВИЕ / HELP
+#  СТАРТ / ИНСТРУКЦИИ / HELP
 # ============================================================
 @router.message(CommandStart())
 async def cmd_start(m: Message):
@@ -149,9 +157,9 @@ async def cmd_start(m: Message):
         "💸 Тебе уже начислено <b>50⭐</b> на старт!\n\n"
         "━━━━━━━━━━━━━━━━━━\n"
         "🎮 <b>Как играть:</b>\n"
-        "• /chicken — крути коровку, угадывай и забирай банк\n"
-        "• /pvp — вызови соперника на дуэль\n"
-        "• /upgrade — улучшай ставку с шансом ×2\n"
+        "• /chicken — крути коровку, выбирай ставку и забирай банк\n"
+        "• /pvp — вызови соперника на дуэль (победитель забирает всё)\n"
+        "• /upgrade — улучшай ставку с шансом ×2 (60%)\n"
         "• /cases — открывай кейсы с NFT и валютой\n"
         "• /market — покупай и продавай NFT\n"
         "• /inv — твой инвентарь\n"
@@ -159,7 +167,7 @@ async def cmd_start(m: Message):
         "• /bonus — забирай бесплатные 10⭐ каждый день\n"
         "• /giveaways — участвуй в розыгрышах\n"
         "━━━━━━━━━━━━━━━━━━\n"
-        "Жми <b>/help</b>, чтобы увидеть все команды."
+        "Жми <b>/help</b>, чтобы увидеть все команды и подробные инструкции."
     )
     await m.answer(welcome, reply_markup=main_kb)
 
@@ -173,11 +181,12 @@ async def cmd_help(m: Message):
         "🆘 <b>Помощь по командам</b>\n"
         "━━━━━━━━━━━━━━━━━━\n"
         "🎁 <b>Кейсы</b>\n"
-        "/cases — список кейсов и открытие\n\n"
+        "/cases — список кейсов и открытие\n"
+        "Как открыть: жми /cases → выбери кейс → нажми кнопку.\n\n"
         "🎲 <b>Игры</b>\n"
-        "/chicken — коровка (ставка 50/100/250/500⭐)\n"
-        "/pvp — дуэль с ботом или игроком\n"
-        "/upgrade &lt;ставка&gt; — шанс ×2 (60%)\n\n"
+        "/chicken — коровка. Выбери ставку кнопкой, шанс и множитель указаны.\n"
+        "/pvp — дуэль с ботом. Победитель забирает ставку.\n"
+        "/upgrade &lt;ставка&gt; — шанс ×2 (60%). Пример: /upgrade 50\n\n"
         "🎉 <b>Розыгрыши</b>\n"
         "/giveaways — активные розыгрыши\n"
         "/join &lt;id&gt; — участвовать\n\n"
@@ -187,7 +196,8 @@ async def cmd_help(m: Message):
         "/unequip — снять\n"
         "/equipsize — размер надетого\n\n"
         "🛒 <b>Маркет NFT</b>\n"
-        "/market — купить/продать NFT\n\n"
+        "/market — купить/продать NFT\n"
+        "Как продать: /inv → нажми «Продать» → введи цену.\n\n"
         "💰 <b>Экономика</b>\n"
         "/bonus — бонус +10⭐ раз в 24ч\n"
         "/top — топ по обороту\n"
@@ -197,7 +207,7 @@ async def cmd_help(m: Message):
         "🎮 /play — профиль и клавиатура"
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🛠 Админ-панель", callback_data="admin_panel")]
+        [InlineKeyboardButton(text="🛠 Админ-панель", callback_data="admin_panel", style="primary")]
     ]) if is_admin(m.from_user.id) else None
     await m.answer(text, reply_markup=kb)
 
@@ -231,7 +241,7 @@ async def cmd_inv(m: Message):
     uid = str(m.from_user.id)
     inv = DATA["inventory"].get(uid, [])
     if not inv:
-        await m.answer("🎒 Инвентарь пуст.\nОткрой кейс или купи NFT на /market.")
+        await m.answer("🎒 Инвентарь пуст.\nОткрой кейс (/cases) или купи NFT (/market).")
         return
     text = "🎒 <b>Твой инвентарь:</b>\n\n"
     kb_rows = []
@@ -240,7 +250,8 @@ async def cmd_inv(m: Message):
         text += f"• <b>{nft.get('name', nid)}</b>  (<code>{nid}</code>)\n"
         kb_rows.append([InlineKeyboardButton(
             text=f"🛒 Продать {nft.get('name', nid)}",
-            callback_data=f"market_sell:{nid}"
+            callback_data=f"market_sell:{nid}",
+            style="primary"
         )])
     await m.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
 
@@ -248,11 +259,11 @@ async def cmd_inv(m: Message):
 async def cmd_equip(m: Message):
     args = m.text.split(maxsplit=1)
     if len(args) < 2:
-        await m.answer("Использование: /equip &lt;id NFT&gt;")
+        await m.answer("Использование: /equip &lt;id NFT&gt;\nСписок ID: /inv")
         return
     nid = args[1].strip()
     if nid not in DATA["inventory"].get(str(m.from_user.id), []):
-        await m.answer("❌ У тебя нет такого NFT.")
+        await m.answer("❌ У тебя нет такого NFT. Проверь /inv")
         return
     update_user(m.from_user.id, equipped_nft=nid)
     await m.answer(f"👕 Надето: <b>{DATA['nfts'].get(nid, {}).get('name', nid)}</b>")
@@ -266,7 +277,7 @@ async def cmd_unequip(m: Message):
 async def cmd_equipsize(m: Message):
     u = get_user(m.from_user.id)
     if not u.get("equipped_nft"):
-        await m.answer("Размер: 0x0")
+        await m.answer("Размер: 0x0 (ничего не надето)")
         return
     await m.answer(f"👕 Надето: {u['equipped_nft']}\n📐 Размер: 1x1")
 
@@ -274,7 +285,7 @@ async def cmd_equipsize(m: Message):
 async def cmd_gift(m: Message):
     args = m.text.split()
     if len(args) != 3:
-        await m.answer("Использование: /gift &lt;user_id&gt; &lt;сумма⭐&gt;")
+        await m.answer("Использование: /gift &lt;user_id&gt; &lt;сумма⭐&gt;\nПример: /gift 123456789 50")
         return
     try:
         target = int(args[1])
@@ -328,7 +339,8 @@ async def cmd_cases(m: Message):
         text += f"🎁 <b>{c['name']}</b> — {c['price']:.1f}⭐\n"
         kb.append([InlineKeyboardButton(
             text=f"Открыть {c['name']} ({c['price']:.1f}⭐)",
-            callback_data=f"case_open:{cid}"
+            callback_data=f"case_open:{cid}",
+            style="primary"
         )])
     await m.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb))
 
@@ -379,16 +391,16 @@ async def cb_case_open(cb: CallbackQuery):
     await cb.answer()
 
 # ============================================================
-#  ИГРЫ (нормальная логика)
+#  ИГРЫ
 # ============================================================
 @router.message(Command("chicken"))
 async def cmd_chicken(m: Message):
     u = get_user(m.from_user.id)
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="50⭐ (шанс 50%)", callback_data="chick:50:50")],
-        [InlineKeyboardButton(text="100⭐ (шанс 55%)", callback_data="chick:100:55")],
-        [InlineKeyboardButton(text="250⭐ (шанс 60%)", callback_data="chick:250:60")],
-        [InlineKeyboardButton(text="500⭐ (шанс 65%)", callback_data="chick:500:65")],
+        [InlineKeyboardButton(text="50⭐ (шанс 50%)", callback_data="chick:50:50", style="primary")],
+        [InlineKeyboardButton(text="100⭐ (шанс 55%)", callback_data="chick:100:55", style="primary")],
+        [InlineKeyboardButton(text="250⭐ (шанс 60%)", callback_data="chick:250:60", style="primary")],
+        [InlineKeyboardButton(text="500⭐ (шанс 65%)", callback_data="chick:500:65", style="primary")],
     ])
     await m.answer(
         f"🐔 <b>Коровка</b>\nБаланс: {u['balance']:.1f}⭐\nВыбери ставку:",
@@ -416,9 +428,9 @@ async def cb_chicken(cb: CallbackQuery):
 async def cmd_pvp(m: Message):
     u = get_user(m.from_user.id)
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="50⭐", callback_data="pvp:50")],
-        [InlineKeyboardButton(text="100⭐", callback_data="pvp:100")],
-        [InlineKeyboardButton(text="250⭐", callback_data="pvp:250")],
+        [InlineKeyboardButton(text="50⭐", callback_data="pvp:50", style="primary")],
+        [InlineKeyboardButton(text="100⭐", callback_data="pvp:100", style="primary")],
+        [InlineKeyboardButton(text="250⭐", callback_data="pvp:250", style="primary")],
     ])
     await m.answer(
         f"⚔️ <b>PvP-дуэль</b>\nБаланс: {u['balance']:.1f}⭐\nВыбери ставку (победитель забирает всё):",
@@ -500,7 +512,6 @@ async def cmd_join(m: Message):
 class MarketStates(StatesGroup):
     sell_price = State()
     nft_link = State()
-    nft_name = State()
     nft_price = State()
     nft_auction = State()
     nft_stock = State()
@@ -527,16 +538,18 @@ async def cmd_market(m: Message):
     lots.sort(key=lambda x: x[1].get("price", 0))
     for nid, n in lots:
         tag = "🔨 АУКЦИОН" if n.get("is_auction") else "💰 Обычная продажа"
+        link = n.get("link") or "—"
         text = (
             f"🏷 <b>{n['name']}</b>\n"
             f"━━━━━━━━━━━━━━\n"
             f"💰 Цена: <b>{n['price']:.1f}⭐</b>\n"
             f"📦 Осталось: <b>{n['stock_left']}</b> шт.\n"
             f"📌 Статус: {tag}\n"
+            f"🔗 Ссылка: {link}\n"
             f"🆔 ID: <code>{nid}</code>"
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=f"🛒 Купить за {n['price']:.1f}⭐", callback_data=f"market_buy:{nid}")]
+            [InlineKeyboardButton(text=f"🛒 Купить за {n['price']:.1f}⭐", callback_data=f"market_buy:{nid}", style="primary")]
         ])
         await m.answer(text, reply_markup=kb)
 
@@ -614,12 +627,12 @@ async def cb_admin_panel(cb: CallbackQuery):
         await cb.answer("❌ Нет доступа", show_alert=True)
         return
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="➕ Добавить NFT в маркет", callback_data="admin_nft_add")],
-        [InlineKeyboardButton(text="🏪 Все NFT (цена/удалить)", callback_data="admin_nft_list")],
-        [InlineKeyboardButton(text="📦 Создать кейс", callback_data="admin_case_new")],
-        [InlineKeyboardButton(text="📃 Список кейсов", callback_data="admin_case_list")],
-        [InlineKeyboardButton(text="🎉 Создать розыгрыш", callback_data="admin_giveaway_new")],
-        [InlineKeyboardButton(text="👤 Выдать валюту юзеру", callback_data="admin_gift_currency")],
+        [InlineKeyboardButton(text="➕ Добавить NFT в маркет", callback_data="admin_nft_add", style="primary")],
+        [InlineKeyboardButton(text="🏪 Все NFT (цена/удалить)", callback_data="admin_nft_list", style="primary")],
+        [InlineKeyboardButton(text="📦 Создать кейс", callback_data="admin_case_new", style="primary")],
+        [InlineKeyboardButton(text="📃 Список кейсов", callback_data="admin_case_list", style="primary")],
+        [InlineKeyboardButton(text="🎉 Создать розыгрыш", callback_data="admin_giveaway_new", style="primary")],
+        [InlineKeyboardButton(text="👤 Выдать валюту юзеру", callback_data="admin_gift_currency", style="primary")],
     ])
     await cb.message.answer("🛠 <b>Админ-панель</b>\nВыбери действие:", reply_markup=kb)
     await cb.answer()
@@ -631,7 +644,7 @@ async def cb_admin_nft_add(cb: CallbackQuery, state: FSMContext):
         await cb.answer("❌", show_alert=True)
         return
     await state.set_state(MarketStates.nft_link)
-    await cb.message.answer("🔗 Отправь ссылку на NFT-подарок:")
+    await cb.message.answer("🔗 Отправь ссылку на NFT-подарок (название возьмётся из ссылки):")
     await cb.answer()
 
 @router.message(MarketStates.nft_link)
@@ -639,18 +652,11 @@ async def adm_nft_link(m: Message, state: FSMContext):
     if not is_admin(m.from_user.id):
         await state.clear()
         return
-    await state.update_data(link=m.text.strip())
-    await state.set_state(MarketStates.nft_name)
-    await m.answer("✏️ Название NFT:")
-
-@router.message(MarketStates.nft_name)
-async def adm_nft_name(m: Message, state: FSMContext):
-    if not is_admin(m.from_user.id):
-        await state.clear()
-        return
-    await state.update_data(name=m.text.strip())
+    link = m.text.strip()
+    name = nft_title_from_link(link)
+    await state.update_data(link=link, name=name)
     await state.set_state(MarketStates.nft_price)
-    await m.answer("💰 Цена (⭐):")
+    await m.answer(f"💰 Цена (⭐) для <b>{name}</b>:")
 
 @router.message(MarketStates.nft_price)
 async def adm_nft_price(m: Message, state: FSMContext):
@@ -723,8 +729,8 @@ async def cb_admin_nft_list(cb: CallbackQuery):
         return
     for nid, n in DATA["nfts"].items():
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="💲 Изменить цену", callback_data=f"admin_chprice:{nid}")],
-            [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"admin_delnft:{nid}")],
+            [InlineKeyboardButton(text="💲 Изменить цену", callback_data=f"admin_chprice:{nid}", style="primary")],
+            [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"admin_delnft:{nid}", style="primary")],
         ])
         await cb.message.answer(
             f"🏷 <b>{n['name']}</b>\n"
@@ -853,7 +859,7 @@ async def adm_case_item_chance(m: Message, state: FSMContext):
         return
     await state.update_data(cur_item_chance=ch)
     await state.set_state(MarketStates.case_item_type)
-    await m.answer("🎯 Тип: balance / snowflakes / nft")
+    await m.answer("🎯 Тип награды: balance / snowflakes / nft")
 
 @router.message(MarketStates.case_item_type)
 async def adm_case_item_type(m: Message, state: FSMContext):
@@ -901,7 +907,7 @@ async def cb_admin_case_list(cb: CallbackQuery):
         return
     for cid, c in DATA["cases"].items():
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🗑 Удалить кейс", callback_data=f"admin_delcase:{cid}")]
+            [InlineKeyboardButton(text="🗑 Удалить кейс", callback_data=f"admin_delcase:{cid}", style="primary")]
         ])
         items_txt = "\n".join(
             f"  • {it['name']} — {it['chance']}% ({it['reward_type']}: {it['reward_value']})"
