@@ -1,4 +1,4 @@
-BOT_TOKEN = "9170337350:AAHvVVtbHCNpk3VhfbRgoUNLT4hYRa2-O3U
+BOT_TOKEN = "9170337350:AAHvVVtbHCNpk3VhfbRgoUNLT4hYRa2-O3U"
 ADMIN_IDS = [8907438590]
 
 import asyncio
@@ -268,7 +268,7 @@ async def cmd_help(m: Message):
         "🎉 <b>Розыгрыши</b>\n/giveaways — активные\n/join &lt;id&gt; — участвовать"
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🛠 Админ-панель", callback_data="admin_panel", style="primary")]
+        [InlineKeyboardButton(text="🛠 Админ-панель", callback_data="admin_panel")]
     ]) if is_admin(m.from_user.id) else None
     await m.answer(text, reply_markup=kb)
 
@@ -312,8 +312,7 @@ async def cmd_inv(m: Message):
         lines.append(f"• <b>{nft.get('name', nid)}</b> (<code>{nid}</code>)")
         kb_rows.append([InlineKeyboardButton(
             text=f"🛒 Продать {nft.get('name', nid)}",
-            callback_data=f"market_sell:{nid}",
-            style="primary"
+            callback_data=f"market_sell:{nid}"
         )])
     await m.answer("🎒 <b>Твой инвентарь</b>\n" + q("\n".join(lines)),
                    reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
@@ -402,8 +401,7 @@ async def cmd_cases(m: Message):
         lines.append(f"🎁 <b>{c['name']}</b> — {c['price']:.1f}⭐")
         kb.append([InlineKeyboardButton(
             text=f"Открыть {c['name']} ({c['price']:.1f}⭐)",
-            callback_data=f"case_open:{cid}",
-            style="primary"
+            callback_data=f"case_open:{cid}"
         )])
     await m.answer("📦 <b>Доступные кейсы</b>\n" + q("\n".join(lines)),
                    reply_markup=InlineKeyboardMarkup(inline_keyboard=kb))
@@ -497,7 +495,7 @@ async def cmd_pvp(m: Message, state: FSMContext):
                 "Жми кнопку ниже, чтобы присоединиться."
             ),
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="🚀 Присоединиться", callback_data="crash_join", style="primary")]
+                [InlineKeyboardButton(text="🚀 Присоединиться", callback_data="crash_join")]
             ])
         )
         return
@@ -518,7 +516,7 @@ async def cmd_pvp(m: Message, state: FSMContext):
             "Жми кнопку «Присоединиться», чтобы сделать ставку."
         ),
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🚀 Присоединиться", callback_data="crash_join", style="primary")]
+            [InlineKeyboardButton(text="🚀 Присоединиться", callback_data="crash_join")]
         ])
     )
     asyncio.create_task(crash_finish_later(DATA["crash"]["started_at"]))
@@ -659,7 +657,7 @@ async def cmd_join(m: Message):
     await m.answer(q(f"✅ Ты участвуешь в розыгрыше #{gid}"))
 
 # ============================================================
-#  МАРКЕТ NFT (списком, без спама)
+#  МАРКЕТ NFT (списком)
 # ============================================================
 class MarketStates(StatesGroup):
     sell_price = State()
@@ -694,7 +692,6 @@ async def cmd_market(m: Message):
     kb = []
     for idx, (nid, n) in enumerate(lots, 1):
         ensure_initial_price(nid)
-        initial = DATA["market_settings"]["initial_prices"].get(nid, n["price"])
         link = n.get("link") or "—"
         tag = "🔨 АУКЦИОН" if n.get("is_auction") else "💰 Продажа"
         lines.append(
@@ -706,8 +703,7 @@ async def cmd_market(m: Message):
         )
         kb.append([InlineKeyboardButton(
             text=f"🛒 Купить {n['name']} за {n['price']:.2f}⭐",
-            callback_data=f"market_buy:{nid}",
-            style="primary"
+            callback_data=f"market_buy:{nid}"
         )])
     text = "🛒 <b>Маркет NFT</b>\n" + q("\n\n".join(lines))
     await m.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb))
@@ -798,15 +794,15 @@ async def cb_admin_panel(cb: CallbackQuery):
         await cb.answer("❌ Нет доступа", show_alert=True)
         return
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="➕ Добавить NFT в маркет", callback_data="admin_nft_add", style="primary")],
-        [InlineKeyboardButton(text="🏪 Все NFT (цена/удалить)", callback_data="admin_nft_list", style="primary")],
-        [InlineKeyboardButton(text="📦 Создать кейс", callback_data="admin_case_new", style="primary")],
-        [InlineKeyboardButton(text="📃 Список кейсов", callback_data="admin_case_list", style="primary")],
-        [InlineKeyboardButton(text="🎉 Создать розыгрыш", callback_data="admin_giveaway_new", style="primary")],
-        [InlineKeyboardButton(text="👤 Выдать валюту юзеру", callback_data="admin_gift_currency", style="primary")],
-        [InlineKeyboardButton(text="📈 Рост цен: настроить %", callback_data="admin_growth_pct", style="primary")],
-        [InlineKeyboardButton(text="⭐ Поднять цены на N⭐", callback_data="admin_bump_stars", style="primary")],
-        [InlineKeyboardButton(text="🔄 Сбросить рост цен", callback_data="admin_reset_growth", style="primary")],
+        [InlineKeyboardButton(text="➕ Добавить NFT в маркет", callback_data="admin_nft_add")],
+        [InlineKeyboardButton(text="🏪 Все NFT (цена/удалить)", callback_data="admin_nft_list")],
+        [InlineKeyboardButton(text="📦 Создать кейс", callback_data="admin_case_new")],
+        [InlineKeyboardButton(text="📃 Список кейсов", callback_data="admin_case_list")],
+        [InlineKeyboardButton(text="🎉 Создать розыгрыш", callback_data="admin_giveaway_new")],
+        [InlineKeyboardButton(text="👤 Выдать валюту юзеру", callback_data="admin_gift_currency")],
+        [InlineKeyboardButton(text="📈 Рост цен: настроить %", callback_data="admin_growth_pct")],
+        [InlineKeyboardButton(text="⭐ Поднять цены на N⭐", callback_data="admin_bump_stars")],
+        [InlineKeyboardButton(text="🔄 Сбросить рост цен", callback_data="admin_reset_growth")],
     ])
     await cb.message.answer("🛠 <b>Админ-панель</b>\n" + q("Выбери действие кнопкой ниже:"), reply_markup=kb)
     await cb.answer()
@@ -912,8 +908,8 @@ async def cb_admin_nft_list(cb: CallbackQuery):
         return
     for nid, n in DATA["nfts"].items():
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="💲 Изменить цену", callback_data=f"admin_chprice:{nid}", style="primary")],
-            [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"admin_delnft:{nid}", style="primary")],
+            [InlineKeyboardButton(text="💲 Изменить цену", callback_data=f"admin_chprice:{nid}")],
+            [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"admin_delnft:{nid}")],
         ])
         await cb.message.answer(q(
             f"🏷 <b>{n['name']}</b>\n"
@@ -1179,7 +1175,7 @@ async def cb_admin_case_list(cb: CallbackQuery):
         return
     for cid, c in DATA["cases"].items():
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🗑 Удалить кейс", callback_data=f"admin_delcase:{cid}", style="primary")]
+            [InlineKeyboardButton(text="🗑 Удалить кейс", callback_data=f"admin_delcase:{cid}")]
         ])
         items_txt = "\n".join(
             f"  • {it['name']} — {it['chance']}% ({it['reward_type']}: {it['reward_value']})"
