@@ -9,5 +9,19 @@
   },
   "_users": {
     "8907438590": "Вarkichn"
-  }
+  },
+  "_market": [
+    {
+      "id": "m1798479898_9501",
+      "name": "PartySparkler #49123",
+      "slug": "PartySparkler-49123",
+      "image": "https://nft.fragment.com/gift/partysparkler-49123.medium.jpg",
+      "link": "https://t.me/nft/PartySparkler-49123",
+      "price": 9,
+      "value": 9,
+      "seller_id": null,
+      "seller_name": "Магазин",
+      "created_at": 1798479898
+    }
+  ]
 }
