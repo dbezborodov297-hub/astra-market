@@ -1,19 +1,29 @@
-name: Run Bot
+name: Run Astra Bot
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "0 */5 * * *"
 
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 340
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: pip install aiogram aiohttp
-      - run: python bot.py
-        env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install -r requirements.txt
+
+      - name: Run bot
+        run: python bot.py
