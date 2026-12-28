@@ -23,7 +23,7 @@ from aiogram.types import (
 # ============================================================
 #  ВСТАВЬ СЮДА СВОЙ НОВЫЙ ТОКЕН И ID
 # ============================================================
-BOT_TOKEN = "9170337350:AAHBRAcoUcMi8GKrSYAsH7GEhB2dKFFmcqg"
+BOT_TOKEN = "9170337350:AAFRiJYD987rXDaqhy5Az7rCzZwCRIcpoNY"
 ADMIN_IDS = [8907438590]
 GROUPS = []
 
