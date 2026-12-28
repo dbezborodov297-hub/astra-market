@@ -1,4 +1,4 @@
-BOT_TOKEN = "9170337350:AAFg7tMP7g4rcUPabOiA_-Mrqy9aO_hKoTA"
+BOT_TOKEN = "9170337350:AAFT6BJkzPIyWXX-08hdvokFvTmAs0JMrc8"
 ADMIN_IDS = [8907438590]
 
 import asyncio
@@ -140,6 +140,11 @@ def can_admin(uid: int) -> bool:
 def q(text: str) -> str:
     return f"<blockquote>{text}</blockquote>"
 
+def mention(uid: int, username: str = None) -> str:
+    if username:
+        return f"@{username}"
+    return f"<a href='tg://user?id={uid}'>игрок</a>"
+
 # ============================================================
 #  УРОВЕНЬ
 # ============================================================
@@ -215,7 +220,7 @@ async def notify_all(text: str, kb=None):
         await asyncio.sleep(8 + random.random())
 
 # ============================================================
-#  СЕЗОН
+#  СЕЗОН + АНТИФАРМ
 # ============================================================
 def add_tickets(uid: int, amount: int):
     if not DATA["season"].get("active"):
@@ -223,6 +228,10 @@ def add_tickets(uid: int, amount: int):
     uid_s = str(uid)
     DATA["season"]["tickets"][uid_s] = DATA["season"]["tickets"].get(uid_s, 0) + amount
     save_data(DATA)
+
+def try_ticket_drop(uid: int, chance: float, amount: int = 1):
+    if random.random() < chance:
+        add_tickets(uid, amount)
 
 def season_level(uid: int) -> int:
     t = DATA["season"]["tickets"].get(str(uid), 0)
@@ -237,7 +246,46 @@ def season_level(uid: int) -> int:
     return lvl
 
 # ============================================================
-#  ПРОФИЛЬ / КЛАВИАТУРА
+#  ИИ-ГЕНЕРАТОР ПАССА
+# ============================================================
+TASKS_POOL = [
+    "Открой 3 кейса", "Сделай 5 ставок в Краш-Ракетке", "Купи NFT на маркете",
+    "Продай NFT в маркет", "Забери 3 бонуса", "Победи в дуэли",
+    "Сделай оборот на 500⭐", "Загляни в инвентарь", "Улучши NFT",
+    "Подари другу звёзды", "Забери топ-1 на день", "Открой 10 кейсов"
+]
+REWARD_STARS = [50, 75, 100, 150, 200, 250, 300, 400, 500]
+REWARD_SNOW = [5, 10, 15, 20, 25, 30]
+
+def generate_pass(levels_count: int) -> list:
+    levels_count = max(1, min(20, levels_count))
+    result = []
+    total_tickets = 0
+    for i in range(1, levels_count + 1):
+        total_tickets += random.randint(3, 7) + (i - 1)
+        task = random.choice(TASKS_POOL)
+        r = random.random()
+        if r < 0.7:
+            rtype = "balance"
+            rval = random.choice(REWARD_STARS) + i * 25
+        elif r < 0.9:
+            rtype = "snowflakes"
+            rval = random.choice(REWARD_SNOW) + i * 2
+        else:
+            rtype = "nft"
+            nfts = list(DATA["nfts"].keys())
+            rval = random.choice(nfts) if nfts else "nft_unknown"
+        result.append({
+            "level": i,
+            "task": f"{task} (уровень {i})",
+            "tickets_needed": total_tickets,
+            "reward_type": rtype,
+            "reward_value": str(rval)
+        })
+    return result
+
+# ============================================================
+#  ПРОФИЛЬ
 # ============================================================
 def profile_text(uid: int) -> str:
     u = get_user(uid)
@@ -357,8 +405,8 @@ async def cmd_bonus(m: Message):
         await m.answer(q(f"⏳ Бонус ещё не готов. Подожди {left} сек."))
         return
     update_user(m.from_user.id, balance=u["balance"] + 10.0, last_bonus=int(time.time()))
-    add_tickets(m.from_user.id, 1)
-    await m.answer(q("🎁 Ты получил бонус: <b>+10⭐</b>\n+1 билет сезона 🎫"))
+    try_ticket_drop(m.from_user.id, 0.5, 1)
+    await m.answer(q("🎁 Ты получил бонус: <b>+10⭐</b>\n+возможный билет сезона 🎫"))
 
 @router.message(Command("top"))
 async def cmd_top(m: Message):
@@ -558,7 +606,7 @@ async def cmd_giftnft(m: Message):
     await m.answer(q(f"🎁 NFT <code>{nid}</code> подарен {target}"))
 
 # ============================================================
-#  КЕЙСЫ
+#  КЕЙСЫ (с задержкой 3 сек и тегом)
 # ============================================================
 @router.message(Command("cases"))
 async def cmd_cases(m: Message):
@@ -603,9 +651,17 @@ async def cb_case_open(cb: CallbackQuery):
                 turnover=u.get("turnover", 0) + c["price"])
     items = c.get("items", [])
     if not items:
-        await cb.message.answer(q("⚠️ В кейсе нет предметов."))
-        await cb.answer()
+        await cb.answer("⚠️ В кейсе нет предметов.", show_alert=True)
         return
+
+    # сообщение-заглушка с задержкой
+    tg_mention = mention(cb.from_user.id, cb.from_user.username)
+    loading_msg = await cb.message.answer(q(
+        f"⏳ {tg_mention}, открываю кейс <b>{c['name']}</b>...\n"
+        f"Подожди 3 секунды."
+    ))
+    await cb.answer()
+    await asyncio.sleep(3)
 
     picked = pick_case_item(items)
     rtype, rval = picked["reward_type"], picked["reward_value"]
@@ -632,23 +688,27 @@ async def cb_case_open(cb: CallbackQuery):
         save_data(DATA)
         reward_txt = f"NFT <b>{nft_name}</b> (<code>{nid}</code>)"
 
-    add_tickets(cb.from_user.id, 2)
+    try_ticket_drop(cb.from_user.id, 0.35, 1)
     u_now = get_user(cb.from_user.id)
     lvl = level_from_turnover(u_now.get("turnover", 0))
     update_user(cb.from_user.id, level=lvl)
 
-    await cb.message.answer("🎉 <b>Открытие кейса</b>\n" + q(
+    result_text = "🎉 <b>Открытие кейса</b>\n" + q(
+        f"👤 {tg_mention}\n"
         f"Кейс: <b>{c['name']}</b>\n"
         f"Выпало: <b>{picked['name']}</b>\n"
         f"Шанс: {picked['chance']}%\n"
         f"Награда: {reward_txt}\n"
-        f"🎫 +2 билета\n"
         f"🏅 Уровень: {lvl}"
-    ))
+    )
+    try:
+        await loading_msg.edit_text(result_text)
+    except Exception:
+        await cb.message.answer(result_text)
+
     for nid in list(DATA["nfts"].keys()):
         if DATA["nfts"][nid].get("in_market"):
             bump_price(nid)
-    await cb.answer()
 
 # ============================================================
 #  КРАШ-РАКЕТКА
@@ -776,11 +836,10 @@ async def crash_bet(m: Message, state: FSMContext):
     DATA["crash"] = game
     save_data(DATA)
     await state.clear()
-    add_tickets(m.from_user.id, 1)
+    try_ticket_drop(m.from_user.id, 0.25, 1)
     await m.answer(q(
         f"✅ Ты в игре! Ставка: {bet:.1f}⭐\n"
         f"Игроков: {len(game['players'])}/20\n"
-        f"🎫 +1 билет\n"
         f"Старт через {max(0, int(game['end_time']-time.time()))} сек."
     ))
 
@@ -893,6 +952,7 @@ class MarketStates(StatesGroup):
     season_reward_type = State()
     season_reward_value = State()
     jadmin_username = State()
+    ai_levels = State()
 
 @router.message(Command("market"))
 async def cmd_market(m: Message):
@@ -990,46 +1050,53 @@ async def cb_market_buy(cb: CallbackQuery):
     if n["stock_left"] <= 0:
         n["in_market"] = False
     save_data(DATA)
-    add_tickets(cb.from_user.id, 1)
+    try_ticket_drop(cb.from_user.id, 0.3, 1)
     b2 = get_user(cb.from_user.id)
     lvl = level_from_turnover(b2.get("turnover", 0))
     update_user(cb.from_user.id, level=lvl)
-    await cb.message.answer(q(f"✅ Куплено <b>{n['name']}</b> за {n['price']:.2f}⭐\n🎫 +1 билет\n🏅 Уровень: {lvl}"))
+    await cb.message.answer(q(f"✅ Куплено <b>{n['name']}</b> за {n['price']:.2f}⭐\n🏅 Уровень: {lvl}"))
     await cb.answer()
     for fid in list(DATA["nfts"].keys()):
         if DATA["nfts"][fid].get("in_market"):
             bump_price(fid)
 
 # ============================================================
-#  АДМИН-ПАНЕЛЬ
+#  АДМИН-ПАНЕЛЬ (редактирует сообщение, без спама)
 # ============================================================
+def admin_panel_kb(uid: int):
+    kb_rows = []
+    if has_perm(uid, "market_add"):
+        kb_rows.append([InlineKeyboardButton(text="➕ Добавить NFT в маркет", callback_data="admin_nft_add")])
+    if has_perm(uid, "market_price") or has_perm(uid, "market_add"):
+        kb_rows.append([InlineKeyboardButton(text="🏪 Все NFT", callback_data="admin_nft_list")])
+    if has_perm(uid, "cases"):
+        kb_rows.append([InlineKeyboardButton(text="📦 Создать кейс", callback_data="admin_case_new")])
+        kb_rows.append([InlineKeyboardButton(text="📃 Список кейсов", callback_data="admin_case_list")])
+    if has_perm(uid, "giveaways"):
+        kb_rows.append([InlineKeyboardButton(text="🎉 Создать розыгрыш", callback_data="admin_giveaway_new")])
+    if has_perm(uid, "currency"):
+        kb_rows.append([InlineKeyboardButton(text="👤 Выдать валюту", callback_data="admin_gift_currency")])
+    if has_perm(uid, "growth"):
+        kb_rows.append([InlineKeyboardButton(text="📈 Рост цен %", callback_data="admin_growth_pct")])
+        kb_rows.append([InlineKeyboardButton(text="⭐ Поднять цены на N⭐", callback_data="admin_bump_stars")])
+        kb_rows.append([InlineKeyboardButton(text="🔄 Сбросить рост цен", callback_data="admin_reset_growth")])
+    if has_perm(uid, "season"):
+        kb_rows.append([InlineKeyboardButton(text="🎫 Сезон", callback_data="admin_season")])
+    if is_admin(uid):
+        kb_rows.append([InlineKeyboardButton(text="👮 Младшие админы", callback_data="admin_jadmins")])
+    return InlineKeyboardMarkup(inline_keyboard=kb_rows)
+
 @router.callback_query(F.data == "admin_panel")
 async def cb_admin_panel(cb: CallbackQuery):
     if not can_admin(cb.from_user.id):
         await cb.answer("❌ Нет доступа", show_alert=True)
         return
-    kb_rows = []
-    if has_perm(cb.from_user.id, "market_add"):
-        kb_rows.append([InlineKeyboardButton(text="➕ Добавить NFT в маркет", callback_data="admin_nft_add")])
-    if has_perm(cb.from_user.id, "market_price") or has_perm(cb.from_user.id, "market_add"):
-        kb_rows.append([InlineKeyboardButton(text="🏪 Все NFT", callback_data="admin_nft_list")])
-    if has_perm(cb.from_user.id, "cases"):
-        kb_rows.append([InlineKeyboardButton(text="📦 Создать кейс", callback_data="admin_case_new")])
-        kb_rows.append([InlineKeyboardButton(text="📃 Список кейсов", callback_data="admin_case_list")])
-    if has_perm(cb.from_user.id, "giveaways"):
-        kb_rows.append([InlineKeyboardButton(text="🎉 Создать розыгрыш", callback_data="admin_giveaway_new")])
-    if has_perm(cb.from_user.id, "currency"):
-        kb_rows.append([InlineKeyboardButton(text="👤 Выдать валюту", callback_data="admin_gift_currency")])
-    if has_perm(cb.from_user.id, "growth"):
-        kb_rows.append([InlineKeyboardButton(text="📈 Рост цен %", callback_data="admin_growth_pct")])
-        kb_rows.append([InlineKeyboardButton(text="⭐ Поднять цены на N⭐", callback_data="admin_bump_stars")])
-        kb_rows.append([InlineKeyboardButton(text="🔄 Сбросить рост цен", callback_data="admin_reset_growth")])
-    if has_perm(cb.from_user.id, "season"):
-        kb_rows.append([InlineKeyboardButton(text="🎫 Сезон", callback_data="admin_season")])
-    if is_admin(cb.from_user.id):
-        kb_rows.append([InlineKeyboardButton(text="👮 Младшие админы", callback_data="admin_jadmins")])
-    await cb.message.answer("🛠 <b>Админ-панель</b>\n" + q("Выбери действие:"),
-                            reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
+    text = "🛠 <b>Админ-панель</b>\n" + q("Выбери действие:")
+    kb = admin_panel_kb(cb.from_user.id)
+    try:
+        await cb.message.edit_text(text, reply_markup=kb)
+    except Exception:
+        await cb.message.answer(text, reply_markup=kb)
     await cb.answer()
 
 # ---- Младшие админы ----
@@ -1043,10 +1110,12 @@ async def cb_admin_jadmins(cb: CallbackQuery):
         uname = info.get("username") or uid_s
         kb_rows.append([InlineKeyboardButton(text=f"⚙ {uname}", callback_data=f"admin_jadmin_perms:{uid_s}")])
         kb_rows.append([InlineKeyboardButton(text=f"🗑 Снять {uname}", callback_data=f"admin_jadmin_del:{uid_s}")])
-    await cb.message.answer(
-        q("Младших админов пока нет." if not DATA["admins"] else "Выбери действие:"),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows)
-    )
+    kb_rows.append([InlineKeyboardButton(text="⬅ Назад", callback_data="admin_panel")])
+    text = q("Младших админов пока нет." if not DATA["admins"] else "Выбери действие:")
+    try:
+        await cb.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
+    except Exception:
+        await cb.message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
     await cb.answer()
 
 @router.callback_query(F.data == "admin_jadmin_add")
@@ -1106,6 +1175,7 @@ async def cb_admin_jadmin_perms(cb: CallbackQuery):
             text=f"{mark} {perm_label}",
             callback_data=f"admin_toggle_perm:{uid_s}:{perm_key}"
         )])
+    kb_rows.append([InlineKeyboardButton(text="⬅ Назад", callback_data="admin_jadmins")])
     await cb.message.answer(q(f"⚙ Права <b>{info.get('username', uid_s)}</b>:"),
                             reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
     await cb.answer()
@@ -1133,6 +1203,7 @@ async def cb_admin_toggle_perm(cb: CallbackQuery):
             text=f"{mark} {perm_label}",
             callback_data=f"admin_toggle_perm:{uid_s}:{perm_key}"
         )])
+    kb_rows.append([InlineKeyboardButton(text="⬅ Назад", callback_data="admin_jadmins")])
     try:
         await cb.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
     except Exception:
@@ -1425,17 +1496,26 @@ async def adm_case_item_name(m: Message, state: FSMContext):
             await m.answer(q("⚠️ Добавь хотя бы один предмет."))
             return
         cid = "case_" + uuid.uuid4().hex[:8]
+        author = mention(m.from_user.id, m.from_user.username)
         DATA["cases"][cid] = {
             "name": data["case_name"],
             "price": data["case_price"],
-            "items": data["case_items"]
+            "items": data["case_items"],
+            "author": author
         }
         save_data(DATA)
         await state.clear()
-        await m.answer(q(f"✅ Кейс <b>{data['case_name']}</b> создан!\nID: <code>{cid}</code>"))
+        await m.answer(q(
+            f"✅ Кейс <b>{data['case_name']}</b> создан!\n"
+            f"👤 Автор: {author}\n"
+            f"ID: <code>{cid}</code>"
+        ))
         asyncio.create_task(notify_all(
             "📦 <b>Новый кейс!</b>\n" + q(
-                f"🎁 <b>{data['case_name']}</b>\n💰 Цена: {data['case_price']:.2f}⭐\nЖми /cases"
+                f"🎁 <b>{data['case_name']}</b>\n"
+                f"💰 Цена: {data['case_price']:.2f}⭐\n"
+                f"👤 Автор: {author}\n"
+                f"Жми /cases"
             )
         ))
         return
@@ -1512,7 +1592,10 @@ async def cb_admin_case_list(cb: CallbackQuery):
             for it in c["items"]
         )
         await cb.message.answer(q(
-            f"📦 <b>{c['name']}</b> — {c['price']:.2f}⭐\nID: <code>{cid}</code>\n{items_txt}"
+            f"📦 <b>{c['name']}</b> — {c['price']:.2f}⭐\n"
+            f"ID: <code>{cid}</code>\n"
+            f"👤 Автор: {c.get('author', '—')}\n"
+            f"{items_txt}"
         ), reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows) if kb_rows else None)
     await cb.answer()
 
@@ -1631,7 +1714,7 @@ async def adm_gift_amount(m: Message, state: FSMContext):
     await m.answer(q(f"✅ Выдано {amount:.1f}⭐ пользователю {target}"))
 
 # ============================================================
-#  АДМИН: СЕЗОН
+#  АДМИН: СЕЗОН + ИИ-ГЕНЕРАТОР
 # ============================================================
 @router.callback_query(F.data == "admin_season")
 async def cb_admin_season(cb: CallbackQuery):
@@ -1645,12 +1728,96 @@ async def cb_admin_season(cb: CallbackQuery):
     info = f"Статус: {status}\nНазвание: {title}\nУровней: {levels_count}"
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🆕 Создать новый сезон", callback_data="admin_season_new")],
+        [InlineKeyboardButton(text="🤖 Создать сезон через ИИ", callback_data="admin_season_ai")],
         [InlineKeyboardButton(text="➕ Добавить уровень", callback_data="admin_season_level")],
         [InlineKeyboardButton(text="📋 Список уровней", callback_data="admin_season_levels")],
         [InlineKeyboardButton(text="📊 Топ: вкл/выкл", callback_data="admin_season_lb")],
         [InlineKeyboardButton(text="⏹ Остановить сезон", callback_data="admin_season_stop")],
+        [InlineKeyboardButton(text="⬅ Назад", callback_data="admin_panel")],
     ])
     await cb.message.answer("🎫 <b>Сезонный пропуск</b>\n" + q(info), reply_markup=kb)
+    await cb.answer()
+
+# ---- ИИ-генератор пасса ----
+@router.callback_query(F.data == "admin_season_ai")
+async def cb_admin_season_ai(cb: CallbackQuery, state: FSMContext):
+    if not has_perm(cb.from_user.id, "season"):
+        await cb.answer("❌", show_alert=True)
+        return
+    await state.set_state(MarketStates.ai_levels)
+    await cb.message.answer(q("🤖 Сколько уровней сгенерировать? (1–20)\nПример: 5"))
+    await cb.answer()
+
+@router.message(MarketStates.ai_levels)
+async def adm_ai_levels(m: Message, state: FSMContext):
+    if not has_perm(m.from_user.id, "season"):
+        await state.clear()
+        return
+    try:
+        count = int(m.text.strip())
+        if not (1 <= count <= 20):
+            raise ValueError
+    except ValueError:
+        await m.answer(q("❌ Число от 1 до 20."))
+        return
+    levels = generate_pass(count)
+    DATA["_ai_preview"] = levels
+    save_data(DATA)
+    await state.clear()
+    lines = []
+    for lv in levels:
+        rtype, rval = lv["reward_type"], lv["reward_value"]
+        if rtype == "balance":
+            rtxt = f"+{float(rval):.1f}⭐"
+        elif rtype == "snowflakes":
+            rtxt = f"+{int(float(rval))}❄️"
+        else:
+            rtxt = f"NFT {rval}"
+        lines.append(
+            f"Ур. {lv['level']} — {lv['task']}\n"
+            f"  🎟 {lv['tickets_needed']} | 🎁 {rtxt}"
+        )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✅ Принять и выпустить", callback_data="ai_accept")],
+        [InlineKeyboardButton(text="🔄 Сгенерировать заново", callback_data="admin_season_ai")],
+        [InlineKeyboardButton(text="❌ Отклонить", callback_data="ai_reject")],
+    ])
+    await m.answer("🤖 <b>ИИ сгенерировал сезон:</b>\n" + q("\n\n".join(lines)),
+                   reply_markup=kb)
+
+@router.callback_query(F.data == "ai_accept")
+async def cb_ai_accept(cb: CallbackQuery):
+    if not has_perm(cb.from_user.id, "season"):
+        await cb.answer("❌", show_alert=True)
+        return
+    levels = DATA.pop("_ai_preview", None)
+    if not levels:
+        await cb.answer("Нет сгенерированного сезона", show_alert=True)
+        return
+    DATA["season"] = {
+        "active": True,
+        "title": f"Сезон от ИИ #{random.randint(100, 999)}",
+        "end_time": int(time.time() + 7 * 24 * 3600),
+        "leaderboard": True,
+        "levels": levels,
+        "tickets": {},
+        "claimed": {},
+    }
+    save_data(DATA)
+    await cb.message.edit_text(q("✅ ИИ-сезон принят и выпущен!"))
+    await cb.answer()
+    asyncio.create_task(notify_all(
+        "🎫 <b>Новый сезон от ИИ!</b>\n" + q(f"Название: <b>{DATA['season']['title']}</b>\nЖми /season")
+    ))
+
+@router.callback_query(F.data == "ai_reject")
+async def cb_ai_reject(cb: CallbackQuery):
+    if not has_perm(cb.from_user.id, "season"):
+        await cb.answer("❌", show_alert=True)
+        return
+    DATA.pop("_ai_preview", None)
+    save_data(DATA)
+    await cb.message.edit_text(q("❌ Сгенерированный сезон отклонён."))
     await cb.answer()
 
 @router.callback_query(F.data == "admin_season_new")
