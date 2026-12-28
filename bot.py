@@ -1,7 +1,3 @@
-BOT_TOKEN = "9170337350:AAHBRAcoUcMi8GKrSYAsH7GEhB2dKFFmcqg"
-ADMIN_IDS = [8907438590]         # главные админы (все права)
-GROUPS = []
-
 import asyncio
 import json
 import logging
@@ -23,6 +19,13 @@ from aiogram.types import (
     Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton,
     ReplyKeyboardMarkup, KeyboardButton
 )
+
+# ============================================================
+#  ВСТАВЬ СЮДА СВОЙ НОВЫЙ ТОКЕН И ID
+# ============================================================
+BOT_TOKEN = "9170337350:AAHBRAcoUcMi8GKrSYAsH7GEhB2dKFFmcqg"
+ADMIN_IDS = [8907438590]
+GROUPS = []
 
 DATA_FILE = "data.json"
 ON_GITHUB = os.getenv("ДЕЙСТВИЯ НА GITHUB", "false").lower() == "true"
@@ -70,7 +73,7 @@ DEFAULT_DATA = {
         "tickets": {},
         "claimed": {},
     },
-    "admins": {},   # uid -> {username, perms: [..]}
+    "admins": {},
 }
 
 def load_data() -> dict:
@@ -287,11 +290,11 @@ main_kb = ReplyKeyboardMarkup(
 )
 
 # ============================================================
-#  СТАРТ / HELP
+#  СТАРТ / HELP / GROUPS
 # ============================================================
 @router.message(CommandStart())
 async def cmd_start(m: Message):
-    u = get_user(m.from_user.id)
+    get_user(m.from_user.id)
     update_user(m.from_user.id, username=m.from_user.username or str(m.from_user.id))
     u = get_user(m.from_user.id)
     level = level_from_turnover(u.get("turnover", 0))
@@ -353,7 +356,7 @@ async def cmd_help(m: Message):
     await m.answer(text, reply_markup=kb)
 
 # ============================================================
-#  БОНУС
+#  БОНУС / ТОП
 # ============================================================
 @router.message(Command("bonus"))
 async def cmd_bonus(m: Message):
@@ -1011,7 +1014,7 @@ async def cb_market_buy(cb: CallbackQuery):
             bump_price(fid)
 
 # ============================================================
-#  АДМИН-ПАНЕЛЬ (с учётом прав младших админов)
+#  АДМИН-ПАНЕЛЬ
 # ============================================================
 @router.callback_query(F.data == "admin_panel")
 async def cb_admin_panel(cb: CallbackQuery):
@@ -1057,11 +1060,10 @@ async def cb_admin_jadmins(cb: CallbackQuery):
         kb_rows.append([
             InlineKeyboardButton(text=f"🗑 Снять {uname}", callback_data=f"admin_jadmin_del:{uid_s}")
         ])
-    if not DATA["admins"]:
-        await cb.message.answer(q("Младших админов пока нет."),
-                                reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
-    else:
-        await cb.message.answer("👮 <b>Младшие админы</b>", reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
+    await cb.message.answer(
+        q("Младших админов пока нет." if not DATA["admins"] else "Выбери действие:"),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows)
+    )
     await cb.answer()
 
 @router.callback_query(F.data == "admin_jadmin_add")
@@ -1099,10 +1101,7 @@ async def adm_jadmin_username(m: Message, state: FSMContext):
         await m.answer(q("Этот пользователь уже младший админ."))
         await state.clear()
         return
-    DATA["admins"][str(target_uid)] = {
-        "username": target_name,
-        "perms": []
-    }
+    DATA["admins"][str(target_uid)] = {"username": target_name, "perms": []}
     save_data(DATA)
     await state.clear()
     await m.answer(q(f"✅ {target_name} теперь младший админ.\nНастрой ему права в 👮 Младшие админы."))
@@ -1146,7 +1145,6 @@ async def cb_admin_toggle_perm(cb: CallbackQuery):
     else:
         perms.append(perm)
     save_data(DATA)
-    # перерисовать
     kb_rows = []
     for perm_key, perm_label in PERMISSIONS:
         mark = "✅" if perm_key in perms else "⬜"
