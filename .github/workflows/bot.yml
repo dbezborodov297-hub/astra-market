@@ -1,32 +1,19 @@
-name: Bot
+name: Run Bot
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 */6 * * *"
-
-permissions:
-  contents: write
-
-concurrency:
-  group: darkgram-bot
-  cancel-in-progress: true
 
 jobs:
-  run:
+  run-bot:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-
-      - run: pip install aiogram==3.7.0
-
+          python-version: '3.11'
+      - run: pip install aiogram aiohttp
       - run: python bot.py
         env:
-          GITHUB_ACTIONS: "true"
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
