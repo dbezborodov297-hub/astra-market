@@ -35,6 +35,12 @@ router = Router()
 dp.include_router(router)
 
 # ============================================================
+#  FSM СОСТОЯНИЯ (объявлены ДО хендлеров!)
+# ============================================================
+class PhoneStates(StatesGroup):
+    waiting_sell_price = State()
+
+# ============================================================
 #  ХРАНИЛИЩЕ
 # ============================================================
 DEFAULT_DATA = {
@@ -134,7 +140,7 @@ def generate_phone_number():
 PHONE_COOLDOWN = 300
 
 # ============================================================
-#  КЕЙСЫ (5 штук: 5, 6, 7, 8, 10©)
+#  КЕЙСЫ
 # ============================================================
 DEFAULT_CASES = {
     "case_1": {
@@ -206,7 +212,7 @@ main_kb = ReplyKeyboardMarkup(
 )
 
 # ============================================================
-#  СТАРТ / HELP
+#  СТАРТ / HELP / PLAY
 # ============================================================
 @router.message(CommandStart())
 async def cmd_start(m: Message):
@@ -451,9 +457,6 @@ async def cmd_number_top(m: Message):
 # ============================================================
 #  КЕЙСЫ
 # ============================================================
-class PhoneStates(StatesGroup):
-    waiting_sell_price = State()
-
 @router.message(Command("cases"))
 async def cmd_cases(m: Message):
     ensure_default_cases()
