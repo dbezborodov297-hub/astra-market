@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Darkgram — Кредиты</title>
+<title>Таблица лидеров</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -32,7 +32,7 @@
     min-height:100vh;
     display:flex;
     justify-content:center;
-    padding:22px 16px 110px;
+    padding:22px 16px 40px;
     overflow-x:hidden;
     -webkit-font-smoothing:antialiased;
   }
@@ -61,71 +61,6 @@
     margin-bottom:16px;
     padding:20px 18px;
   }
-
-  .bubble-ico{
-    position:relative;
-    width:28px; height:28px;
-    border-radius:50%;
-    display:inline-flex; align-items:center; justify-content:center;
-    font-size:13px; font-weight:800;
-    color:#e6f0ff;
-    background:
-      radial-gradient(circle at 30% 25%, rgba(255,255,255,.85), rgba(255,255,255,.15) 40%, rgba(255,255,255,.02) 70%),
-      linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.04));
-    border:1px solid rgba(255,255,255,.32);
-    box-shadow:
-      inset 0 2px 5px rgba(255,255,255,.35),
-      inset 0 -4px 8px rgba(0,0,0,.3);
-    flex-shrink:0;
-  }
-  .bubble-ico::after{
-    content:"";
-    position:absolute;
-    top:14%; left:18%;
-    width:36%; height:24%;
-    border-radius:50%;
-    background:rgba(255,255,255,.85);
-    filter:blur(1px);
-    transform:rotate(-20deg);
-  }
-  .bubble-ico.sm{width:20px; height:20px; font-size:10px;}
-  .bubble-ico.lg{width:38px; height:38px; font-size:18px;}
-
-  .topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
-  .user{display:flex; align-items:center; gap:12px;}
-  .avatar{
-    width:46px; height:46px; border-radius:50%;
-    background:var(--glass);
-    border:1px solid var(--border);
-    display:flex; align-items:center; justify-content:center;
-    font-weight:700; font-size:18px; overflow:hidden;
-  }
-  .avatar img{width:100%; height:100%; object-fit:cover;}
-  .user-name{font-size:16px; font-weight:700; letter-spacing:-.2px;}
-  .user-rank{font-size:12px; color:var(--muted); margin-top:2px;}
-
-  .credit-chip{
-    display:flex; align-items:center; gap:8px;
-    padding:6px 14px 6px 6px;
-    border-radius:18px;
-    background:var(--glass);
-    border:1px solid var(--border);
-    font-weight:700; font-size:14px;
-  }
-
-  .balance-box{text-align:center; padding:10px 0 6px;}
-  .balance-label{font-size:11px; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); margin-bottom:8px;}
-  .balance-row{display:flex; align-items:center; justify-content:center; gap:12px;}
-  .balance{font-size:44px; font-weight:800; letter-spacing:-1.5px; line-height:1; color:#fff;}
-
-  .progress-line{display:flex; justify-content:space-between; align-items:center; margin-top:18px; font-size:13px; color:var(--muted);}
-  .progress-bar{height:4px; background:rgba(255,255,255,.08); border-radius:4px; margin-top:8px; overflow:hidden;}
-  .progress-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--accent),#c9a7ff); border-radius:4px; transition:width .5s ease;}
-
-  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:18px;}
-  .stat{padding:14px 8px; border-radius:18px; background:var(--glass); border:1px solid var(--border); text-align:center;}
-  .stat-val{font-size:20px; font-weight:800;}
-  .stat-lab{font-size:11px; color:var(--muted); margin-top:4px;}
 
   .section-title{font-size:16px; font-weight:800; margin-bottom:14px; letter-spacing:-.2px;}
 
@@ -163,45 +98,45 @@
   .leader-level{font-size:11px; color:var(--muted); margin-top:2px;}
   .leader-score{font-size:14px; font-weight:800; color:var(--accent); display:flex; align-items:center; gap:6px;}
 
-  .tabs{
-    position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
-    width:calc(100% - 28px); max-width:520px;
-    display:grid; grid-template-columns:repeat(5,1fr); padding:8px;
-    border-radius:24px; background:rgba(10,12,20,.85);
-    border:1px solid var(--border); box-shadow:0 18px 40px rgba(0,0,0,.55); z-index:10;
-  }
-  .tab{display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; border-radius:16px; cursor:pointer; color:var(--muted); font-size:10px; transition:background .2s, color .2s; user-select:none;}
-  .tab svg{width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8;}
-  .tab:hover{color:rgba(255,255,255,.8);}
-  .tab.active{background:linear-gradient(180deg, rgba(140,170,255,.22), rgba(140,170,255,.08)); border:1px solid rgba(255,255,255,.18); color:#ffffff;}
-
-  .view{display:none;}
-  .view.active{display:block; animation:fade .25s ease;}
-  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
-
-  .list{display:flex; flex-direction:column; gap:10px;}
-  .list-item{padding:14px 16px; border-radius:16px; background:var(--glass); border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size:13px; gap:10px;}
-  .list-item .left{font-weight:700;}
-  .list-item .right{color:var(--accent); font-weight:800; display:flex; align-items:center; gap:6px;}
-  .empty{text-align:center; padding:40px 20px; color:var(--muted); font-size:13px;}
-
   .btn{
     display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    padding:10px 16px; border-radius:14px;
+    padding:12px 18px; border-radius:14px;
     background:linear-gradient(180deg, rgba(140,170,255,.28), rgba(140,170,255,.12));
     border:1px solid rgba(255,255,255,.2);
     color:#fff; font-weight:700; font-size:13px; cursor:pointer;
     transition:transform .1s, background .2s;
     user-select:none;
+    width:100%;
+    margin-top:8px;
   }
   .btn:active{transform:scale(.97);}
-  .btn:hover{background:linear-gradient(180deg, rgba(140,170,255,.36), rgba(140,170,255,.18));}
-  .btn.small{padding:8px 12px; font-size:12px; border-radius:12px;}
-  .btn.danger{background:linear-gradient(180deg, rgba(255,120,120,.28), rgba(255,120,120,.12)); border-color:rgba(255,120,120,.35);}
-  .btn.full{width:100%; margin-top:12px;}
+
+  .bubble-ico{
+    position:relative;
+    width:20px; height:20px;
+    border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:10px; font-weight:800;
+    color:#e6f0ff;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255,255,255,.85), rgba(255,255,255,.15) 40%, rgba(255,255,255,.02) 70%),
+      linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.04));
+    border:1px solid rgba(255,255,255,.32);
+    flex-shrink:0;
+  }
+  .bubble-ico::after{
+    content:"";
+    position:absolute;
+    top:14%; left:18%;
+    width:36%; height:24%;
+    border-radius:50%;
+    background:rgba(255,255,255,.85);
+    filter:blur(1px);
+    transform:rotate(-20deg);
+  }
 
   .toast{
-    position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px);
+    position:fixed; bottom:40px; left:50%; transform:translateX(-50%) translateY(20px);
     padding:12px 18px; border-radius:14px;
     background:rgba(20,24,36,.95); border:1px solid var(--border);
     color:#fff; font-size:13px; font-weight:600;
@@ -214,105 +149,11 @@
 <body>
 <div class="app">
 
-  <div class="topbar">
-    <div class="user">
-      <div class="avatar" id="avatar">B</div>
-      <div>
-        <div class="user-name" id="userName">Загрузка...</div>
-        <div class="user-rank" id="userRank">Новичок</div>
-      </div>
-    </div>
-    <div class="credit-chip">
-      <div class="bubble-ico sm">©</div>
-      <span id="topCredits">0.00</span>
-    </div>
-  </div>
-
-  <div class="view active" id="view-home">
-    <div class="glass-card">
-      <div class="balance-box">
-        <div class="balance-label">Баланс кредитов</div>
-        <div class="balance-row">
-          <div class="bubble-ico lg">©</div>
-          <div class="balance" id="balance">0.00</div>
-        </div>
-      </div>
-      <div class="progress-line">
-        <span id="progressLeft">0.00 / 100.00 ©</span>
-        <span id="progressRight">до следующего ранга</span>
-      </div>
-      <div class="progress-bar">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
-      <div class="stats">
-        <div class="stat">
-          <div class="stat-val" id="statCases">0</div>
-          <div class="stat-lab">кейсов</div>
-        </div>
-        <div class="stat">
-          <div class="stat-val" id="statPhones">0</div>
-          <div class="stat-lab">номеров</div>
-        </div>
-        <div class="stat">
-          <div class="stat-val" id="statTurnover">0</div>
-          <div class="stat-lab">оборот ©</div>
-        </div>
-      </div>
-      <div class="btn full" id="genPhoneBtn">Сгенерировать номер</div>
-      <div style="text-align:center; font-size:11px; color:var(--muted); margin-top:8px;" id="cooldownHint"></div>
-    </div>
-  </div>
-
-  <div class="view" id="view-phones">
-    <div class="glass-card">
-      <div class="section-title">Мои номера</div>
-      <div class="list" id="phonesList"></div>
-    </div>
-  </div>
-
-  <div class="view" id="view-cases">
-    <div class="glass-card">
-      <div class="section-title">Доступные кейсы</div>
-      <div class="list" id="casesList"></div>
-    </div>
-  </div>
-
-  <div class="view" id="view-top">
-    <div class="glass-card">
-      <div class="section-title">Таблица лидеров</div>
-      <div class="podium" id="podium"></div>
-      <div class="leader-list" id="topList"></div>
-    </div>
-  </div>
-
-  <div class="view" id="view-profile">
-    <div class="glass-card">
-      <div class="section-title">Профиль</div>
-      <div class="list" id="profileList"></div>
-    </div>
-  </div>
-
-  <div class="tabs">
-    <div class="tab active" data-view="home">
-      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>
-      <span>Главная</span>
-    </div>
-    <div class="tab" data-view="phones">
-      <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-      <span>Номера</span>
-    </div>
-    <div class="tab" data-view="cases">
-      <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
-      <span>Кейсы</span>
-    </div>
-    <div class="tab" data-view="top">
-      <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M6 4h12v5a6 6 0 0 1-12 0z"/></svg>
-      <span>Лидеры</span>
-    </div>
-    <div class="tab" data-view="profile">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-      <span>Профиль</span>
-    </div>
+  <div class="glass-card">
+    <div class="section-title">Таблица лидеров</div>
+    <div class="podium" id="podium"></div>
+    <div class="leader-list" id="topList"></div>
+    <div class="btn" id="refreshBtn">Обновить</div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -322,8 +163,8 @@
 const tg = window.Telegram.WebApp;
 tg.ready();
 tg.expand();
+
 const CURRENT_USER_ID = String(tg.initDataUnsafe?.user?.id || "8907438590");
-const CURRENT_USERNAME = tg.initDataUnsafe?.user?.username || "user";
 
 const GITHUB_USER = "dbezborodov297-hub";
 const GITHUB_REPO = "astra-market";
@@ -350,21 +191,6 @@ function toast(msg){
   toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
 }
 
-function rankFromTurnover(t){
-  if(t < 100) return "Новичок";
-  if(t < 300) return "Бронза";
-  if(t < 700) return "Серебро";
-  if(t < 1500) return "Золото";
-  if(t < 3000) return "Платина";
-  return "Элита";
-}
-
-function nextRankTotal(t){
-  const thresholds = [100, 300, 700, 1500, 3000];
-  for(const x of thresholds) if(t < x) return x;
-  return 3000 * (1 + Math.floor((t - 3000) / 3000));
-}
-
 function avatarHTML(name, avatarUrl){
   if(avatarUrl){
     return `<img src="${avatarUrl}" alt="${name}" onerror="this.style.display='none'; this.parentElement.textContent='${name[0].toUpperCase()}';">`;
@@ -372,11 +198,11 @@ function avatarHTML(name, avatarUrl){
   return name[0].toUpperCase();
 }
 
-function creditHTML(size=""){
-  return `<span class="bubble-ico ${size}">©</span>`;
+function creditHTML(){
+  return `<span class="bubble-ico">©</span>`;
 }
 
-let DATA = { users: {}, phones: {}, phone_inventory: {}, phone_cooldown: {}, cases: {} };
+let DATA = { users: {} };
 
 async function loadData(){
   try {
@@ -389,93 +215,15 @@ async function loadData(){
   }
 }
 
-function sendToBot(action, payload){
-  tg.sendData(JSON.stringify({ action, payload }));
-  toast("Отправлено боту...");
-}
-
-async function generatePhone(){
-  sendToBot("generate_phone", {});
-}
-
-async function openCase(caseId){
-  sendToBot("open_case", { case_id: caseId });
-}
-
-async function sellPhone(pid){
-  const price = prompt("Введи цену в ©:");
-  if(!price) return;
-  sendToBot("sell_phone", { pid, price: Number(price) });
-}
-
-function cancelSell(pid){
-  sendToBot("cancel_sell", { pid });
-}
-
-async function buyPhone(pid){
-  sendToBot("buy_phone", { pid });
-}
-
 function render(){
   let users = DATA.users || {};
   if(Object.keys(users).length < 5){
     users = { ...DEMO_USERS, ...users };
   }
-  const u = users[CURRENT_USER_ID] || users[Object.keys(users)[0]] || {};
-  const username = u.username || "user";
-  const balance = Number(u.balance || 0);
-  const turnover = Number(u.turnover || 0);
-  const myPhones = (DATA.phone_inventory || {})[CURRENT_USER_ID] || [];
-
-  document.getElementById("avatar").innerHTML = avatarHTML(username, u.avatar);
-  document.getElementById("userName").textContent = username;
-  document.getElementById("userRank").textContent = rankFromTurnover(turnover);
-  document.getElementById("balance").textContent = balance.toFixed(2);
-  document.getElementById("topCredits").textContent = balance.toFixed(2);
-
-  const nextTotal = nextRankTotal(turnover);
-  document.getElementById("progressLeft").textContent = turnover.toFixed(2) + " / " + nextTotal.toFixed(2) + " ©";
-  document.getElementById("progressFill").style.width = Math.min(100, (turnover / nextTotal) * 100) + "%";
-
-  document.getElementById("statCases").textContent = Object.keys(DATA.cases || {}).length;
-  document.getElementById("statPhones").textContent = myPhones.length;
-  document.getElementById("statTurnover").textContent = turnover.toFixed(1);
-
-  const last = (DATA.phone_cooldown || {})[CURRENT_USER_ID] || 0;
-  const left = Math.max(0, 300 - (Date.now()/1000 - last));
-  document.getElementById("cooldownHint").textContent = left > 0 ? `До следующего номера: ${Math.ceil(left)} сек` : "";
-
-  const phonesList = document.getElementById("phonesList");
-  phonesList.innerHTML = myPhones.length ? "" : '<div class="empty">У тебя пока нет номеров.</div>';
-  myPhones.forEach(pid => {
-    const p = (DATA.phones || {})[pid];
-    if(!p) return;
-    const item = document.createElement("div");
-    item.className = "list-item";
-    item.innerHTML = `<div class="left">${p.number}<br><span style="font-size:11px;color:var(--muted);font-weight:500;">${p.rarity}</span></div>
-      <div class="right">${Number(p.price).toFixed(2)} ${creditHTML("sm")}
-        ${p.in_market
-          ? '<button class="btn small danger" onclick="cancelSell(\''+pid+'\')">Снять</button>'
-          : '<button class="btn small" onclick="sellPhone(\''+pid+'\')">Продать</button>'}
-      </div>`;
-    phonesList.appendChild(item);
-  });
-
-  const casesList = document.getElementById("casesList");
-  const cases = DATA.cases || {};
-  casesList.innerHTML = Object.keys(cases).length ? "" : '<div class="empty">Кейсов пока нет.</div>';
-  Object.entries(cases).forEach(([cid, c]) => {
-    const item = document.createElement("div");
-    item.className = "list-item";
-    item.innerHTML = `<div class="left">${c.name}</div>
-      <div class="right">${Number(c.price).toFixed(1)} ${creditHTML("sm")}
-        <button class="btn small" onclick="openCase('${cid}')">Открыть</button>
-      </div>`;
-    casesList.appendChild(item);
-  });
 
   const arr = Object.entries(users).map(([uid, user]) => ({uid, ...user}))
     .sort((a,b) => (b.turnover||0) - (a.turnover||0));
+
   const podiumEl = document.getElementById("podium");
   podiumEl.innerHTML = "";
   const top3 = arr.slice(0, 3);
@@ -489,13 +237,14 @@ function render(){
     item.innerHTML = `
       <div class="p-avatar">${avatarHTML(name, user.avatar)}</div>
       <div class="podium-name">${name}</div>
-      <div class="podium-score">${Number(user.turnover||0).toFixed(1)} ${creditHTML("sm")}</div>
+      <div class="podium-score">${Number(user.turnover||0).toFixed(1)} ${creditHTML()}</div>
       <div class="podium-card">${place}</div>`;
     podiumEl.appendChild(item);
   });
+
   const topList = document.getElementById("topList");
   topList.innerHTML = "";
-  arr.slice(3, 10).forEach((user, i) => {
+  arr.slice(3, 20).forEach((user, i) => {
     const place = i + 4;
     const name = user.username || ("user_" + user.uid);
     const item = document.createElement("div");
@@ -507,37 +256,12 @@ function render(){
         <div class="leader-name">${name}</div>
         <div class="leader-level">Ур. ${user.level || 1}</div>
       </div>
-      <div class="leader-score">${Number(user.turnover||0).toFixed(0)} ${creditHTML("sm")}</div>`;
+      <div class="leader-score">${Number(user.turnover||0).toFixed(0)} ${creditHTML()}</div>`;
     topList.appendChild(item);
-  });
-
-  const profileList = document.getElementById("profileList");
-  profileList.innerHTML = "";
-  [
-    ["Игрок", username],
-    ["Ранг", rankFromTurnover(turnover)],
-    ["Баланс", balance.toFixed(2) + " ©"],
-    ["Оборот", turnover.toFixed(2) + " ©"],
-    ["Номеров", myPhones.length],
-  ].forEach(([k,v]) => {
-    const item = document.createElement("div");
-    item.className = "list-item";
-    item.innerHTML = `<div class="left">${k}</div><div class="right">${v}</div>`;
-    profileList.appendChild(item);
   });
 }
 
-document.querySelectorAll(".tab").forEach(tab => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    tab.classList.add("active");
-    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-    document.getElementById("view-" + tab.dataset.view).classList.add("active");
-    window.scrollTo({top:0, behavior:"smooth"});
-  });
-});
-
-document.getElementById("genPhoneBtn").addEventListener("click", generatePhone);
+document.getElementById("refreshBtn").addEventListener("click", loadData);
 
 loadData();
 setInterval(loadData, 15000);
