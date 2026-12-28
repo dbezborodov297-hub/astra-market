@@ -1,270 +1,402 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Таблица лидеров</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg-1:#05060a;
-    --bg-2:#0a0c14;
-    --glass:rgba(255,255,255,.055);
-    --border:rgba(255,255,255,.12);
-    --text:#f3f5fa;
-    --muted:rgba(243,245,250,.55);
-    --accent:#9bc0ff;
-    --gold:#e6c27a;
-    --success:#7ee2a8;
-    --danger:#ff7a7a;
+  :root {
+    --bg: #06080d;
+    --glass: rgba(255, 255, 255, 0.075);
+    --glass-2: rgba(255, 255, 255, 0.045);
+    --stroke: rgba(255, 255, 255, 0.16);
+    --stroke-soft: rgba(255, 255, 255, 0.08);
+    --text: #f4f7fc;
+    --text-dim: rgba(244, 247, 252, 0.62);
+    --text-mute: rgba(244, 247, 252, 0.36);
+    --gold: #e8c77a;
+    --silver: #cfd7e4;
+    --bronze: #d6a073;
+    --r-lg: 22px;
+    --r-sm: 12px;
+    --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
   }
-  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
-  html, body{height:100%;}
-  body{
-    font-family:'Manrope', -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { width: 100%; background: var(--bg); }
+
+  body {
+    width: 100vw;
+    min-width: 100vw;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    position: relative;
+    overflow-x: hidden;
+    padding: 18px 14px 70px;
+  }
+
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
     background:
-      radial-gradient(900px 500px at 50% -10%, rgba(120,140,255,.10), transparent 60%),
-      linear-gradient(180deg,var(--bg-2),var(--bg-1));
-    color:var(--text);
-    min-height:100vh;
-    display:flex;
-    justify-content:center;
-    padding:22px 16px 40px;
-    overflow-x:hidden;
-    -webkit-font-smoothing:antialiased;
-  }
-  body::before{
-    content:"";
-    position:fixed; inset:0;
-    background-image:
-      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.45), transparent),
-      radial-gradient(1px 1px at 70% 20%, rgba(255,255,255,.35), transparent),
-      radial-gradient(1px 1px at 40% 70%, rgba(255,255,255,.4), transparent),
-      radial-gradient(1px 1px at 85% 60%, rgba(255,255,255,.3), transparent),
-      radial-gradient(1px 1px at 10% 80%, rgba(255,255,255,.35), transparent);
-    background-repeat:repeat;
-    background-size:420px 420px;
-    opacity:.5;
-    pointer-events:none;
-    z-index:0;
-  }
-  .app{width:100%; max-width:520px; position:relative; z-index:1;}
-
-  .glass-card{
-    border-radius:26px;
-    background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
-    border:1px solid var(--border);
-    box-shadow:0 16px 36px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);
-    margin-bottom:16px;
-    padding:20px 18px;
+      radial-gradient(900px 700px at 15% -10%, rgba(120, 170, 255, 0.16) 0%, transparent 60%),
+      radial-gradient(1000px 750px at 90% 5%, rgba(180, 200, 255, 0.08) 0%, transparent 60%),
+      radial-gradient(900px 600px at 50% 100%, rgba(120, 150, 220, 0.10) 0%, transparent 60%),
+      linear-gradient(180deg, #05070c 0%, #070a12 50%, #04060a 100%);
   }
 
-  .section-title{font-size:16px; font-weight:800; margin-bottom:14px; letter-spacing:-.2px;}
-
-  .podium{display:flex; align-items:flex-end; justify-content:center; gap:10px; margin-bottom:22px; padding-top:8px;}
-  .podium-item{display:flex; flex-direction:column; align-items:center; width:100px;}
-  .p-avatar{
-    width:64px; height:64px; border-radius:50%;
-    background:linear-gradient(145deg,#232a3d,#121722);
-    border:2px solid rgba(255,255,255,.25);
-    display:flex; align-items:center; justify-content:center;
-    font-weight:700; font-size:22px; margin-bottom:8px; overflow:hidden;
+  .wrap {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
   }
-  .p-avatar img{width:100%; height:100%; object-fit:cover;}
-  .podium-item.first .p-avatar{width:78px; height:78px; font-size:26px; border-color:var(--gold);}
-  .podium-name{font-size:12px; font-weight:700; text-align:center; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100px;}
-  .podium-score{font-size:11px; color:var(--muted); margin-bottom:10px; display:flex; align-items:center; gap:4px;}
-  .podium-card{
-    width:100%; height:86px; border-radius:16px 16px 8px 8px;
-    display:flex; align-items:center; justify-content:center;
-    font-size:28px; font-weight:800; color:rgba(255,255,255,.9);
-    border:1px solid rgba(255,255,255,.18); position:relative; overflow:hidden;
+
+  .header { text-align: center; padding: 10px 0 22px; }
+  .header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    color: #ffffff;
   }
-  .podium-card::before{content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,.18), transparent 60%);}
-  .podium-item.second .podium-card{height:64px; background:linear-gradient(180deg, rgba(201,210,224,.35), rgba(201,210,224,.10));}
-  .podium-item.first .podium-card{height:96px; background:linear-gradient(180deg, rgba(155,192,255,.40), rgba(155,192,255,.10));}
-  .podium-item.third .podium-card{height:56px; background:linear-gradient(180deg, rgba(201,138,90,.38), rgba(201,138,90,.10));}
-
-  .leader-list{display:flex; flex-direction:column; gap:10px;}
-  .leader-item{display:flex; align-items:center; gap:14px; padding:12px 14px; border-radius:16px; background:var(--glass); border:1px solid var(--border);}
-  .leader-rank{width:22px; text-align:center; font-weight:700; font-size:14px; color:var(--muted);}
-  .leader-avatar{width:40px; height:40px; border-radius:50%; background:linear-gradient(145deg,#232a3d,#121722); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; overflow:hidden;}
-  .leader-avatar img{width:100%; height:100%; object-fit:cover;}
-  .leader-info{flex:1;}
-  .leader-name{font-size:14px; font-weight:700;}
-  .leader-level{font-size:11px; color:var(--muted); margin-top:2px;}
-  .leader-score{font-size:14px; font-weight:800; color:var(--accent); display:flex; align-items:center; gap:6px;}
-
-  .btn{
-    display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    padding:12px 18px; border-radius:14px;
-    background:linear-gradient(180deg, rgba(140,170,255,.28), rgba(140,170,255,.12));
-    border:1px solid rgba(255,255,255,.2);
-    color:#fff; font-weight:700; font-size:13px; cursor:pointer;
-    transition:transform .1s, background .2s;
-    user-select:none;
-    width:100%;
-    margin-top:8px;
+  .header p {
+    margin-top: 8px;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    font-weight: 500;
   }
-  .btn:active{transform:scale(.97);}
 
-  .bubble-ico{
-    position:relative;
-    width:20px; height:20px;
-    border-radius:50%;
-    display:inline-flex; align-items:center; justify-content:center;
-    font-size:10px; font-weight:800;
-    color:#e6f0ff;
+  .card {
+    width: 100%;
+    padding: 16px;
+    border-radius: var(--r-lg);
+    background: linear-gradient(180deg, var(--glass), var(--glass-2));
+    border: 1px solid var(--stroke);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.3px;
+    color: var(--text-mute);
+    margin-bottom: 12px;
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: var(--r-sm);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.035));
+    border: 1px solid var(--stroke-soft);
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .row-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: var(--w, 0%);
+    background: linear-gradient(90deg, rgba(119, 169, 242, 0.28) 0%, rgba(119, 169, 242, 0.04) 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .row.rank-1 .row-fill { background: linear-gradient(90deg, rgba(232, 199, 122, 0.30) 0%, rgba(232, 199, 122, 0.04) 100%); }
+  .row.rank-2 .row-fill { background: linear-gradient(90deg, rgba(207, 215, 228, 0.26) 0%, rgba(207, 215, 228, 0.04) 100%); }
+  .row.rank-3 .row-fill { background: linear-gradient(90deg, rgba(214, 160, 115, 0.26) 0%, rgba(214, 160, 115, 0.04) 100%); }
+
+  .row-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .place {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .row.rank-1 .place { color: var(--gold); border-color: rgba(232, 199, 122, 0.5); }
+  .row.rank-2 .place { color: var(--silver); border-color: rgba(207, 215, 228, 0.45); }
+  .row.rank-3 .place { color: var(--bronze); border-color: rgba(214, 160, 115, 0.45); }
+
+  .main { flex: 1; min-width: 0; }
+  .name {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sub {
+    font-size: 10.5px;
+    color: var(--text-mute);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .val {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.2px;
+  }
+
+  /* ─── СТЕКЛЯННЫЙ ПУЗЫРЬ ─────────────────── */
+  .bubble {
+    position: relative;
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
     background:
-      radial-gradient(circle at 30% 25%, rgba(255,255,255,.85), rgba(255,255,255,.15) 40%, rgba(255,255,255,.02) 70%),
-      linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.04));
-    border:1px solid rgba(255,255,255,.32);
-    flex-shrink:0;
+      radial-gradient(circle at 32% 28%,
+        rgba(255, 255, 255, 0.95) 0%,
+        rgba(255, 255, 255, 0.55) 18%,
+        rgba(190, 225, 255, 0.35) 42%,
+        rgba(120, 170, 240, 0.22) 68%,
+        rgba(60, 100, 180, 0.30) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow:
+      inset -3px -4px 7px rgba(0, 0, 0, 0.35),
+      inset 2px 3px 5px rgba(255, 255, 255, 0.55),
+      0 1px 3px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
   }
-  .bubble-ico::after{
-    content:"";
-    position:absolute;
-    top:14%; left:18%;
-    width:36%; height:24%;
-    border-radius:50%;
-    background:rgba(255,255,255,.85);
-    filter:blur(1px);
-    transform:rotate(-20deg);
+  .bubble::before {
+    content: "";
+    position: absolute;
+    top: 16%;
+    left: 20%;
+    width: 34%;
+    height: 28%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 70%);
+    filter: blur(0.4px);
+  }
+  .bubble::after {
+    content: "";
+    position: absolute;
+    right: 18%;
+    bottom: 18%;
+    width: 22%;
+    height: 22%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.75) 0%, transparent 70%);
+    filter: blur(0.4px);
+  }
+  .bubble.small { width: 13px; height: 13px; }
+  .bubble.large { width: 22px; height: 22px; }
+
+  .empty {
+    width: 100%;
+    padding: 34px 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-dim);
   }
 
-  .toast{
-    position:fixed; bottom:40px; left:50%; transform:translateX(-50%) translateY(20px);
-    padding:12px 18px; border-radius:14px;
-    background:rgba(20,24,36,.95); border:1px solid var(--border);
-    color:#fff; font-size:13px; font-weight:600;
-    opacity:0; pointer-events:none; transition:all .3s ease;
-    z-index:100;
+  .footer {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 11px;
+    color: var(--text-mute);
+    letter-spacing: 0.3px;
   }
-  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  @media (max-width: 480px) {
+    body { padding: 14px 10px 60px; }
+    .header h1 { font-size: 22px; }
+    .card { padding: 12px; }
+    .row { padding: 10px 11px; gap: 10px; }
+    .name { font-size: 12.5px; }
+    .val { font-size: 12.5px; }
+    .bubble { width: 14px; height: 14px; }
+  }
 </style>
 </head>
 <body>
-<div class="app">
 
-  <div class="glass-card">
-    <div class="section-title">Таблица лидеров</div>
-    <div class="podium" id="podium"></div>
-    <div class="leader-list" id="topList"></div>
-    <div class="btn" id="refreshBtn">Обновить</div>
+<div class="bg"></div>
+
+<div class="wrap">
+  <div class="header">
+    <h1>Таблица лидеров</h1>
+    <p>Рейтинг по ирискам и обороту</p>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="card">
+    <div class="card-title">По ирискам</div>
+    <div class="list" id="irisesList"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">По обороту</div>
+    <div class="list" id="turnoverList"></div>
+  </div>
+
+  <div class="footer" id="footer">Обновлено</div>
 </div>
 
 <script>
-const tg = window.Telegram.WebApp;
-tg.ready();
-tg.expand();
+(function () {
+  "use strict";
 
-const CURRENT_USER_ID = String(tg.initDataUnsafe?.user?.id || "8907438590");
+  var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
-const GITHUB_USER = "dbezborodov297-hub";
-const GITHUB_REPO = "astra-market";
-const GITHUB_BRANCH = "main";
-const RAW_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${GITHUB_BRANCH}/data.json`;
-
-const DEMO_USERS = {
-  "demo1": { username: "Barkichn", turnover: 2250, balance: 1120.5, level: 4, avatar: "https://i.pravatar.cc/150?img=12" },
-  "demo2": { username: "Wweqww", turnover: 1200, balance: 310, level: 3, avatar: "https://i.pravatar.cc/150?img=22" },
-  "demo3": { username: "Julia", turnover: 1016, balance: 102.8, level: 2, avatar: "https://i.pravatar.cc/150?img=32" },
-  "demo4": { username: "kosovaa", turnover: 900, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=42" },
-  "demo5": { username: "Bespredelwjik", turnover: 750, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=52" },
-  "demo6": { username: "Зебра", turnover: 600, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=62" },
-  "demo7": { username: "Fan_Kompot", turnover: 450, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=72" },
-  "demo8": { username: "ТТКЛИ", turnover: 300, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=82" },
-};
-
-let toastTimer;
-function toast(msg){
-  const el = document.getElementById("toast");
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
-}
-
-function avatarHTML(name, avatarUrl){
-  if(avatarUrl){
-    return `<img src="${avatarUrl}" alt="${name}" onerror="this.style.display='none'; this.parentElement.textContent='${name[0].toUpperCase()}';">`;
+  function fmt(n) {
+    var v = Number(n) || 0;
+    return v.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
   }
-  return name[0].toUpperCase();
-}
-
-function creditHTML(){
-  return `<span class="bubble-ico">©</span>`;
-}
-
-let DATA = { users: {} };
-
-async function loadData(){
-  try {
-    const res = await fetch(RAW_URL + "?t=" + Date.now());
-    DATA = await res.json();
-    render();
-  } catch(e){
-    console.error(e);
-    toast("Ошибка загрузки");
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
   }
-}
-
-function render(){
-  let users = DATA.users || {};
-  if(Object.keys(users).length < 5){
-    users = { ...DEMO_USERS, ...users };
+  function makeBubble(size) {
+    var e = document.createElement("span");
+    e.className = "bubble" + (size ? " " + size : "");
+    return e;
   }
 
-  const arr = Object.entries(users).map(([uid, user]) => ({uid, ...user}))
-    .sort((a,b) => (b.turnover||0) - (a.turnover||0));
+  function renderList(containerId, items, valueKey) {
+    var box = document.getElementById(containerId);
+    box.innerHTML = "";
+    if (!items || !items.length) {
+      box.appendChild(el("div", "empty", "Пока пусто — заходи и зарабатывай"));
+      return;
+    }
+    var max = Math.max.apply(null, items.map(function (it) {
+      return Number(it[valueKey]) || 0;
+    }).concat([1]));
 
-  const podiumEl = document.getElementById("podium");
-  podiumEl.innerHTML = "";
-  const top3 = arr.slice(0, 3);
-  const order = [top3[1], top3[0], top3[2]].filter(Boolean);
-  order.forEach((user, idx) => {
-    const place = idx === 0 ? 2 : idx === 1 ? 1 : 3;
-    const cls = place === 1 ? "first" : place === 2 ? "second" : "third";
-    const name = user.username || ("user_" + user.uid);
-    const item = document.createElement("div");
-    item.className = "podium-item " + cls;
-    item.innerHTML = `
-      <div class="p-avatar">${avatarHTML(name, user.avatar)}</div>
-      <div class="podium-name">${name}</div>
-      <div class="podium-score">${Number(user.turnover||0).toFixed(1)} ${creditHTML()}</div>
-      <div class="podium-card">${place}</div>`;
-    podiumEl.appendChild(item);
-  });
+    var frag = document.createDocumentFragment();
+    items.slice(0, 15).forEach(function (it, i) {
+      var idx = i + 1;
+      var row = el("div", "row" + (idx <= 3 ? " rank-" + idx : ""));
 
-  const topList = document.getElementById("topList");
-  topList.innerHTML = "";
-  arr.slice(3, 20).forEach((user, i) => {
-    const place = i + 4;
-    const name = user.username || ("user_" + user.uid);
-    const item = document.createElement("div");
-    item.className = "leader-item";
-    item.innerHTML = `
-      <div class="leader-rank">${place}</div>
-      <div class="leader-avatar">${avatarHTML(name, user.avatar)}</div>
-      <div class="leader-info">
-        <div class="leader-name">${name}</div>
-        <div class="leader-level">Ур. ${user.level || 1}</div>
-      </div>
-      <div class="leader-score">${Number(user.turnover||0).toFixed(0)} ${creditHTML()}</div>`;
-    topList.appendChild(item);
-  });
-}
+      var fill = el("div", "row-fill");
+      var pct = Math.max(4, ((Number(it[valueKey]) || 0) / max) * 100);
+      fill.style.setProperty("--w", pct + "%");
+      row.appendChild(fill);
 
-document.getElementById("refreshBtn").addEventListener("click", loadData);
+      var content = el("div", "row-content");
+      content.appendChild(el("div", "place", String(idx)));
 
-loadData();
-setInterval(loadData, 15000);
+      var main = el("div", "main");
+      main.appendChild(el("div", "name", it.name || "Игрок"));
+      var subText = "Ур. " + (it.level || 1);
+      if (it.nft_count != null) subText += " · NFT " + it.nft_count;
+      main.appendChild(el("div", "sub", subText));
+      content.appendChild(main);
+
+      var val = el("div", "val");
+      val.appendChild(document.createTextNode(fmt(it[valueKey])));
+      val.appendChild(makeBubble("small"));
+      content.appendChild(val);
+
+      row.appendChild(content);
+      frag.appendChild(row);
+    });
+    box.appendChild(frag);
+  }
+
+  function renderAll(items, label) {
+    var byIrises = items.slice().sort(function (a, b) {
+      return (Number(b.irises) || 0) - (Number(a.irises) || 0);
+    });
+    var byTurnover = items.slice().sort(function (a, b) {
+      return (Number(b.turnover) || 0) - (Number(a.turnover) || 0);
+    });
+    renderList("irisesList", byIrises, "irises");
+    renderList("turnoverList", byTurnover, "turnover");
+
+    var d = new Date();
+    var hh = String(d.getHours()).padStart(2, "0");
+    var mm = String(d.getMinutes()).padStart(2, "0");
+    document.getElementById("footer").textContent =
+      "Обновлено в " + hh + ":" + mm + " · " + label;
+  }
+
+  var DEMO = [
+    { name: "Astral",  irises: 480,  turnover: 1200, level: 3, nft_count: 2 },
+    { name: "Nebula",  irises: 320,  turnover: 950,  level: 2, nft_count: 1 },
+    { name: "Vortex",  irises: 280,  turnover: 800,  level: 2, nft_count: 1 },
+    { name: "Krypto",  irises: 210,  turnover: 600,  level: 1, nft_count: 0 },
+    { name: "Lumen",   irises: 180,  turnover: 450,  level: 1, nft_count: 0 },
+    { name: "Nova",    irises: 150,  turnover: 300,  level: 1, nft_count: 0 }
+  ];
+
+  function load() {
+    fetch("leaderboard.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP"); return r.json(); })
+      .then(function (data) {
+        var items = Array.isArray(data) ? data : [];
+        if (!items.length) {
+          renderAll(DEMO.slice(), "демо-данные");
+          return;
+        }
+        renderAll(items, "реальные данные");
+      })
+      .catch(function () {
+        renderAll(DEMO.slice(), "демо-данные");
+      });
+  }
+
+  renderAll(DEMO.slice(), "демо-данные");
+  load();
+  setInterval(load, 30000);
+})();
 </script>
 </body>
 </html>
