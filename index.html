@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{
     --bg-1:#05060a;
@@ -213,7 +214,6 @@
 <body>
 <div class="app">
 
-  <!-- Верхняя панель -->
   <div class="topbar">
     <div class="user">
       <div class="avatar" id="avatar">B</div>
@@ -228,7 +228,6 @@
     </div>
   </div>
 
-  <!-- ГЛАВНАЯ -->
   <div class="view active" id="view-home">
     <div class="glass-card">
       <div class="balance-box">
@@ -238,7 +237,6 @@
           <div class="balance" id="balance">0.00</div>
         </div>
       </div>
-
       <div class="progress-line">
         <span id="progressLeft">0.00 / 100.00 ©</span>
         <span id="progressRight">до следующего ранга</span>
@@ -246,7 +244,6 @@
       <div class="progress-bar">
         <div class="progress-fill" id="progressFill"></div>
       </div>
-
       <div class="stats">
         <div class="stat">
           <div class="stat-val" id="statCases">0</div>
@@ -261,13 +258,11 @@
           <div class="stat-lab">оборот ©</div>
         </div>
       </div>
-
       <div class="btn full" id="genPhoneBtn">Сгенерировать номер</div>
       <div style="text-align:center; font-size:11px; color:var(--muted); margin-top:8px;" id="cooldownHint"></div>
     </div>
   </div>
 
-  <!-- НОМЕРА -->
   <div class="view" id="view-phones">
     <div class="glass-card">
       <div class="section-title">Мои номера</div>
@@ -275,7 +270,6 @@
     </div>
   </div>
 
-  <!-- КЕЙСЫ -->
   <div class="view" id="view-cases">
     <div class="glass-card">
       <div class="section-title">Доступные кейсы</div>
@@ -283,7 +277,6 @@
     </div>
   </div>
 
-  <!-- ЛИДЕРЫ -->
   <div class="view" id="view-top">
     <div class="glass-card">
       <div class="section-title">Таблица лидеров</div>
@@ -292,7 +285,6 @@
     </div>
   </div>
 
-  <!-- ПРОФИЛЬ -->
   <div class="view" id="view-profile">
     <div class="glass-card">
       <div class="section-title">Профиль</div>
@@ -300,7 +292,6 @@
     </div>
   </div>
 
-  <!-- Табы -->
   <div class="tabs">
     <div class="tab active" data-view="home">
       <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>
@@ -328,16 +319,16 @@
 </div>
 
 <script>
-// ============================================================
-//  НАСТРОЙКИ
-// ============================================================
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+const CURRENT_USER_ID = String(tg.initDataUnsafe?.user?.id || "8907438590");
+const CURRENT_USERNAME = tg.initDataUnsafe?.user?.username || "user";
+
 const GITHUB_USER = "dbezborodov297-hub";
 const GITHUB_REPO = "astra-market";
 const GITHUB_BRANCH = "main";
-const GITHUB_TOKEN = "ВСТАВЬ_ТОКЕН_ГИТХАБА";
-const CURRENT_USER_ID = "8907438590";
 const RAW_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${GITHUB_BRANCH}/data.json`;
-const API_URL = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/data.json`;
 
 const DEMO_USERS = {
   "demo1": { username: "Barkichn", turnover: 2250, balance: 1120.5, level: 4, avatar: "https://i.pravatar.cc/150?img=12" },
@@ -350,9 +341,6 @@ const DEMO_USERS = {
   "demo8": { username: "ТТКЛИ", turnover: 300, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=82" },
 };
 
-// ============================================================
-//  УТИЛИТЫ
-// ============================================================
 let toastTimer;
 function toast(msg){
   const el = document.getElementById("toast");
@@ -388,28 +376,7 @@ function creditHTML(size=""){
   return `<span class="bubble-ico ${size}">©</span>`;
 }
 
-function generatePhoneRandom(){
-  const rarities = [
-    { name: "обычный", chance: 0.55, min: 1, max: 20 },
-    { name: "красивый", chance: 0.25, min: 20, max: 100 },
-    { name: "VIP", chance: 0.12, min: 100, max: 400 },
-    { name: "золотой", chance: 0.06, min: 400, max: 1200 },
-    { name: "элитный", chance: 0.02, min: 1200, max: 5000 }
-  ];
-  const r = Math.random(); let acc = 0, rarity = rarities[0];
-  for (const x of rarities) { acc += x.chance; if (r <= acc) { rarity = x; break; } }
-  const prefix = ["+7","+1","+44","+49","+33"][Math.floor(Math.random()*5)];
-  const digits = Array.from({length:10}, () => Math.floor(Math.random()*10)).join("");
-  const number = `${prefix} ${digits.slice(0,3)}-${digits.slice(3,6)}-${digits.slice(6)}`;
-  const price = +(Math.random() * (rarity.max - rarity.min) + rarity.min).toFixed(2);
-  const pid = "ph_" + Math.random().toString(36).slice(2, 10);
-  return { pid, number, rarity: rarity.name, price };
-}
-
-// ============================================================
-//  ДАННЫЕ
-// ============================================================
-let DATA = {};
+let DATA = { users: {}, phones: {}, phone_inventory: {}, phone_cooldown: {}, cases: {} };
 
 async function loadData(){
   try {
@@ -422,117 +389,33 @@ async function loadData(){
   }
 }
 
-async function saveData(){
-  if(!GITHUB_TOKEN || GITHUB_TOKEN === "ВСТАВЬ_ТОКЕН_ГИТХАБА"){
-    toast("Нет токена GitHub");
-    return false;
-  }
-  const info = await (await fetch(API_URL, {
-    headers: { Authorization: `token ${GITHUB_TOKEN}` }
-  })).json();
-  const content = btoa(unescape(encodeURIComponent(JSON.stringify(DATA, null, 2))));
-  const res = await fetch(API_URL, {
-    method: "PUT",
-    headers: {
-      Authorization: `token ${GITHUB_TOKEN}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      message: "update data.json",
-      content,
-      sha: info.sha,
-      branch: GITHUB_BRANCH
-    })
-  });
-  return res.ok;
+function sendToBot(action, payload){
+  tg.sendData(JSON.stringify({ action, payload }));
+  toast("Отправлено боту...");
 }
 
-// ============================================================
-//  ДЕЙСТВИЯ
-// ============================================================
 async function generatePhone(){
-  if(!DATA.phone_cooldown) DATA.phone_cooldown = {};
-  const last = DATA.phone_cooldown[CURRENT_USER_ID] || 0;
-  if(Date.now()/1000 - last < 300){
-    toast("Подожди 5 минут");
-    return;
-  }
-  const p = generatePhoneRandom();
-  DATA.phones[p.pid] = { number: p.number, owner: CURRENT_USER_ID, rarity: p.rarity, price: p.price, in_market: false, initial_price: p.price };
-  if(!DATA.phone_inventory) DATA.phone_inventory = {};
-  if(!DATA.phone_inventory[CURRENT_USER_ID]) DATA.phone_inventory[CURRENT_USER_ID] = [];
-  DATA.phone_inventory[CURRENT_USER_ID].push(p.pid);
-  DATA.phone_cooldown[CURRENT_USER_ID] = Math.floor(Date.now()/1000);
-  await saveData();
-  toast("Номер: " + p.number + " (" + p.rarity + ")");
-  loadData();
+  sendToBot("generate_phone", {});
 }
 
 async function openCase(caseId){
-  const c = DATA.cases[caseId];
-  if(!c) return;
-  const u = DATA.users[CURRENT_USER_ID] || { balance: 0, turnover: 0 };
-  if((u.balance || 0) < c.price){ toast("Недостаточно кредитов"); return; }
-
-  const total = c.items.reduce((s,x)=>s+x.chance,0);
-  const r = Math.random()*total; let acc=0, picked=c.items[0];
-  for (const it of c.items) { acc+=it.chance; if (r<=acc) { picked=it; break; } }
-
-  u.balance = +(u.balance - c.price).toFixed(2);
-  u.turnover = +((u.turnover||0) + c.price).toFixed(2);
-
-  if(picked.type === "balance"){
-    u.balance = +(u.balance + picked.value).toFixed(2);
-    toast("Выпало: +" + picked.value + " ©");
-  } else {
-    const p = generatePhoneRandom();
-    const rar = { "обычный":[1,20], "красивый":[20,100], "VIP":[100,400], "золотой":[400,1200], "элитный":[1200,5000] }[picked.rarity];
-    const price = +(Math.random()*(rar[1]-rar[0]) + rar[0]).toFixed(2);
-    DATA.phones[p.pid] = { number: p.number, owner: CURRENT_USER_ID, rarity: picked.rarity, price, in_market: false, initial_price: price };
-    if(!DATA.phone_inventory) DATA.phone_inventory = {};
-    if(!DATA.phone_inventory[CURRENT_USER_ID]) DATA.phone_inventory[CURRENT_USER_ID] = [];
-    DATA.phone_inventory[CURRENT_USER_ID].push(p.pid);
-    toast("Выпал номер: " + p.number + " (" + picked.rarity + ")");
-  }
-  DATA.users[CURRENT_USER_ID] = u;
-  await saveData();
-  loadData();
+  sendToBot("open_case", { case_id: caseId });
 }
 
 async function sellPhone(pid){
   const price = prompt("Введи цену в ©:");
   if(!price) return;
-  const p = DATA.phones[pid];
-  if(!p || p.owner !== CURRENT_USER_ID){ toast("Номер не твой"); return; }
-  p.in_market = true; p.price = Number(price); p.initial_price = Number(price);
-  await saveData();
-  toast("Выставлен в маркет");
-  loadData();
+  sendToBot("sell_phone", { pid, price: Number(price) });
+}
+
+function cancelSell(pid){
+  sendToBot("cancel_sell", { pid });
 }
 
 async function buyPhone(pid){
-  const p = DATA.phones[pid];
-  if(!p || !p.in_market){ toast("Не продаётся"); return; }
-  if(p.owner === CURRENT_USER_ID){ toast("Это твой номер"); return; }
-  const buyer = DATA.users[CURRENT_USER_ID] || { balance: 0 };
-  if((buyer.balance||0) < p.price){ toast("Недостаточно кредитов"); return; }
-  buyer.balance = +(buyer.balance - p.price).toFixed(2);
-  DATA.users[CURRENT_USER_ID] = buyer;
-  const seller = DATA.users[p.owner] || { balance: 0 };
-  seller.balance = +((seller.balance||0) + p.price).toFixed(2);
-  DATA.users[p.owner] = seller;
-  DATA.phone_inventory[p.owner] = (DATA.phone_inventory[p.owner]||[]).filter(x => x !== pid);
-  if(!DATA.phone_inventory[CURRENT_USER_ID]) DATA.phone_inventory[CURRENT_USER_ID] = [];
-  DATA.phone_inventory[CURRENT_USER_ID].push(pid);
-  p.owner = CURRENT_USER_ID; p.in_market = false;
-  await saveData();
-  toast("Куплено!");
-  loadData();
+  sendToBot("buy_phone", { pid });
 }
 
-// ============================================================
-//  РЕНДЕР
-// ============================================================
 function render(){
   let users = DATA.users || {};
   if(Object.keys(users).length < 5){
@@ -558,12 +441,10 @@ function render(){
   document.getElementById("statPhones").textContent = myPhones.length;
   document.getElementById("statTurnover").textContent = turnover.toFixed(1);
 
-  // кулдаун
   const last = (DATA.phone_cooldown || {})[CURRENT_USER_ID] || 0;
   const left = Math.max(0, 300 - (Date.now()/1000 - last));
   document.getElementById("cooldownHint").textContent = left > 0 ? `До следующего номера: ${Math.ceil(left)} сек` : "";
 
-  // номера
   const phonesList = document.getElementById("phonesList");
   phonesList.innerHTML = myPhones.length ? "" : '<div class="empty">У тебя пока нет номеров.</div>';
   myPhones.forEach(pid => {
@@ -580,7 +461,6 @@ function render(){
     phonesList.appendChild(item);
   });
 
-  // кейсы
   const casesList = document.getElementById("casesList");
   const cases = DATA.cases || {};
   casesList.innerHTML = Object.keys(cases).length ? "" : '<div class="empty">Кейсов пока нет.</div>';
@@ -594,7 +474,6 @@ function render(){
     casesList.appendChild(item);
   });
 
-  // лидеры
   const arr = Object.entries(users).map(([uid, user]) => ({uid, ...user}))
     .sort((a,b) => (b.turnover||0) - (a.turnover||0));
   const podiumEl = document.getElementById("podium");
@@ -632,7 +511,6 @@ function render(){
     topList.appendChild(item);
   });
 
-  // профиль
   const profileList = document.getElementById("profileList");
   profileList.innerHTML = "";
   [
@@ -649,9 +527,6 @@ function render(){
   });
 }
 
-// ============================================================
-//  ВКЛАДКИ И СОБЫТИЯ
-// ============================================================
 document.querySelectorAll(".tab").forEach(tab => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
