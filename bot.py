@@ -4,10 +4,10 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.types import Message, WebAppInfo, KeyboardButton, ReplyKeyboardMarkup
-from aiogram.filters import CommandStart, Command
+from aiogram.filters import CommandStart
 
-BOT_TOKEN = os.environ["BOT_TOKEN"]
-GITHUB_TOKEN = os.environ["GH_TOKEN"]
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "ВСТАВЬ_ТОКЕН_БОТА")
+GITHUB_TOKEN = os.environ.get("GH_TOKEN", "ВСТАВЬ_ТОКЕН_ГИТХАБА")
 
 WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/?v=2"
 GITHUB_USER = "dbezborodov297-hub"
@@ -36,6 +36,17 @@ async def save_data(data):
         async with s.put(API_URL, headers={"Authorization": f"token {GITHUB_TOKEN}"}, json=body) as r:
             return r.status == 200
 
+async def get_avatar_url(user_id: int):
+    try:
+        photos = await bot.get_user_profile_photos(user_id, limit=1)
+        if photos.total_count > 0:
+            file_id = photos.photos[0][0].file_id
+            file = await bot.get_file(file_id)
+            return f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file.file_path}"
+    except Exception:
+        pass
+    return None
+
 def gen_phone_random():
     rarities = [
         {"name": "обычный", "chance": 0.55, "min": 1, "max": 20},
@@ -60,25 +71,22 @@ async def start(m: Message):
     data = await load_data()
     uid = str(m.from_user.id)
     if uid not in data["users"]:
-        data["users"][uid] = {"user_id": uid, "username": m.from_user.username or m.from_user.first_name or "user", "balance": 0, "turnover": 0, "level": 1}
+        avatar = await get_avatar_url(m.from_user.id)
+        data["users"][uid] = {
+            "user_id": uid,
+            "username": m.from_user.username or m.from_user.first_name or "user",
+            "balance": 0, "turnover": 0, "level": 1,
+            "avatar": avatar or ""
+        }
         await save_data(data)
+    else:
+        if not data["users"][uid].get("avatar"):
+            avatar = await get_avatar_url(m.from_user.id)
+            if avatar:
+                data["users"][uid]["avatar"] = avatar
+                await save_data(data)
     kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Открыть игру", web_app=WebAppInfo(url=WEBAPP_URL))]], resize_keyboard=True)
     await m.answer("Нажми кнопку ниже:", reply_markup=kb)
-
-@dp.message(Command("top"))
-async def top_cmd(m: Message):
-    data = await load_data()
-    users = data.get("users", {})
-    if not users:
-        await m.answer("Пока никого нет в таблице.")
-        return
-    arr = sorted(users.values(), key=lambda u: u.get("turnover", 0), reverse=True)[:10]
-    lines = ["🏆 <b>Таблица лидеров</b>\n"]
-    for i, u in enumerate(arr, 1):
-        name = u.get("username", "user")
-        turnover = u.get("turnover", 0)
-        lines.append(f"{i}. {name} — {turnover:.1f} ©")
-    await m.answer("\n".join(lines))
 
 @dp.message(lambda m: m.web_app_data is not None)
 async def webapp_handler(m: Message):
@@ -90,7 +98,7 @@ async def webapp_handler(m: Message):
     data = await load_data()
     users = data.setdefault("users", {}); phones = data.setdefault("phones", {})
     inv = data.setdefault("phone_inventory", {}); cd = data.setdefault("phone_cooldown", {})
-    u = users.setdefault(uid, {"user_id": uid, "username": m.from_user.username or "user", "balance": 0, "turnover": 0, "level": 1})
+    u = users.setdefault(uid, {"user_id": uid, "username": m.from_user.username or "user", "balance": 0, "turnover": 0, "level": 1, "avatar": ""})
 
     if action == "generate_phone":
         now = int(time.time())
@@ -137,7 +145,7 @@ async def webapp_handler(m: Message):
         if ph["owner"] == uid: await m.answer("Это твой номер"); return
         if u["balance"] < ph["price"]: await m.answer("Недостаточно кредитов"); return
         u["balance"] = round(u["balance"] - ph["price"], 2)
-        seller = users.setdefault(ph["owner"], {"user_id": ph["owner"], "username": "user", "balance": 0, "turnover": 0, "level": 1})
+        seller = users.setdefault(ph["owner"], {"user_id": ph["owner"], "username": "user", "balance": 0, "turnover": 0, "level": 1, "avatar": ""})
         seller["balance"] = round(seller.get("balance", 0) + ph["price"], 2)
         inv.setdefault(ph["owner"], []).remove(pid); inv.setdefault(uid, []).append(pid)
         ph["owner"] = uid; ph["in_market"] = False
