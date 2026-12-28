@@ -190,7 +190,6 @@
     letter-spacing: -0.2px;
   }
 
-  /* ─── СТЕКЛЯННЫЙ ПУЗЫРЬ ─────────────────── */
   .bubble {
     position: relative;
     display: inline-block;
@@ -234,7 +233,6 @@
     filter: blur(0.4px);
   }
   .bubble.small { width: 13px; height: 13px; }
-  .bubble.large { width: 22px; height: 22px; }
 
   .empty {
     width: 100%;
@@ -313,7 +311,7 @@
     var box = document.getElementById(containerId);
     box.innerHTML = "";
     if (!items || !items.length) {
-      box.appendChild(el("div", "empty", "Пока пусто — заходи и зарабатывай"));
+      box.appendChild(el("div", "empty", "Пока пусто"));
       return;
     }
     var max = Math.max.apply(null, items.map(function (it) {
@@ -368,32 +366,23 @@
       "Обновлено в " + hh + ":" + mm + " · " + label;
   }
 
-  var DEMO = [
-    { name: "Astral",  irises: 480,  turnover: 1200, level: 3, nft_count: 2 },
-    { name: "Nebula",  irises: 320,  turnover: 950,  level: 2, nft_count: 1 },
-    { name: "Vortex",  irises: 280,  turnover: 800,  level: 2, nft_count: 1 },
-    { name: "Krypto",  irises: 210,  turnover: 600,  level: 1, nft_count: 0 },
-    { name: "Lumen",   irises: 180,  turnover: 450,  level: 1, nft_count: 0 },
-    { name: "Nova",    irises: 150,  turnover: 300,  level: 1, nft_count: 0 }
-  ];
-
   function load() {
     fetch("leaderboard.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP"); return r.json(); })
       .then(function (data) {
         var items = Array.isArray(data) ? data : [];
         if (!items.length) {
-          renderAll(DEMO.slice(), "демо-данные");
+          renderAll([], "нет данных");
           return;
         }
         renderAll(items, "реальные данные");
       })
       .catch(function () {
-        renderAll(DEMO.slice(), "демо-данные");
+        renderAll([], "нет данных");
       });
   }
 
-  renderAll(DEMO.slice(), "демо-данные");
+  renderAll([], "загрузка...");
   load();
   setInterval(load, 30000);
 })();
