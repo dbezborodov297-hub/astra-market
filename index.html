@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Darkgram — Кредиты</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-1:#05060a;
+    --bg-2:#0a0c14;
+    --glass:rgba(255,255,255,.055);
+    --border:rgba(255,255,255,.12);
+    --text:#f3f5fa;
+    --muted:rgba(243,245,250,.55);
+    --accent:#9bc0ff;
+    --gold:#e6c27a;
+    --success:#7ee2a8;
+    --danger:#ff7a7a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html, body{height:100%;}
+  body{
+    font-family:'Manrope', -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(120,140,255,.10), transparent 60%),
+      linear-gradient(180deg,var(--bg-2),var(--bg-1));
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:22px 16px 110px;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.45), transparent),
+      radial-gradient(1px 1px at 70% 20%, rgba(255,255,255,.35), transparent),
+      radial-gradient(1px 1px at 40% 70%, rgba(255,255,255,.4), transparent),
+      radial-gradient(1px 1px at 85% 60%, rgba(255,255,255,.3), transparent),
+      radial-gradient(1px 1px at 10% 80%, rgba(255,255,255,.35), transparent);
+    background-repeat:repeat;
+    background-size:420px 420px;
+    opacity:.5;
+    pointer-events:none;
+    z-index:0;
+  }
+  .app{width:100%; max-width:520px; position:relative; z-index:1;}
+
+  .glass-card{
+    border-radius:26px;
+    background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+    border:1px solid var(--border);
+    box-shadow:0 16px 36px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);
+    margin-bottom:16px;
+    padding:20px 18px;
+  }
+
+  .bubble-ico{
+    position:relative;
+    width:28px; height:28px;
+    border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:800;
+    color:#e6f0ff;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255,255,255,.85), rgba(255,255,255,.15) 40%, rgba(255,255,255,.02) 70%),
+      linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.04));
+    border:1px solid rgba(255,255,255,.32);
+    box-shadow:
+      inset 0 2px 5px rgba(255,255,255,.35),
+      inset 0 -4px 8px rgba(0,0,0,.3);
+    flex-shrink:0;
+  }
+  .bubble-ico::after{
+    content:"";
+    position:absolute;
+    top:14%; left:18%;
+    width:36%; height:24%;
+    border-radius:50%;
+    background:rgba(255,255,255,.85);
+    filter:blur(1px);
+    transform:rotate(-20deg);
+  }
+  .bubble-ico.sm{width:20px; height:20px; font-size:10px;}
+  .bubble-ico.lg{width:38px; height:38px; font-size:18px;}
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+  .user{display:flex; align-items:center; gap:12px;}
+  .avatar{
+    width:46px; height:46px; border-radius:50%;
+    background:var(--glass);
+    border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:18px; overflow:hidden;
+  }
+  .avatar img{width:100%; height:100%; object-fit:cover;}
+  .user-name{font-size:16px; font-weight:700; letter-spacing:-.2px;}
+  .user-rank{font-size:12px; color:var(--muted); margin-top:2px;}
+
+  .credit-chip{
+    display:flex; align-items:center; gap:8px;
+    padding:6px 14px 6px 6px;
+    border-radius:18px;
+    background:var(--glass);
+    border:1px solid var(--border);
+    font-weight:700; font-size:14px;
+  }
+
+  .balance-box{text-align:center; padding:10px 0 6px;}
+  .balance-label{font-size:11px; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); margin-bottom:8px;}
+  .balance-row{display:flex; align-items:center; justify-content:center; gap:12px;}
+  .balance{font-size:44px; font-weight:800; letter-spacing:-1.5px; line-height:1; color:#fff;}
+
+  .progress-line{display:flex; justify-content:space-between; align-items:center; margin-top:18px; font-size:13px; color:var(--muted);}
+  .progress-bar{height:4px; background:rgba(255,255,255,.08); border-radius:4px; margin-top:8px; overflow:hidden;}
+  .progress-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--accent),#c9a7ff); border-radius:4px; transition:width .5s ease;}
+
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:18px;}
+  .stat{padding:14px 8px; border-radius:18px; background:var(--glass); border:1px solid var(--border); text-align:center;}
+  .stat-val{font-size:20px; font-weight:800;}
+  .stat-lab{font-size:11px; color:var(--muted); margin-top:4px;}
+
+  .section-title{font-size:16px; font-weight:800; margin-bottom:14px; letter-spacing:-.2px;}
+
+  .podium{display:flex; align-items:flex-end; justify-content:center; gap:10px; margin-bottom:22px; padding-top:8px;}
+  .podium-item{display:flex; flex-direction:column; align-items:center; width:100px;}
+  .p-avatar{
+    width:64px; height:64px; border-radius:50%;
+    background:linear-gradient(145deg,#232a3d,#121722);
+    border:2px solid rgba(255,255,255,.25);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:22px; margin-bottom:8px; overflow:hidden;
+  }
+  .p-avatar img{width:100%; height:100%; object-fit:cover;}
+  .podium-item.first .p-avatar{width:78px; height:78px; font-size:26px; border-color:var(--gold);}
+  .podium-name{font-size:12px; font-weight:700; text-align:center; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100px;}
+  .podium-score{font-size:11px; color:var(--muted); margin-bottom:10px; display:flex; align-items:center; gap:4px;}
+  .podium-card{
+    width:100%; height:86px; border-radius:16px 16px 8px 8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:28px; font-weight:800; color:rgba(255,255,255,.9);
+    border:1px solid rgba(255,255,255,.18); position:relative; overflow:hidden;
+  }
+  .podium-card::before{content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,.18), transparent 60%);}
+  .podium-item.second .podium-card{height:64px; background:linear-gradient(180deg, rgba(201,210,224,.35), rgba(201,210,224,.10));}
+  .podium-item.first .podium-card{height:96px; background:linear-gradient(180deg, rgba(155,192,255,.40), rgba(155,192,255,.10));}
+  .podium-item.third .podium-card{height:56px; background:linear-gradient(180deg, rgba(201,138,90,.38), rgba(201,138,90,.10));}
+
+  .leader-list{display:flex; flex-direction:column; gap:10px;}
+  .leader-item{display:flex; align-items:center; gap:14px; padding:12px 14px; border-radius:16px; background:var(--glass); border:1px solid var(--border);}
+  .leader-rank{width:22px; text-align:center; font-weight:700; font-size:14px; color:var(--muted);}
+  .leader-avatar{width:40px; height:40px; border-radius:50%; background:linear-gradient(145deg,#232a3d,#121722); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; overflow:hidden;}
+  .leader-avatar img{width:100%; height:100%; object-fit:cover;}
+  .leader-info{flex:1;}
+  .leader-name{font-size:14px; font-weight:700;}
+  .leader-level{font-size:11px; color:var(--muted); margin-top:2px;}
+  .leader-score{font-size:14px; font-weight:800; color:var(--accent); display:flex; align-items:center; gap:6px;}
+
+  .tabs{
+    position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
+    width:calc(100% - 28px); max-width:520px;
+    display:grid; grid-template-columns:repeat(5,1fr); padding:8px;
+    border-radius:24px; background:rgba(10,12,20,.85);
+    border:1px solid var(--border); box-shadow:0 18px 40px rgba(0,0,0,.55); z-index:10;
+  }
+  .tab{display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; border-radius:16px; cursor:pointer; color:var(--muted); font-size:10px; transition:background .2s, color .2s; user-select:none;}
+  .tab svg{width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8;}
+  .tab:hover{color:rgba(255,255,255,.8);}
+  .tab.active{background:linear-gradient(180deg, rgba(140,170,255,.22), rgba(140,170,255,.08)); border:1px solid rgba(255,255,255,.18); color:#ffffff;}
+
+  .view{display:none;}
+  .view.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+  .list{display:flex; flex-direction:column; gap:10px;}
+  .list-item{padding:14px 16px; border-radius:16px; background:var(--glass); border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size:13px; gap:10px;}
+  .list-item .left{font-weight:700;}
+  .list-item .right{color:var(--accent); font-weight:800; display:flex; align-items:center; gap:6px;}
+  .empty{text-align:center; padding:40px 20px; color:var(--muted); font-size:13px;}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:10px 16px; border-radius:14px;
+    background:linear-gradient(180deg, rgba(140,170,255,.28), rgba(140,170,255,.12));
+    border:1px solid rgba(255,255,255,.2);
+    color:#fff; font-weight:700; font-size:13px; cursor:pointer;
+    transition:transform .1s, background .2s;
+    user-select:none;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn:hover{background:linear-gradient(180deg, rgba(140,170,255,.36), rgba(140,170,255,.18));}
+  .btn.small{padding:8px 12px; font-size:12px; border-radius:12px;}
+  .btn.danger{background:linear-gradient(180deg, rgba(255,120,120,.28), rgba(255,120,120,.12)); border-color:rgba(255,120,120,.35);}
+  .btn.full{width:100%; margin-top:12px;}
+
+  .toast{
+    position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px);
+    padding:12px 18px; border-radius:14px;
+    background:rgba(20,24,36,.95); border:1px solid var(--border);
+    color:#fff; font-size:13px; font-weight:600;
+    opacity:0; pointer-events:none; transition:all .3s ease;
+    z-index:100;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Верхняя панель -->
+  <div class="topbar">
+    <div class="user">
+      <div class="avatar" id="avatar">B</div>
+      <div>
+        <div class="user-name" id="userName">Загрузка...</div>
+        <div class="user-rank" id="userRank">Новичок</div>
+      </div>
+    </div>
+    <div class="credit-chip">
+      <div class="bubble-ico sm">©</div>
+      <span id="topCredits">0.00</span>
+    </div>
+  </div>
+
+  <!-- ГЛАВНАЯ -->
+  <div class="view active" id="view-home">
+    <div class="glass-card">
+      <div class="balance-box">
+        <div class="balance-label">Баланс кредитов</div>
+        <div class="balance-row">
+          <div class="bubble-ico lg">©</div>
+          <div class="balance" id="balance">0.00</div>
+        </div>
+      </div>
+
+      <div class="progress-line">
+        <span id="progressLeft">0.00 / 100.00 ©</span>
+        <span id="progressRight">до следующего ранга</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-val" id="statCases">0</div>
+          <div class="stat-lab">кейсов</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="statPhones">0</div>
+          <div class="stat-lab">номеров</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="statTurnover">0</div>
+          <div class="stat-lab">оборот ©</div>
+        </div>
+      </div>
+
+      <div class="btn full" id="genPhoneBtn">Сгенерировать номер</div>
+      <div style="text-align:center; font-size:11px; color:var(--muted); margin-top:8px;" id="cooldownHint"></div>
+    </div>
+  </div>
+
+  <!-- НОМЕРА -->
+  <div class="view" id="view-phones">
+    <div class="glass-card">
+      <div class="section-title">Мои номера</div>
+      <div class="list" id="phonesList"></div>
+    </div>
+  </div>
+
+  <!-- КЕЙСЫ -->
+  <div class="view" id="view-cases">
+    <div class="glass-card">
+      <div class="section-title">Доступные кейсы</div>
+      <div class="list" id="casesList"></div>
+    </div>
+  </div>
+
+  <!-- ЛИДЕРЫ -->
+  <div class="view" id="view-top">
+    <div class="glass-card">
+      <div class="section-title">Таблица лидеров</div>
+      <div class="podium" id="podium"></div>
+      <div class="leader-list" id="topList"></div>
+    </div>
+  </div>
+
+  <!-- ПРОФИЛЬ -->
+  <div class="view" id="view-profile">
+    <div class="glass-card">
+      <div class="section-title">Профиль</div>
+      <div class="list" id="profileList"></div>
+    </div>
+  </div>
+
+  <!-- Табы -->
+  <div class="tabs">
+    <div class="tab active" data-view="home">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>
+      <span>Главная</span>
+    </div>
+    <div class="tab" data-view="phones">
+      <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+      <span>Номера</span>
+    </div>
+    <div class="tab" data-view="cases">
+      <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
+      <span>Кейсы</span>
+    </div>
+    <div class="tab" data-view="top">
+      <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M6 4h12v5a6 6 0 0 1-12 0z"/></svg>
+      <span>Лидеры</span>
+    </div>
+    <div class="tab" data-view="profile">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      <span>Профиль</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ============================================================
+//  НАСТРОЙКИ
+// ============================================================
+const GITHUB_USER = "dbezborodov297-hub";
+const GITHUB_REPO = "astra-market";
+const GITHUB_BRANCH = "main";
+const GITHUB_TOKEN = "ВСТАВЬ_ТОКЕН_ГИТХАБА";
+const CURRENT_USER_ID = "8907438590";
+const RAW_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${GITHUB_BRANCH}/data.json`;
+const API_URL = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/data.json`;
+
+const DEMO_USERS = {
+  "demo1": { username: "Barkichn", turnover: 2250, balance: 1120.5, level: 4, avatar: "https://i.pravatar.cc/150?img=12" },
+  "demo2": { username: "Wweqww", turnover: 1200, balance: 310, level: 3, avatar: "https://i.pravatar.cc/150?img=22" },
+  "demo3": { username: "Julia", turnover: 1016, balance: 102.8, level: 2, avatar: "https://i.pravatar.cc/150?img=32" },
+  "demo4": { username: "kosovaa", turnover: 900, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=42" },
+  "demo5": { username: "Bespredelwjik", turnover: 750, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=52" },
+  "demo6": { username: "Зебра", turnover: 600, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=62" },
+  "demo7": { username: "Fan_Kompot", turnover: 450, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=72" },
+  "demo8": { username: "ТТКЛИ", turnover: 300, balance: 1000, level: 1, avatar: "https://i.pravatar.cc/150?img=82" },
+};
+
+// ============================================================
+//  УТИЛИТЫ
+// ============================================================
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+}
+
+function rankFromTurnover(t){
+  if(t < 100) return "Новичок";
+  if(t < 300) return "Бронза";
+  if(t < 700) return "Серебро";
+  if(t < 1500) return "Золото";
+  if(t < 3000) return "Платина";
+  return "Элита";
+}
+
+function nextRankTotal(t){
+  const thresholds = [100, 300, 700, 1500, 3000];
+  for(const x of thresholds) if(t < x) return x;
+  return 3000 * (1 + Math.floor((t - 3000) / 3000));
+}
+
+function avatarHTML(name, avatarUrl){
+  if(avatarUrl){
+    return `<img src="${avatarUrl}" alt="${name}" onerror="this.style.display='none'; this.parentElement.textContent='${name[0].toUpperCase()}';">`;
+  }
+  return name[0].toUpperCase();
+}
+
+function creditHTML(size=""){
+  return `<span class="bubble-ico ${size}">©</span>`;
+}
+
+function generatePhoneRandom(){
+  const rarities = [
+    { name: "обычный", chance: 0.55, min: 1, max: 20 },
+    { name: "красивый", chance: 0.25, min: 20, max: 100 },
+    { name: "VIP", chance: 0.12, min: 100, max: 400 },
+    { name: "золотой", chance: 0.06, min: 400, max: 1200 },
+    { name: "элитный", chance: 0.02, min: 1200, max: 5000 }
+  ];
+  const r = Math.random(); let acc = 0, rarity = rarities[0];
+  for (const x of rarities) { acc += x.chance; if (r <= acc) { rarity = x; break; } }
+  const prefix = ["+7","+1","+44","+49","+33"][Math.floor(Math.random()*5)];
+  const digits = Array.from({length:10}, () => Math.floor(Math.random()*10)).join("");
+  const number = `${prefix} ${digits.slice(0,3)}-${digits.slice(3,6)}-${digits.slice(6)}`;
+  const price = +(Math.random() * (rarity.max - rarity.min) + rarity.min).toFixed(2);
+  const pid = "ph_" + Math.random().toString(36).slice(2, 10);
+  return { pid, number, rarity: rarity.name, price };
+}
+
+// ============================================================
+//  ДАННЫЕ
+// ============================================================
+let DATA = {};
+
+async function loadData(){
+  try {
+    const res = await fetch(RAW_URL + "?t=" + Date.now());
+    DATA = await res.json();
+    render();
+  } catch(e){
+    console.error(e);
+    toast("Ошибка загрузки");
+  }
+}
+
+async function saveData(){
+  if(!GITHUB_TOKEN || GITHUB_TOKEN === "ВСТАВЬ_ТОКЕН_ГИТХАБА"){
+    toast("Нет токена GitHub");
+    return false;
+  }
+  const info = await (await fetch(API_URL, {
+    headers: { Authorization: `token ${GITHUB_TOKEN}` }
+  })).json();
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(DATA, null, 2))));
+  const res = await fetch(API_URL, {
+    method: "PUT",
+    headers: {
+      Authorization: `token ${GITHUB_TOKEN}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      message: "update data.json",
+      content,
+      sha: info.sha,
+      branch: GITHUB_BRANCH
+    })
+  });
+  return res.ok;
+}
+
+// ============================================================
+//  ДЕЙСТВИЯ
+// ============================================================
+async function generatePhone(){
+  if(!DATA.phone_cooldown) DATA.phone_cooldown = {};
+  const last = DATA.phone_cooldown[CURRENT_USER_ID] || 0;
+  if(Date.now()/1000 - last < 300){
+    toast("Подожди 5 минут");
+    return;
+  }
+  const p = generatePhoneRandom();
+  DATA.phones[p.pid] = { number: p.number, owner: CURRENT_USER_ID, rarity: p.rarity, price: p.price, in_market: false, initial_price: p.price };
+  if(!DATA.phone_inventory) DATA.phone_inventory = {};
+  if(!DATA.phone_inventory[CURRENT_USER_ID]) DATA.phone_inventory[CURRENT_USER_ID] = [];
+  DATA.phone_inventory[CURRENT_USER_ID].push(p.pid);
+  DATA.phone_cooldown[CURRENT_USER_ID] = Math.floor(Date.now()/1000);
+  await saveData();
+  toast("Номер: " + p.number + " (" + p.rarity + ")");
+  loadData();
+}
+
+async function openCase(caseId){
+  const c = DATA.cases[caseId];
+  if(!c) return;
+  const u = DATA.users[CURRENT_USER_ID] || { balance: 0, turnover: 0 };
+  if((u.balance || 0) < c.price){ toast("Недостаточно кредитов"); return; }
+
+  const total = c.items.reduce((s,x)=>s+x.chance,0);
+  const r = Math.random()*total; let acc=0, picked=c.items[0];
+  for (const it of c.items) { acc+=it.chance; if (r<=acc) { picked=it; break; } }
+
+  u.balance = +(u.balance - c.price).toFixed(2);
+  u.turnover = +((u.turnover||0) + c.price).toFixed(2);
+
+  if(picked.type === "balance"){
+    u.balance = +(u.balance + picked.value).toFixed(2);
+    toast("Выпало: +" + picked.value + " ©");
+  } else {
+    const p = generatePhoneRandom();
+    const rar = { "обычный":[1,20], "красивый":[20,100], "VIP":[100,400], "золотой":[400,1200], "элитный":[1200,5000] }[picked.rarity];
+    const price = +(Math.random()*(rar[1]-rar[0]) + rar[0]).toFixed(2);
+    DATA.phones[p.pid] = { number: p.number, owner: CURRENT_USER_ID, rarity: picked.rarity, price, in_market: false, initial_price: price };
+    if(!DATA.phone_inventory) DATA.phone_inventory = {};
+    if(!DATA.phone_inventory[CURRENT_USER_ID]) DATA.phone_inventory[CURRENT_USER_ID] = [];
+    DATA.phone_inventory[CURRENT_USER_ID].push(p.pid);
+    toast("Выпал номер: " + p.number + " (" + picked.rarity + ")");
+  }
+  DATA.users[CURRENT_USER_ID] = u;
+  await saveData();
+  loadData();
+}
+
+async function sellPhone(pid){
+  const price = prompt("Введи цену в ©:");
+  if(!price) return;
+  const p = DATA.phones[pid];
+  if(!p || p.owner !== CURRENT_USER_ID){ toast("Номер не твой"); return; }
+  p.in_market = true; p.price = Number(price); p.initial_price = Number(price);
+  await saveData();
+  toast("Выставлен в маркет");
+  loadData();
+}
+
+async function buyPhone(pid){
+  const p = DATA.phones[pid];
+  if(!p || !p.in_market){ toast("Не продаётся"); return; }
+  if(p.owner === CURRENT_USER_ID){ toast("Это твой номер"); return; }
+  const buyer = DATA.users[CURRENT_USER_ID] || { balance: 0 };
+  if((buyer.balance||0) < p.price){ toast("Недостаточно кредитов"); return; }
+  buyer.balance = +(buyer.balance - p.price).toFixed(2);
+  DATA.users[CURRENT_USER_ID] = buyer;
+  const seller = DATA.users[p.owner] || { balance: 0 };
+  seller.balance = +((seller.balance||0) + p.price).toFixed(2);
+  DATA.users[p.owner] = seller;
+  DATA.phone_inventory[p.owner] = (DATA.phone_inventory[p.owner]||[]).filter(x => x !== pid);
+  if(!DATA.phone_inventory[CURRENT_USER_ID]) DATA.phone_inventory[CURRENT_USER_ID] = [];
+  DATA.phone_inventory[CURRENT_USER_ID].push(pid);
+  p.owner = CURRENT_USER_ID; p.in_market = false;
+  await saveData();
+  toast("Куплено!");
+  loadData();
+}
+
+// ============================================================
+//  РЕНДЕР
+// ============================================================
+function render(){
+  let users = DATA.users || {};
+  if(Object.keys(users).length < 5){
+    users = { ...DEMO_USERS, ...users };
+  }
+  const u = users[CURRENT_USER_ID] || users[Object.keys(users)[0]] || {};
+  const username = u.username || "user";
+  const balance = Number(u.balance || 0);
+  const turnover = Number(u.turnover || 0);
+  const myPhones = (DATA.phone_inventory || {})[CURRENT_USER_ID] || [];
+
+  document.getElementById("avatar").innerHTML = avatarHTML(username, u.avatar);
+  document.getElementById("userName").textContent = username;
+  document.getElementById("userRank").textContent = rankFromTurnover(turnover);
+  document.getElementById("balance").textContent = balance.toFixed(2);
+  document.getElementById("topCredits").textContent = balance.toFixed(2);
+
+  const nextTotal = nextRankTotal(turnover);
+  document.getElementById("progressLeft").textContent = turnover.toFixed(2) + " / " + nextTotal.toFixed(2) + " ©";
+  document.getElementById("progressFill").style.width = Math.min(100, (turnover / nextTotal) * 100) + "%";
+
+  document.getElementById("statCases").textContent = Object.keys(DATA.cases || {}).length;
+  document.getElementById("statPhones").textContent = myPhones.length;
+  document.getElementById("statTurnover").textContent = turnover.toFixed(1);
+
+  // кулдаун
+  const last = (DATA.phone_cooldown || {})[CURRENT_USER_ID] || 0;
+  const left = Math.max(0, 300 - (Date.now()/1000 - last));
+  document.getElementById("cooldownHint").textContent = left > 0 ? `До следующего номера: ${Math.ceil(left)} сек` : "";
+
+  // номера
+  const phonesList = document.getElementById("phonesList");
+  phonesList.innerHTML = myPhones.length ? "" : '<div class="empty">У тебя пока нет номеров.</div>';
+  myPhones.forEach(pid => {
+    const p = (DATA.phones || {})[pid];
+    if(!p) return;
+    const item = document.createElement("div");
+    item.className = "list-item";
+    item.innerHTML = `<div class="left">${p.number}<br><span style="font-size:11px;color:var(--muted);font-weight:500;">${p.rarity}</span></div>
+      <div class="right">${Number(p.price).toFixed(2)} ${creditHTML("sm")}
+        ${p.in_market
+          ? '<button class="btn small danger" onclick="cancelSell(\''+pid+'\')">Снять</button>'
+          : '<button class="btn small" onclick="sellPhone(\''+pid+'\')">Продать</button>'}
+      </div>`;
+    phonesList.appendChild(item);
+  });
+
+  // кейсы
+  const casesList = document.getElementById("casesList");
+  const cases = DATA.cases || {};
+  casesList.innerHTML = Object.keys(cases).length ? "" : '<div class="empty">Кейсов пока нет.</div>';
+  Object.entries(cases).forEach(([cid, c]) => {
+    const item = document.createElement("div");
+    item.className = "list-item";
+    item.innerHTML = `<div class="left">${c.name}</div>
+      <div class="right">${Number(c.price).toFixed(1)} ${creditHTML("sm")}
+        <button class="btn small" onclick="openCase('${cid}')">Открыть</button>
+      </div>`;
+    casesList.appendChild(item);
+  });
+
+  // лидеры
+  const arr = Object.entries(users).map(([uid, user]) => ({uid, ...user}))
+    .sort((a,b) => (b.turnover||0) - (a.turnover||0));
+  const podiumEl = document.getElementById("podium");
+  podiumEl.innerHTML = "";
+  const top3 = arr.slice(0, 3);
+  const order = [top3[1], top3[0], top3[2]].filter(Boolean);
+  order.forEach((user, idx) => {
+    const place = idx === 0 ? 2 : idx === 1 ? 1 : 3;
+    const cls = place === 1 ? "first" : place === 2 ? "second" : "third";
+    const name = user.username || ("user_" + user.uid);
+    const item = document.createElement("div");
+    item.className = "podium-item " + cls;
+    item.innerHTML = `
+      <div class="p-avatar">${avatarHTML(name, user.avatar)}</div>
+      <div class="podium-name">${name}</div>
+      <div class="podium-score">${Number(user.turnover||0).toFixed(1)} ${creditHTML("sm")}</div>
+      <div class="podium-card">${place}</div>`;
+    podiumEl.appendChild(item);
+  });
+  const topList = document.getElementById("topList");
+  topList.innerHTML = "";
+  arr.slice(3, 10).forEach((user, i) => {
+    const place = i + 4;
+    const name = user.username || ("user_" + user.uid);
+    const item = document.createElement("div");
+    item.className = "leader-item";
+    item.innerHTML = `
+      <div class="leader-rank">${place}</div>
+      <div class="leader-avatar">${avatarHTML(name, user.avatar)}</div>
+      <div class="leader-info">
+        <div class="leader-name">${name}</div>
+        <div class="leader-level">Ур. ${user.level || 1}</div>
+      </div>
+      <div class="leader-score">${Number(user.turnover||0).toFixed(0)} ${creditHTML("sm")}</div>`;
+    topList.appendChild(item);
+  });
+
+  // профиль
+  const profileList = document.getElementById("profileList");
+  profileList.innerHTML = "";
+  [
+    ["Игрок", username],
+    ["Ранг", rankFromTurnover(turnover)],
+    ["Баланс", balance.toFixed(2) + " ©"],
+    ["Оборот", turnover.toFixed(2) + " ©"],
+    ["Номеров", myPhones.length],
+  ].forEach(([k,v]) => {
+    const item = document.createElement("div");
+    item.className = "list-item";
+    item.innerHTML = `<div class="left">${k}</div><div class="right">${v}</div>`;
+    profileList.appendChild(item);
+  });
+}
+
+// ============================================================
+//  ВКЛАДКИ И СОБЫТИЯ
+// ============================================================
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + tab.dataset.view).classList.add("active");
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+});
+
+document.getElementById("genPhoneBtn").addEventListener("click", generatePhone);
+
+loadData();
+setInterval(loadData, 15000);
+</script>
+</body>
+</html>
