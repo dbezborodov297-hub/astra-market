@@ -1639,6 +1639,9 @@ async def cb_admin_season(cb: CallbackQuery):
         return
     s = DATA["season"]
     status = "активен" if s.get("active") else "не активен"
+    title = s.get("title") or "—"
+    levels_count = len(s.get("levels", []))
+    info = f"Статус: {status}\nНазвание: {title}\nУровней: {levels_count}"
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🆕 Создать новый сезон", callback_data="admin_season_new")],
         [InlineKeyboardButton(text="➕ Добавить уровень", callback_data="admin_season_level")],
@@ -1646,10 +1649,7 @@ async def cb_admin_season(cb: CallbackQuery):
         [InlineKeyboardButton(text="📊 Топ: вкл/выкл", callback_data="admin_season_lb")],
         [InlineKeyboardButton(text="⏹ Остановить сезон", callback_data="admin_season_stop")],
     ])
-    await cb.message.answer(
-        f"🎫 <b>Сезонный пропуск</b>\n{q(f'Статус: {status}\nНазвание: {s.get('title') or '—'}\nУровней: {len(s.get('levels', []))}')}",
-        reply_markup=kb
-    )
+    await cb.message.answer("🎫 <b>Сезонный пропуск</b>\n" + q(info), reply_markup=kb)
     await cb.answer()
 
 @router.callback_query(F.data == "admin_season_new")
