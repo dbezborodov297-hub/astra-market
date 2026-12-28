@@ -8,18 +8,12 @@ import re
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     BotCommand,
     CallbackQuery,
-    ChatMemberUpdated,
-    InputMediaPhoto,
-    KeyboardButton,
     MenuButtonWebApp,
     Message,
-    ReplyKeyboardMarkup,
-    ReplyKeyboardRemove,
     WebAppInfo,
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -28,19 +22,17 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 BOT_TOKEN = "9170337350:AAFW0rvp1q5Gt2Qn7xD0G6jeecFKgfPKGc4"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
-# ⬇⬇⬇ ВСТАВЬ СВОЙ TELEGRAM ID ⬇⬇⬇
+# ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
 ADMIN_IDS = {8907438590}
-# ⬆⬆⬆ ВСТАВЬ СВОЙ TELEGRAM ID ⬆⬆⬆
+# ⬆⬆⬆ ВПИШИ СВОЙ TELEGRAM ID ⬆⬆⬆
 
-WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/?v=3"
-MARKET_URL = "https://dbezborodov297-hub.github.io/astra-market/market.html"
+WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/"
 
 bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
 
 DATA_FILE = "data.json"
 LEADERBOARD_FILE = "leaderboard.json"
-MARKET_FILE = "market.json"
 
 BONUS_MIN_SEC = 20 * 60
 BONUS_MAX_SEC = 30 * 60
@@ -51,10 +43,10 @@ START_IRISKI_MAX = 60
 
 _data_lock = asyncio.Lock()
 _dirty = False
-
 market_drafts = {}
 
 
+# ─── GIT ────────────────────────────────────────────────────
 async def _run_git(*args):
     proc = await asyncio.create_subprocess_exec(
         "git", *args,
@@ -74,17 +66,6 @@ async def git_pull_data():
         print("git_pull_data error:", e)
 
 
-async def export_market():
-    data = _load_raw()
-    items = data.get("_market")
-    items = items if isinstance(items, list) else []
-    try:
-        with open(MARKET_FILE, "w", encoding="utf-8") as f:
-            json.dump(items, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        print("export_market error:", e)
-
-
 async def export_leaderboard():
     data = _load_raw()
     rows = []
@@ -100,6 +81,7 @@ async def export_leaderboard():
                 "irises": int(v.get("irises", 0)),
                 "turnover": round(float(v.get("turnover", 0)), 2),
                 "nft_count": len(v.get("inventory", [])) if isinstance(v.get("inventory"), list) else 0,
+                "level": level_from_turnover(float(v.get("turnover", 0))),
             })
     rows.sort(key=lambda x: x["turnover"], reverse=True)
     try:
@@ -118,11 +100,10 @@ async def git_commit_data(force: bool = False):
         return
     try:
         await export_leaderboard()
-        await export_market()
         await _run_git("config", "user.name", "astra-bot")
         await _run_git("config", "user.email", "bot@astra.local")
         await _run_git("pull", "--rebase", "origin", "main")
-        await _run_git("add", DATA_FILE, LEADERBOARD_FILE, MARKET_FILE)
+        await _run_git("add", DATA_FILE, LEADERBOARD_FILE)
         code, _, _ = await _run_git("diff", "--cached", "--quiet")
         if code != 0:
             await _run_git("commit", "-m", "update data [skip ci]")
@@ -144,27 +125,7 @@ async def periodic_git_sync():
             print("periodic_git_sync error:", e)
 
 
-def _load_raw() -> dict:
-    try:
-        if os.path.exists(DATA_FILE):
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                d = json.load(f)
-                return d if isinstance(d, dict) else {}
-    except Exception as e:
-        print("load error:", e)
-    return {}
-
-
-def _save_raw(data: dict):
-    global _dirty
-    try:
-        with open(DATA_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        _dirty = True
-    except Exception as e:
-        print("save error:", e)
-
-
+# ─── ПРОФИЛЬ ────────────────────────────────────────────────
 def _default_profile(name: str = "Игрок") -> dict:
     return {
         "name": name,
@@ -188,6 +149,27 @@ def _clean_profile(rec: dict) -> dict:
         rec["inventory"] = []
     rec.setdefault("turnover", 0.0)
     return rec
+
+
+def _load_raw() -> dict:
+    try:
+        if os.path.exists(DATA_FILE):
+            with open(DATA_FILE, "r", encoding="utf-8") as f:
+                d = json.load(f)
+                return d if isinstance(d, dict) else {}
+    except Exception as e:
+        print("load error:", e)
+    return {}
+
+
+def _save_raw(data: dict):
+    global _dirty
+    try:
+        with open(DATA_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        _dirty = True
+    except Exception as e:
+        print("save error:", e)
 
 
 def get_profile_sync(uid: int) -> dict:
@@ -278,6 +260,31 @@ async def register_user(user_id: int, name: str):
         _save_raw(data)
 
 
+# ─── УРОВНИ ─────────────────────────────────────────────────
+def level_requirement(level: int) -> float:
+    if level <= 0:
+        return 0.0
+    if level == 1:
+        return 100.0
+    req = 100.0
+    for i in range(2, level + 1):
+        req *= 1.12
+    return round(req, 2)
+
+
+def level_from_turnover(turnover: float) -> int:
+    lvl = 1
+    total_needed = 0.0
+    for i in range(1, 86):
+        total_needed += level_requirement(i)
+        if turnover >= total_needed:
+            lvl = i
+        else:
+            break
+    return lvl
+
+
+# ─── ФОРМАТ ─────────────────────────────────────────────────
 def fmt_int(n: int) -> str:
     return f"{int(n):,}".replace(",", " ")
 
@@ -311,19 +318,25 @@ def nft_link(slug: str) -> str:
     return f"https://t.me/nft/{slug}"
 
 
-async def send_photo_safe(chat_id, photo, caption, reply_markup=None, delete_msg=None):
-    if delete_msg is not None:
-        try:
-            await delete_msg.delete()
-        except Exception:
-            pass
-    try:
-        return await bot.send_photo(chat_id, photo, caption=caption, reply_markup=reply_markup)
-    except Exception as e:
-        print("send_photo_safe error:", e)
-        return await bot.send_message(chat_id, caption, reply_markup=reply_markup)
+_NFT_LINK_RE = re.compile(r"t\.me/nft/([A-Za-z0-9_\-]+)", re.I)
 
 
+def parse_nft_slug(text: str):
+    if not text:
+        return None, None
+    m = _NFT_LINK_RE.search(text)
+    if not m:
+        return None, None
+    slug = m.group(1).strip()
+    parts = slug.rsplit("-", 1)
+    if len(parts) == 2 and parts[1].isdigit():
+        name = f"{parts[0]} #{parts[1]}"
+    else:
+        name = slug
+    return slug, name
+
+
+# ─── МАРКЕТ ─────────────────────────────────────────────────
 def _get_market() -> list:
     data = _load_raw()
     m = data.get("_market")
@@ -367,98 +380,64 @@ def _market_next_id() -> str:
     return f"m{int(time.time())}_{random.randint(1000, 9999)}"
 
 
-_NFT_LINK_RE = re.compile(r"t\.me/nft/([A-Za-z0-9_\-]+)", re.I)
-
-
-def parse_nft_slug(text: str):
-    if not text:
-        return None, None
-    m = _NFT_LINK_RE.search(text)
-    if not m:
-        return None, None
-    slug = m.group(1).strip()
-    parts = slug.rsplit("-", 1)
-    if len(parts) == 2 and parts[1].isdigit():
-        name = f"{parts[0]} #{parts[1]}"
-    else:
-        name = slug
-    return slug, name
-
-
-# ─── КОМАНДЫ ────────────────────────────────────────────────
-@dp.message(CommandStart())
-async def cmd_start(message: Message):
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    p = await get_profile(uid)
-    lines = [
-        "🍬 <b>Iriski</b>",
-        "━━━━━━━━━━━━━━",
-        f"👤 <b>{p.get('name')}</b>",
-        f"🍬 Баланс: <b>{fmt_int(p.get('irises', 0))}</b>",
-        f"📈 Оборот: <b>{fmt_f(p.get('turnover', 0))}🍬</b>",
-        f"🎒 NFT: <b>{len(p.get('inventory', []))}</b>",
-    ]
-    if bonus_available(p):
-        lines.append("🎁 Бонус доступен — /bonus")
-    else:
-        lines.append(f"⏳ Бонус через {fmt_time(bonus_left(p))}")
-    lines.append("")
-    lines.append("/bonus — забрать ириски")
-    lines.append("/market — NFT-маркет")
-    lines.append("/sellnft — выставить NFT")
-    lines.append("/inv — инвентарь")
-    lines.append("/top — таблица лидеров")
-    lines.append("/play — открыть игру")
-    await message.answer("\n".join(lines))
-
-
-@dp.message(Command("bonus"))
-async def cmd_bonus(message: Message):
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    p = await get_profile(uid)
-    if not bonus_available(p):
-        await message.answer(
-            f"🍬 Бонус ещё не готов.\nОсталось: <b>{fmt_time(bonus_left(p))}</b>\n"
-            f"🍬 Баланс: <b>{fmt_int(p.get('irises', 0))}</b>"
+def market_text(items: list) -> str:
+    if not items:
+        return "🛍 <b>NFT-маркет</b>\n\nПока пусто."
+    lines = ["🛍 <b>NFT-маркет</b>\n"]
+    for it in items[:15]:
+        lines.append(
+            f"• <b>{it['name']}</b> — <b>{fmt_int(it['price'])}🍬</b> "
+            f"· <code>{it['id']}</code>"
         )
+    lines.append("\nКупить: <code>/buy &lt;id&gt;</code>")
+    return "\n".join(lines)
+
+
+@dp.message(Command("market"))
+async def cmd_market(message: Message):
+    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    await message.answer(market_text(_get_market()))
+
+
+@dp.message(Command("buy"))
+async def cmd_buy(message: Message):
+    args = message.text.split()
+    if len(args) < 2:
+        await message.answer("Использование: <code>/buy &lt;id&gt;</code>")
         return
-    amount = random.randint(BONUS_MIN_AMOUNT, BONUS_MAX_AMOUNT)
-    next_delay = random.randint(BONUS_MIN_SEC, BONUS_MAX_SEC)
-    p["bonus_last"] = time.time()
-    p["bonus_next"] = time.time() + next_delay
-    p["irises"] = int(p.get("irises", 0)) + amount
-    await set_profile(uid, p)
-    await message.answer(
-        f"🍬 <b>Бонус получен!</b>\n\n"
-        f"+{amount}🍬\n"
-        f"🍬 Баланс: <b>{fmt_int(p['irises'])}</b>\n"
-        f"Следующий через <b>{fmt_time(next_delay)}</b>"
-    )
-
-
-@dp.message(Command("inv"))
-async def cmd_inv(message: Message):
+    item_id = args[1].strip()
+    it = _market_find_by_id(item_id)
+    if not it:
+        await message.answer("Лот не найден.")
+        return
     uid = message.from_user.id
     await register_user(uid, message.from_user.first_name or "Игрок")
-    p = await get_profile(uid)
-    inv = p.get("inventory", [])
-    if not inv:
-        await message.answer("🎒 Инвентарь пуст.")
+    price = int(it.get("price", 0))
+    bal = await get_irises(uid)
+    if bal < price:
+        await message.answer(f"Недостаточно 🍬. Нужно {fmt_int(price)}")
         return
-    lines = ["🎒 <b>Инвентарь</b>\n"]
-    for i, item in enumerate(inv[:15]):
-        lines.append(f"{i+1}. <b>{item['name']}</b> — {fmt_int(item['sell'])}🍬")
-    lines.append("\nВыставить на маркет: <code>/sellnft &lt;номер&gt; &lt;цена&gt;</code>")
-    await message.answer("\n".join(lines))
+    await change_irises(uid, -price, message.from_user.first_name)
+    await add_turnover(uid, price)
+    await add_nft_to_inventory(uid, {
+        "name": it["name"],
+        "slug": it["slug"],
+        "sell": int(it.get("value", price)),
+    })
+    seller_id = it.get("seller_id")
+    if seller_id and int(seller_id) > 0:
+        await change_irises(int(seller_id), price)
+    _market_remove_by_id(item_id)
+    await message.answer(
+        f"✅ Куплено!\n🎁 <b>{it['name']}</b>\n💰 Цена: <b>{fmt_int(price)}🍬</b>\nВ инвентаре: /inv"
+    )
 
 
 @dp.message(Command("sellnft"))
 async def cmd_sellnft(message: Message):
     args = message.text.split()
     if len(args) < 3:
-        await message.answer("Использование: <code>/sellnft &lt;номер из /inv&gt; &lt;цена&gt;</code>")
+        await message.answer("Использование: <code>/sellnft &lt;номер&gt; &lt;цена&gt;</code>")
         return
     try:
         idx = int(args[1]) - 1
@@ -497,123 +476,6 @@ async def cmd_sellnft(message: Message):
         f"💰 Цена: <b>{fmt_int(price)}🍬</b>\n"
         f"🆔 <code>{m_item['id']}</code>"
     )
-
-
-@dp.message(Command("market"))
-async def cmd_market(message: Message):
-    items = _get_market()
-    if not items:
-        await message.answer("🛍 Маркет пуст.")
-        return
-    lines = ["🛍 <b>NFT-маркет</b>\n"]
-    for it in items[:15]:
-        lines.append(
-            f"• <b>{it['name']}</b> — <b>{fmt_int(it['price'])}🍬</b> "
-            f"(<code>{it['id']}</code>)"
-        )
-    lines.append("\nКупить: <code>/buy &lt;id&gt;</code>")
-    kb = InlineKeyboardBuilder()
-    kb.button(text="🛍 Открыть маркет", url=MARKET_URL)
-    await message.answer("\n".join(lines), reply_markup=kb.as_markup())
-
-
-@dp.message(Command("buy"))
-async def cmd_buy(message: Message):
-    args = message.text.split()
-    if len(args) < 2:
-        await message.answer("Использование: <code>/buy &lt;id&gt;</code>")
-        return
-    item_id = args[1].strip()
-    it = _market_find_by_id(item_id)
-    if not it:
-        await message.answer("Лот не найден.")
-        return
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    price = int(it.get("price", 0))
-    bal = await get_irises(uid)
-    if bal < price:
-        await message.answer(f"Недостаточно 🍬. Нужно {fmt_int(price)}")
-        return
-    await change_irises(uid, -price, message.from_user.first_name)
-    await add_turnover(uid, price)
-    await add_nft_to_inventory(uid, {
-        "name": it["name"],
-        "slug": it["slug"],
-        "sell": int(it.get("value", price)),
-    })
-    seller_id = it.get("seller_id")
-    if seller_id and int(seller_id) > 0:
-        await change_irises(int(seller_id), price)
-    _market_remove_by_id(item_id)
-    await message.answer(
-        f"✅ Куплено!\n🎁 <b>{it['name']}</b>\n💰 Цена: <b>{fmt_int(price)}🍬</b>\nВ инвентаре: /inv"
-    )
-
-
-@dp.message(Command("top"))
-async def cmd_top(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
-    data = _load_raw()
-    irises = []
-    turnovers = []
-    for k, v in data.items():
-        if isinstance(v, dict) and not k.startswith("_") and "irises" in v:
-            name = v.get("name", "Игрок")
-            irises.append((name, int(v.get("irises", 0))))
-            turnovers.append((name, float(v.get("turnover", 0.0))))
-    if not irises:
-        await message.answer("🏆 Пока пусто")
-        return
-    irises.sort(key=lambda x: x[1], reverse=True)
-    turnovers.sort(key=lambda x: x[1], reverse=True)
-
-    def render(raw, mode):
-        medals = ["🥇", "🥈", "🥉"]
-        lines = []
-        for i, (name, val) in enumerate(raw[:10], start=1):
-            place = medals[i - 1] if i <= 3 else f"{i}."
-            short = (name or "Игрок")[:16]
-            if mode == "irises":
-                lines.append(f"{place} <b>{short}</b> — <b>{fmt_int(val)}🍬</b>")
-            else:
-                lines.append(f"{place} <b>{short}</b> — <b>{fmt_f(val)}🍬</b>")
-        return "<blockquote>" + "\n".join(lines) + "</blockquote>"
-
-    await message.answer(
-        f"🏆 <b>Таблица лидеров</b>\n\n"
-        f"🍬 <b>По ирискам</b>\n{render(irises, 'irises')}\n\n"
-        f"📈 <b>По обороту</b>\n{render(turnovers, 'turnover')}"
-    )
-
-
-@dp.message(Command("play"))
-async def cmd_play(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
-    kb = InlineKeyboardBuilder()
-    kb.button(text="🎮 Играть", url=WEBAPP_URL)
-    await message.answer("🚀 Открываю игру:", reply_markup=kb.as_markup())
-
-
-@dp.message(Command("help"))
-async def cmd_help(message: Message):
-    text = (
-        "<b>Команды:</b>\n"
-        "/start — профиль\n"
-        "/bonus — забрать ириски (раз в 20–30 мин)\n"
-        "/market — NFT-маркет\n"
-        "/buy &lt;id&gt; — купить лот\n"
-        "/sellnft &lt;номер&gt; &lt;цена&gt; — выставить NFT\n"
-        "/inv — инвентарь\n"
-        "/top — таблица лидеров\n"
-        "/play — открыть игру"
-    )
-    if message.from_user.id in ADMIN_IDS:
-        text += (
-            "\n\n<b>Админ:</b>\n"
-            "/marketadmin — управление NFT-маркетом"
-        )
-    await message.answer(text)
 
 
 # ─── АДМИН-МАРКЕТ ──────────────────────────────────────────
@@ -893,6 +755,130 @@ async def msg_sell_price(message: Message):
     )
 
 
+# ─── ИНВЕНТАРЬ ──────────────────────────────────────────────
+@dp.message(Command("inv"))
+async def cmd_inv(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    p = await get_profile(uid)
+    inv = p.get("inventory", [])
+    if not inv:
+        await message.answer("🎒 Инвентарь пуст.")
+        return
+    lines = ["🎒 <b>Инвентарь</b>\n"]
+    for i, item in enumerate(inv[:15]):
+        lines.append(f"{i+1}. <b>{item['name']}</b> — {fmt_int(item['sell'])}🍬")
+    lines.append("\nВыставить: <code>/sellnft &lt;номер&gt; &lt;цена&gt;</code>")
+    await message.answer("\n".join(lines))
+
+
+# ─── КОМАНДЫ ────────────────────────────────────────────────
+@dp.message(CommandStart())
+async def cmd_start(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    p = await get_profile(uid)
+    lines = [
+        "🍬 <b>Iriski</b>",
+        "━━━━━━━━━━━━━━",
+        f"👤 <b>{p.get('name')}</b>",
+        f"🍬 Баланс: <b>{fmt_int(p.get('irises', 0))}</b>",
+        f"📈 Оборот: <b>{fmt_f(p.get('turnover', 0))}🍬</b>",
+        f"🎒 NFT: <b>{len(p.get('inventory', []))}</b>",
+    ]
+    if bonus_available(p):
+        lines.append("🎁 Бонус доступен — /bonus")
+    else:
+        lines.append(f"⏳ Бонус через {fmt_time(bonus_left(p))}")
+    lines.append("")
+    lines.append("/bonus — забрать ириски")
+    lines.append("/market — NFT-маркет")
+    lines.append("/inv — инвентарь")
+    lines.append("/top — таблица лидеров")
+    lines.append("/help — помощь")
+    await message.answer("\n".join(lines))
+
+
+@dp.message(Command("bonus"))
+async def cmd_bonus(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок")
+    p = await get_profile(uid)
+    if not bonus_available(p):
+        await message.answer(
+            f"🍬 Бонус ещё не готов.\nОсталось: <b>{fmt_time(bonus_left(p))}</b>\n"
+            f"🍬 Баланс: <b>{fmt_int(p.get('irises', 0))}</b>"
+        )
+        return
+    amount = random.randint(BONUS_MIN_AMOUNT, BONUS_MAX_AMOUNT)
+    next_delay = random.randint(BONUS_MIN_SEC, BONUS_MAX_SEC)
+    p["bonus_last"] = time.time()
+    p["bonus_next"] = time.time() + next_delay
+    p["irises"] = int(p.get("irises", 0)) + amount
+    await set_profile(uid, p)
+    await message.answer(
+        f"🍬 <b>Бонус получен!</b>\n\n"
+        f"+{amount}🍬\n"
+        f"🍬 Баланс: <b>{fmt_int(p['irises'])}</b>\n"
+        f"Следующий через <b>{fmt_time(next_delay)}</b>"
+    )
+
+
+@dp.message(Command("top"))
+async def cmd_top(message: Message):
+    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    data = _load_raw()
+    irises = []
+    turnovers = []
+    for k, v in data.items():
+        if isinstance(v, dict) and not k.startswith("_") and "irises" in v:
+            name = v.get("name", "Игрок")
+            irises.append((name, int(v.get("irises", 0))))
+            turnovers.append((name, float(v.get("turnover", 0.0))))
+    if not irises:
+        await message.answer("🏆 Пока пусто")
+        return
+    irises.sort(key=lambda x: x[1], reverse=True)
+    turnovers.sort(key=lambda x: x[1], reverse=True)
+
+    def render(raw, mode):
+        medals = ["🥇", "🥈", "🥉"]
+        lines = []
+        for i, (name, val) in enumerate(raw[:10], start=1):
+            place = medals[i - 1] if i <= 3 else f"{i}."
+            short = (name or "Игрок")[:16]
+            if mode == "irises":
+                lines.append(f"{place} <b>{short}</b> — <b>{fmt_int(val)}🍬</b>")
+            else:
+                lines.append(f"{place} <b>{short}</b> — <b>{fmt_f(val)}🍬</b>")
+        return "<blockquote>" + "\n".join(lines) + "</blockquote>"
+
+    await message.answer(
+        f"🏆 <b>Таблица лидеров</b>\n\n"
+        f"🍬 <b>По ирискам</b>\n{render(irises, 'irises')}\n\n"
+        f"📈 <b>По обороту</b>\n{render(turnovers, 'turnover')}"
+    )
+
+
+@dp.message(Command("help"))
+async def cmd_help(message: Message):
+    text = (
+        "<b>Команды:</b>\n"
+        "/start — профиль\n"
+        "/bonus — забрать ириски\n"
+        "/market — NFT-маркет\n"
+        "/buy &lt;id&gt; — купить лот\n"
+        "/sellnft &lt;номер&gt; &lt;цена&gt; — выставить NFT\n"
+        "/inv — инвентарь\n"
+        "/top — таблица лидеров\n"
+        "/help — помощь"
+    )
+    if message.from_user.id in ADMIN_IDS:
+        text += "\n\n<b>Админ:</b>\n/marketadmin — управление NFT-маркетом"
+    await message.answer(text)
+
+
+# ─── СТАРТ / ЗАПУСК ────────────────────────────────────────
 async def on_startup():
     await bot.set_chat_menu_button(
         menu_button=MenuButtonWebApp(text="Играть", web_app=WebAppInfo(url=WEBAPP_URL))
@@ -904,7 +890,6 @@ async def on_startup():
         BotCommand(command="sellnft", description="Выставить NFT"),
         BotCommand(command="inv", description="Инвентарь"),
         BotCommand(command="top", description="Таблица лидеров"),
-        BotCommand(command="play", description="Открыть игру"),
         BotCommand(command="help", description="Помощь"),
         BotCommand(command="marketadmin", description="NFT-маркет (админ)"),
     ])
