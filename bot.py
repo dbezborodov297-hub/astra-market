@@ -4,7 +4,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.types import Message, WebAppInfo, KeyboardButton, ReplyKeyboardMarkup
-from aiogram.filters import CommandStart
+from aiogram.filters import CommandStart, Command
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 GITHUB_TOKEN = os.environ["GH_TOKEN"]
@@ -64,6 +64,21 @@ async def start(m: Message):
         await save_data(data)
     kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Открыть игру", web_app=WebAppInfo(url=WEBAPP_URL))]], resize_keyboard=True)
     await m.answer("Нажми кнопку ниже:", reply_markup=kb)
+
+@dp.message(Command("top"))
+async def top_cmd(m: Message):
+    data = await load_data()
+    users = data.get("users", {})
+    if not users:
+        await m.answer("Пока никого нет в таблице.")
+        return
+    arr = sorted(users.values(), key=lambda u: u.get("turnover", 0), reverse=True)[:10]
+    lines = ["🏆 <b>Таблица лидеров</b>\n"]
+    for i, u in enumerate(arr, 1):
+        name = u.get("username", "user")
+        turnover = u.get("turnover", 0)
+        lines.append(f"{i}. {name} — {turnover:.1f} ©")
+    await m.answer("\n".join(lines))
 
 @dp.message(lambda m: m.web_app_data is not None)
 async def webapp_handler(m: Message):
