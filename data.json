@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "irises": 67,
+    "irises": 0,
     "bonus_last": 1798555931.1535223,
     "bonus_next": 1798556051.1535227,
     "inventory": [
@@ -12,7 +12,7 @@
       }
     ],
     "turnover": 9.0,
-    "hp": 1,
+    "hp": 2,
     "atk": 0,
     "def": 0,
     "crit": 0,
