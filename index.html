@@ -42,7 +42,7 @@
 
   body{
     padding-top:calc(var(--safe-top) + 10px);
-    padding-bottom:calc(118px + var(--safe-bottom));
+    padding-bottom:calc(40px + var(--safe-bottom));
     overflow-x:hidden;
     background:#000;
   }
@@ -276,7 +276,7 @@
   }
 
   .profile{position:relative;margin-top:10px;padding:22px 18px 20px;overflow:hidden;isolation:isolate;}
-  .profile-head,.stats,.lvl{position:relative;z-index:2;}
+  .profile-head,.stats{position:relative;z-index:2;}
   .profile-head{display:flex;align-items:center;gap:14px;}
 
   .avatar{
@@ -320,22 +320,6 @@
   .stat .v{font-size:19px;font-weight:900;letter-spacing:-.03em;}
   .stat .k{margin-top:3px;font-size:10.5px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.08em;}
 
-  .lvl{margin-top:16px;}
-  .lvl .row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-dim);margin-bottom:8px;}
-  .lvl .row b{font-weight:700;}
-  .bar{height:8px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--stroke-soft);overflow:hidden;position:relative;}
-  .bar > i{
-    display:block;height:100%;width:0%;border-radius:inherit;
-    background:linear-gradient(90deg,rgba(255,255,255,.85),rgba(255,255,255,.45));
-    transition:width .8s cubic-bezier(.2,.8,.2,1);position:relative;
-  }
-  .bar > i::after{
-    content:"";position:absolute;inset:0;
-    background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);
-    transform:translateX(-100%);animation:shine 2.6s ease-in-out infinite;
-  }
-  @keyframes shine{0%{transform:translateX(-100%);}60%,100%{transform:translateX(220%);}}
-
   .section-title{
     display:flex;align-items:center;gap:9px;margin:24px 4px 12px;
     font-size:12.5px;font-weight:700;color:var(--text-dim);
@@ -350,11 +334,11 @@
     content-visibility:auto;contain-intrinsic-size:60px;
   }
   .lb-row:last-child{border-bottom:none;}
+  .lb-row.me{background:rgba(120,180,255,.08);}
 
   .lb-rank{font-size:13px;font-weight:800;text-align:center;letter-spacing:-.02em;}
   .lb-row.top1 .lb-rank{filter:brightness(1.35);}
   .lb-row.top2 .lb-rank{filter:brightness(1.15);}
-  .lb-row.top3 .lb-rank{filter:brightness(1.0);}
 
   .lb-ava{
     width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.06);
@@ -368,18 +352,14 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     display:flex;align-items:center;gap:5px;
   }
-  .lb-name .nm-txt{
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
+  .lb-name .nm-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 
-  /* ─── Бело-голубое сияние никнейма для топ-3 ─── */
   .lb-row.top1 .nm-txt,
   .lb-row.top2 .nm-txt,
   .lb-row.top3 .nm-txt{
     background:linear-gradient(180deg,#ffffff 0%,#e6f2ff 40%,#9fd0ff 100%);
     -webkit-background-clip:text;background-clip:text;
-    color:transparent;
-    -webkit-text-fill-color:transparent;
+    color:transparent;-webkit-text-fill-color:transparent;
     filter:drop-shadow(0 0 6px rgba(160,210,255,.85))
            drop-shadow(0 0 14px rgba(120,180,255,.55));
   }
@@ -388,32 +368,12 @@
            drop-shadow(0 0 18px rgba(120,180,255,.70))
            drop-shadow(0 0 28px rgba(90,150,255,.45));
   }
-  .lb-row.top2 .nm-txt{
-    filter:drop-shadow(0 0 6px rgba(160,215,255,.80))
-           drop-shadow(0 0 14px rgba(110,170,255,.55));
-  }
-  .lb-row.top3 .nm-txt{
-    filter:drop-shadow(0 0 5px rgba(150,205,255,.70))
-           drop-shadow(0 0 10px rgba(100,160,245,.45));
-  }
 
   .lb-sub{font-size:11px;color:var(--text-mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .lb-val{font-size:14.5px;font-weight:900;letter-spacing:-.02em;text-align:right;white-space:nowrap;}
   .lb-val span{font-size:11px;font-weight:600;color:var(--text-dim);margin-left:3px;-webkit-text-fill-color:var(--text-dim);}
 
   .empty{padding:36px 16px;text-align:center;color:var(--text-mute);font-size:13.5px;}
-
-  .fab-bar{
-    position:fixed;left:0;right:0;bottom:0;z-index:5;
-    padding:10px 16px calc(10px + var(--safe-bottom));
-    display:flex;justify-content:center;pointer-events:none;
-  }
-  .fab{
-    pointer-events:auto;width:100%;max-width:448px;height:54px;
-    border:1px solid var(--stroke);border-radius:18px;
-    font-family:var(--font);font-size:16px;font-weight:800;
-    letter-spacing:.01em;color:#fff;background:rgba(255,255,255,.06);
-  }
 
   .pressable{position:relative;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
   .pressable.jelly{animation:jelly .55s cubic-bezier(.22,1,.36,1);will-change:transform;}
@@ -436,7 +396,6 @@
   @keyframes sk{0%{background-position:100% 0;}100%{background-position:-100% 0;}}
 
   @media (prefers-reduced-motion:reduce){
-    .bar > i::after{animation:none;}
     .sk{animation:none;}
     .pressable.jelly{animation:none;}
     .ripple{display:none;}
@@ -498,19 +457,14 @@
 
     <div class="stats">
       <div class="stat pressable"><div class="v glass-num" id="statIrises">—</div><div class="k">Ириски</div></div>
-      <div class="stat pressable"><div class="v glass-num" id="statTurnover">—</div><div class="k">Оборот</div></div>
-      <div class="stat pressable"><div class="v glass-num" id="statNft">—</div><div class="k">NFT</div></div>
-    </div>
-
-    <div class="lvl">
-      <div class="row"><span>Прогресс уровня</span><b class="glass-num" id="lvlProgressText">0 / 100</b></div>
-      <div class="bar"><i id="lvlBar"></i></div>
+      <div class="stat pressable"><div class="v glass-num" id="statWins">—</div><div class="k">Победы</div></div>
+      <div class="stat pressable"><div class="v glass-num" id="statLosses">—</div><div class="k">Поражения</div></div>
     </div>
   </section>
 
   <div class="section-title">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>
-    Таблица лидеров
+    Таблица лидеров · по ирискам
   </div>
   <section class="leaderboard glass" data-glass="panel" id="leaderboard">
     <div class="lb-row"><div class="lb-rank">1</div><div class="lb-ava sk" style="width:38px;height:38px"></div><div class="lb-name sk" style="height:14px"></div><div class="lb-val sk" style="width:54px;height:14px"></div></div>
@@ -518,10 +472,6 @@
     <div class="lb-row"><div class="lb-rank">3</div><div class="lb-ava sk" style="width:38px;height:38px"></div><div class="lb-name sk" style="height:14px"></div><div class="lb-val sk" style="width:54px;height:14px"></div></div>
   </section>
 
-</div>
-
-<div class="fab-bar">
-  <button class="fab pressable" data-glass="button" id="playBtn">Играть</button>
 </div>
 
 <script>
@@ -538,31 +488,9 @@
   const LEADERBOARD_BASE = "leaderboard.json";
   const el = (id)=>document.getElementById(id);
 
-  const USE_DEMO = false;
-
   function fmtInt(n){
     n = Number(n)||0;
     return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ");
-  }
-  function fmtFloat(n){
-    n = Number(n)||0;
-    return (Math.round(n*100)/100).toString().replace(".",",");
-  }
-
-  function levelRequirement(level){
-    if (level <= 0) return 0;
-    if (level === 1) return 100;
-    let req = 100;
-    for (let i=2;i<=level;i++) req *= 1.12;
-    return Math.round(req*100)/100;
-  }
-  function levelFromTurnover(turnover){
-    let lvl = 1, total = 0;
-    for (let i=1;i<=85;i++){
-      total += levelRequirement(i);
-      if (turnover >= total) lvl = i; else break;
-    }
-    return lvl;
   }
 
   const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
@@ -610,25 +538,33 @@
     old.replaceWith(fresh);
   }
 
+  function levelRequirement(level){
+    if (level <= 0) return 0;
+    if (level === 1) return 100;
+    let req = 100;
+    for (let i=2;i<=level;i++) req *= 1.12;
+    return Math.round(req*100)/100;
+  }
+  function levelFromTurnover(turnover){
+    let lvl = 1, total = 0;
+    for (let i=1;i<=85;i++){
+      total += levelRequirement(i);
+      if (turnover >= total) lvl = i; else break;
+    }
+    return lvl;
+  }
+
   function renderProfileRow(me){
     if (!me) return;
     el("userName").textContent = me.name || (user && user.first_name) || "Игрок";
     if (user && user.id) el("uidText").textContent = "ID " + user.id;
 
     el("statIrises").textContent = fmtInt(me.irises);
-    el("statTurnover").textContent = fmtFloat(me.turnover);
-    el("statNft").textContent = fmtInt(me.nft_count);
+    el("statWins").textContent = fmtInt(me.wins || 0);
+    el("statLosses").textContent = fmtInt(me.losses || 0);
 
-    const turnover = Number(me.turnover)||0;
-    const lvl = me.level || levelFromTurnover(turnover);
+    const lvl = me.level || levelFromTurnover(me.turnover || 0);
     el("levelBadge").innerHTML = '<span class="lvl-txt">Ур. ' + lvl + '</span>';
-
-    let prevTotal = 0;
-    for (let i=1;i<lvl;i++) prevTotal += levelRequirement(i);
-    const nextTotal = prevTotal + levelRequirement(lvl);
-    const pct = Math.max(0, Math.min(100, ((turnover - prevTotal) / (nextTotal - prevTotal)) * 100));
-    el("lvlBar").style.width = pct.toFixed(1) + "%";
-    el("lvlProgressText").textContent = fmtInt(turnover - prevTotal) + " / " + fmtInt(nextTotal - prevTotal);
   }
 
   function renderLeaderboard(rows){
@@ -641,9 +577,11 @@
     const frag = document.createDocumentFragment();
     top.forEach((r, i)=>{
       const rank = i+1;
+      const isMe = user && String(r.id) === String(user.id);
       const row = document.createElement("div");
       row.className = "lb-row pressable"
-        + (rank===1?" top1":rank===2?" top2":rank===3?" top3":"");
+        + (rank===1?" top1":rank===2?" top2":rank===3?" top3":"")
+        + (isMe?" me":"");
 
       const rk = document.createElement("div");
       rk.className = "lb-rank glass-num";
@@ -660,12 +598,12 @@
       nm.appendChild(nmTxt);
       const sub = document.createElement("div");
       sub.className = "lb-sub";
-      sub.textContent = "Ур. " + (r.level||levelFromTurnover(r.turnover||0)) + " · NFT " + (r.nft_count||0);
+      sub.textContent = "🏆 " + (r.wins||0) + "  ·  💀 " + (r.losses||0);
       nameWrap.appendChild(nm); nameWrap.appendChild(sub);
 
       const val = document.createElement("div");
       val.className = "lb-val glass-num";
-      val.innerHTML = fmtFloat(r.turnover) + '<span>🍬</span>';
+      val.innerHTML = fmtInt(r.irises) + '<span>🍬</span>';
 
       row.appendChild(rk); row.appendChild(ava); row.appendChild(nameWrap); row.appendChild(val);
       frag.appendChild(row);
@@ -681,6 +619,7 @@
       if (!res.ok) throw new Error("HTTP "+res.status);
       const data = await res.json();
       const rows = Array.isArray(data) ? data : (data.rows||[]);
+      rows.sort((a,b)=>(b.irises||0)-(a.irises||0));
       renderLeaderboard(rows);
       if (user && user.id){
         const me = rows.find(r=>String(r.id) === String(user.id));
@@ -711,16 +650,11 @@
     if (document.visibilityState === "visible") loadLeaderboard();
   });
 
-  el("playBtn").addEventListener("click", ()=>{
-    if (tg && tg.close) tg.close(); else history.back();
-  });
-
   function addJelly(node, x, y){
     if (!node) return;
     node.classList.remove("jelly");
     void node.offsetWidth;
     node.classList.add("jelly");
-
     const rect = node.getBoundingClientRect();
     const size = Math.max(rect.width, rect.height) * 2.2;
     const ripple = document.createElement("span");
@@ -731,13 +665,11 @@
     node.appendChild(ripple);
     ripple.addEventListener("animationend", ()=> ripple.remove());
   }
-
   document.addEventListener("pointerdown", (e)=>{
     const node = e.target.closest(".pressable");
     if (!node) return;
     addJelly(node, e.clientX, e.clientY);
   }, {passive:true});
-
   document.addEventListener("animationend", (e)=>{
     if (e.animationName === "jelly") e.target.classList.remove("jelly");
   });
