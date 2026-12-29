@@ -56,7 +56,6 @@
     pointer-events:none;
   }
 
-  /* ─── Звёзды ─────────────────────────────── */
   .stars{position:absolute;inset:0;overflow:hidden;}
   .stars::before,.stars::after{
     content:"";position:absolute;top:0;left:0;width:1px;height:1px;
@@ -92,7 +91,6 @@
   }
   @keyframes twinkle{0%,100%{opacity:1;}50%{opacity:.55;}}
 
-  /* ─── Сатурн ─────────────────────────────── */
   .bg-planet{
     position:absolute;top:50%;left:50%;
     transform:translate(-50%,-50%);
@@ -295,24 +293,27 @@
   }
 
   .who{min-width:0;flex:1;padding-right:12px;}
-  .who .name{font-size:20px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .who .name{
+    font-size:20px;font-weight:800;letter-spacing:-.02em;
+    color:#7cc8ff;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    text-shadow:0 0 14px rgba(110,190,255,.45);
+  }
   .who .sub{margin-top:5px;font-size:13px;color:var(--text-dim);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 
   .badge{
     display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
-    background:linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(180,200,235,.12) 100%);
-    border:1px solid rgba(200,215,240,.45);font-size:11.5px;font-weight:700;
-    box-shadow:0 1px 0 rgba(255,255,255,.14) inset, 0 0 16px -6px rgba(200,215,240,.45);
+    background:linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(150,200,255,.10) 100%);
+    border:1px solid rgba(160,210,255,.45);font-size:11.5px;font-weight:700;
+    box-shadow:0 1px 0 rgba(255,255,255,.14) inset, 0 0 16px -6px rgba(120,190,255,.55);
   }
   .badge .lvl-txt{
-    background:linear-gradient(180deg,#ffffff 10%,#c8d6f0 90%);
-    -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+    color:#a8d4ff;
   }
 
   .glass-num{
-    background:linear-gradient(180deg,#ffffff 0%,#e6edf8 45%,#b8c5dc 100%);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-    -webkit-text-fill-color:transparent;text-shadow:none;
+    color:#e8eef8;
+    text-shadow:0 0 10px rgba(150,200,255,.18);
   }
 
   .stats{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
@@ -337,8 +338,8 @@
   .lb-row.me{background:rgba(120,180,255,.08);}
 
   .lb-rank{font-size:13px;font-weight:800;text-align:center;letter-spacing:-.02em;}
-  .lb-row.top1 .lb-rank{filter:brightness(1.35);}
-  .lb-row.top2 .lb-rank{filter:brightness(1.15);}
+  .lb-row.top1 .lb-rank{filter:brightness(1.25);}
+  .lb-row.top2 .lb-rank{filter:brightness(1.12);}
 
   .lb-ava{
     width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.06);
@@ -348,30 +349,34 @@
   .lb-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
 
   .lb-name{
-    min-width:0;font-size:14.5px;font-weight:700;color:#fff;
+    min-width:0;font-size:14.5px;font-weight:700;color:#7cc8ff;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     display:flex;align-items:center;gap:5px;
+    border-radius:10px;
   }
-  .lb-name .nm-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lb-name .nm-txt{
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
 
-  .lb-row.top1 .nm-txt,
-  .lb-row.top2 .nm-txt,
-  .lb-row.top3 .nm-txt{
-    background:linear-gradient(180deg,#ffffff 0%,#e6f2ff 40%,#9fd0ff 100%);
-    -webkit-background-clip:text;background-clip:text;
-    color:transparent;-webkit-text-fill-color:transparent;
-    filter:drop-shadow(0 0 6px rgba(160,210,255,.85))
-           drop-shadow(0 0 14px rgba(120,180,255,.55));
+  /* мягкое голубое свечение без острых углов */
+  .lb-row.top1 .lb-name .nm-txt,
+  .lb-row.top2 .lb-name .nm-txt,
+  .lb-row.top3 .lb-name .nm-txt{
+    color:#8ed2ff;
+    text-shadow:
+      0 0 8px rgba(120,190,255,.45),
+      0 0 18px rgba(90,160,255,.25);
   }
-  .lb-row.top1 .nm-txt{
-    filter:drop-shadow(0 0 8px rgba(180,225,255,.95))
-           drop-shadow(0 0 18px rgba(120,180,255,.70))
-           drop-shadow(0 0 28px rgba(90,150,255,.45));
+  .lb-row.top1 .lb-name .nm-txt{
+    color:#a6dcff;
+    text-shadow:
+      0 0 10px rgba(140,210,255,.55),
+      0 0 22px rgba(100,170,255,.30);
   }
 
   .lb-sub{font-size:11px;color:var(--text-mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .lb-val{font-size:14.5px;font-weight:900;letter-spacing:-.02em;text-align:right;white-space:nowrap;}
-  .lb-val span{font-size:11px;font-weight:600;color:var(--text-dim);margin-left:3px;-webkit-text-fill-color:var(--text-dim);}
+  .lb-val .unit{font-size:11px;font-weight:600;color:var(--text-dim);margin-left:3px;}
 
   .empty{padding:36px 16px;text-align:center;color:var(--text-mute);font-size:13.5px;}
 
@@ -598,12 +603,12 @@
       nm.appendChild(nmTxt);
       const sub = document.createElement("div");
       sub.className = "lb-sub";
-      sub.textContent = "🏆 " + (r.wins||0) + "  ·  💀 " + (r.losses||0);
+      sub.textContent = "W: " + (r.wins||0) + "  ·  L: " + (r.losses||0);
       nameWrap.appendChild(nm); nameWrap.appendChild(sub);
 
       const val = document.createElement("div");
       val.className = "lb-val glass-num";
-      val.innerHTML = fmtInt(r.irises) + '<span>🍬</span>';
+      val.innerHTML = fmtInt(r.irises) + '<span class="unit">ирисок</span>';
 
       row.appendChild(rk); row.appendChild(ava); row.appendChild(nameWrap); row.appendChild(val);
       frag.appendChild(row);
@@ -611,6 +616,8 @@
     box.innerHTML = "";
     box.appendChild(frag);
   }
+
+  let lastRowsJson = "";
 
   async function loadLeaderboard(){
     try{
@@ -620,7 +627,13 @@
       const data = await res.json();
       const rows = Array.isArray(data) ? data : (data.rows||[]);
       rows.sort((a,b)=>(b.irises||0)-(a.irises||0));
-      renderLeaderboard(rows);
+
+      const j = JSON.stringify(rows);
+      if (j !== lastRowsJson){
+        lastRowsJson = j;
+        renderLeaderboard(rows);
+      }
+
       if (user && user.id){
         const me = rows.find(r=>String(r.id) === String(user.id));
         if (me) renderProfileRow(me);
@@ -644,11 +657,12 @@
     if (lbTimer) clearInterval(lbTimer);
     lbTimer = setInterval(()=>{
       if (document.visibilityState === "visible") loadLeaderboard();
-    }, 20000);
+    }, 10000); // каждые 10 секунд
   }
   document.addEventListener("visibilitychange", ()=>{
     if (document.visibilityState === "visible") loadLeaderboard();
   });
+  window.addEventListener("focus", ()=> loadLeaderboard());
 
   function addJelly(node, x, y){
     if (!node) return;
