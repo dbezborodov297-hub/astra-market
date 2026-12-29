@@ -19,12 +19,10 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9170337350:AAG8bFiqyrF2mOyiL4GGu20pC2fDf9_E57A"
+BOT_TOKEN = "9170337350:AAH7dUIb_fikKXdl2gPKBRodwp38zTnVi7c"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
-# ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
 ADMIN_IDS = {8907438590}
-# ⬆⬆⬆ ВПИШИ СВОЙ TELEGRAM ID ⬆⬆⬆
 
 WEBAPP_URL = "https://dbezborodov297-hub.github.io/astra-market/"
 
@@ -34,7 +32,6 @@ dp = Dispatcher()
 DATA_FILE = "data.json"
 LEADERBOARD_FILE = "leaderboard.json"
 
-# ─── ФАРМ: каждые 2 минуты ────────────────────────────────
 BONUS_MIN_SEC = 2 * 60
 BONUS_MAX_SEC = 2 * 60
 BONUS_MIN_AMOUNT = 5
@@ -44,7 +41,10 @@ START_IRISKI_MAX = 60
 
 _data_lock = asyncio.Lock()
 _dirty = False
-market_drafts = {}
+
+_duels = {}
+_invites = {}
+_fights = {}
 
 
 # ─── GIT ────────────────────────────────────────────────────
@@ -84,10 +84,16 @@ async def export_leaderboard():
                 "username": u.get("username") or "",
                 "irises": int(v.get("irises", 0)),
                 "turnover": round(float(v.get("turnover", 0)), 2),
-                "nft_count": len(v.get("inventory", [])) if isinstance(v.get("inventory"), list) else 0,
+                "wins": int(v.get("wins", 0)),
+                "losses": int(v.get("losses", 0)),
+                "atk": int(v.get("atk", 0)),
+                "def": int(v.get("def", 0)),
+                "hp": int(v.get("hp", 0)),
+                "crit": int(v.get("crit", 0)),
+                "dodge": int(v.get("dodge", 0)),
                 "level": level_from_turnover(float(v.get("turnover", 0))),
             })
-    rows.sort(key=lambda x: x["turnover"], reverse=True)
+    rows.sort(key=lambda x: x["irises"], reverse=True)
     try:
         with open(LEADERBOARD_FILE, "w", encoding="utf-8") as f:
             json.dump(rows[:50], f, ensure_ascii=False, indent=2)
@@ -136,8 +142,14 @@ def _default_profile(name: str = "Игрок") -> dict:
         "irises": random.randint(START_IRISKI_MIN, START_IRISKI_MAX),
         "bonus_last": 0,
         "bonus_next": 0,
-        "inventory": [],
         "turnover": 0.0,
+        "hp": 0,
+        "atk": 0,
+        "def": 0,
+        "crit": 0,
+        "dodge": 0,
+        "wins": 0,
+        "losses": 0,
     }
 
 
@@ -149,9 +161,14 @@ def _clean_profile(rec: dict) -> dict:
         rec["irises"] = random.randint(START_IRISKI_MIN, START_IRISKI_MAX)
     rec.setdefault("bonus_last", 0)
     rec.setdefault("bonus_next", 0)
-    if not isinstance(rec.get("inventory"), list):
-        rec["inventory"] = []
     rec.setdefault("turnover", 0.0)
+    rec.setdefault("hp", 0)
+    rec.setdefault("atk", 0)
+    rec.setdefault("def", 0)
+    rec.setdefault("crit", 0)
+    rec.setdefault("dodge", 0)
+    rec.setdefault("wins", 0)
+    rec.setdefault("losses", 0)
     return rec
 
 
@@ -185,17 +202,6 @@ async def get_profile(uid: int) -> dict:
     return get_profile_sync(uid)
 
 
-async def set_profile(uid: int, profile: dict):
-    async with _data_lock:
-        data = _load_raw()
-        data[str(uid)] = profile
-        _save_raw(data)
-
-
-async def get_irises(uid: int) -> int:
-    return int(get_profile_sync(uid).get("irises", 0))
-
-
 async def change_irises(uid: int, delta: int, name: str = None) -> int:
     async with _data_lock:
         data = _load_raw()
@@ -223,31 +229,6 @@ async def add_turnover(uid: int, amount: float) -> float:
         return p["turnover"]
 
 
-async def add_nft_to_inventory(uid: int, item: dict) -> None:
-    async with _data_lock:
-        data = _load_raw()
-        p = _clean_profile(data.get(str(uid)))
-        inv = p.get("inventory", [])
-        inv.append({"name": item["name"], "slug": item["slug"], "sell": item["sell"]})
-        p["inventory"] = inv
-        data[str(uid)] = p
-        _save_raw(data)
-
-
-async def remove_nft_from_inventory(uid: int, idx: int):
-    async with _data_lock:
-        data = _load_raw()
-        p = _clean_profile(data.get(str(uid)))
-        inv = p.get("inventory", [])
-        if idx < 0 or idx >= len(inv):
-            return None
-        item = inv.pop(idx)
-        p["inventory"] = inv
-        data[str(uid)] = p
-        _save_raw(data)
-        return item
-
-
 async def register_user(user_id: int, name: str, username: str = None):
     async with _data_lock:
         data = _load_raw()
@@ -268,7 +249,7 @@ async def register_user(user_id: int, name: str, username: str = None):
         _save_raw(data)
 
 
-# ─── УРОВНИ ─────────────────────────────────────────────────
+# ─── УРОВНИ / ФОРМАТ ───────────────────────────────────────
 def level_requirement(level: int) -> float:
     if level <= 0:
         return 0.0
@@ -292,12 +273,11 @@ def level_from_turnover(turnover: float) -> int:
     return lvl
 
 
-# ─── ФОРМАТ ─────────────────────────────────────────────────
-def fmt_int(n: int) -> str:
+def fmt_int(n) -> str:
     return f"{int(n):,}".replace(",", " ")
 
 
-def fmt_f(n: float) -> str:
+def fmt_f(n) -> str:
     return str(round(n * 100) / 100).replace(".", ",")
 
 
@@ -318,453 +298,384 @@ def bonus_left(profile: dict) -> int:
     return max(0, int(int(profile.get("bonus_next", 0)) - time.time()))
 
 
-def nft_image_url(slug: str) -> str:
-    return f"https://nft.fragment.com/gift/{slug.lower()}.medium.jpg"
+# ─── БОЕВЫЕ ХАРАКТЕРИСТИКИ ─────────────────────────────────
+def calc_hp(p: dict) -> int:
+    return 100 + int(p.get("hp", 0)) * 10
 
 
-def nft_link(slug: str) -> str:
-    return f"https://t.me/nft/{slug}"
+def calc_atk(p: dict) -> int:
+    return 10 + int(p.get("atk", 0)) * 3
 
 
-_NFT_LINK_RE = re.compile(r"t\.me/nft/([A-Za-z0-9_\-]+)", re.I)
+def calc_def(p: dict) -> int:
+    return int(p.get("def", 0)) * 2
 
 
-def parse_nft_slug(text: str):
-    if not text:
-        return None, None
-    m = _NFT_LINK_RE.search(text)
-    if not m:
-        return None, None
-    slug = m.group(1).strip()
-    parts = slug.rsplit("-", 1)
-    if len(parts) == 2 and parts[1].isdigit():
-        name = f"{parts[0]} #{parts[1]}"
-    else:
-        name = slug
-    return slug, name
+def calc_crit(p: dict) -> float:
+    return min(0.75, 0.05 + int(p.get("crit", 0)) * 0.02)
 
 
-# ─── МАРКЕТ ─────────────────────────────────────────────────
-def _get_market() -> list:
-    data = _load_raw()
-    m = data.get("_market")
-    return m if isinstance(m, list) else []
+def calc_dodge(p: dict) -> float:
+    return min(0.60, 0.03 + int(p.get("dodge", 0)) * 0.015)
 
 
-def _save_market(items: list):
-    data = _load_raw()
-    data["_market"] = items
-    _save_raw(data)
+# ─── МАГАЗИН ────────────────────────────────────────────────
+SHOP_ITEMS = {
+    "hp":    {"name": "❤️ Здоровье",   "desc": "+10 HP",           "base": 50,  "max": 20},
+    "atk":   {"name": "👊 Атака",      "desc": "+3 к урону",        "base": 60,  "max": 20},
+    "def":   {"name": "🛡 Защита",     "desc": "+2 к защите",       "base": 55,  "max": 20},
+    "crit":  {"name": "💥 Крит",       "desc": "+2% шанс крита",    "base": 80,  "max": 15},
+    "dodge": {"name": "💨 Уклонение",  "desc": "+1.5% шанс уклона", "base": 90,  "max": 15},
+}
 
 
-def _market_add(item: dict):
-    items = _get_market()
-    items.append(item)
-    _save_market(items)
+def shop_price(skill: str, current_level: int) -> int:
+    base = SHOP_ITEMS[skill]["base"]
+    return int(base * (1.35 ** current_level))
 
 
-def _market_remove_by_id(item_id: str) -> dict:
-    items = _get_market()
-    found = None
-    new_items = []
-    for it in items:
-        if it.get("id") == item_id:
-            found = it
-        else:
-            new_items.append(it)
-    if found is not None:
-        _save_market(new_items)
-    return found
-
-
-def _market_find_by_id(item_id: str):
-    for it in _get_market():
-        if it.get("id") == item_id:
-            return it
-    return None
-
-
-def _market_next_id() -> str:
-    return f"m{int(time.time())}_{random.randint(1000, 9999)}"
-
-
-def market_text(items: list) -> str:
-    if not items:
-        return "🛍 <b>NFT-маркет</b>\n\nПока пусто."
-    lines = ["🛍 <b>NFT-маркет</b>\n"]
-    for it in items[:15]:
-        lines.append(
-            f"• <b>{it['name']}</b> — <b>{fmt_int(it['price'])}🍬</b>\n"
-            f"  🔗 {it.get('link') or nft_link(it['slug'])}\n"
-            f"  🆔 <code>{it['id']}</code>"
-        )
-    lines.append("\nКупить: <code>/buy &lt;id&gt;</code>")
-    return "\n".join(lines)
-
-
-@dp.message(Command("market"))
-async def cmd_market(message: Message):
-    await register_user(
-        message.from_user.id,
-        message.from_user.first_name or "Игрок",
-        message.from_user.username,
-    )
-    await message.answer(market_text(_get_market()))
-
-
-@dp.message(Command("buy"))
-async def cmd_buy(message: Message):
-    args = message.text.split()
-    if len(args) < 2:
-        await message.answer("Использование: <code>/buy &lt;id&gt;</code>")
-        return
-    item_id = args[1].strip()
-    it = _market_find_by_id(item_id)
-    if not it:
-        await message.answer("Лот не найден.")
-        return
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
-    seller_id = it.get("seller_id")
-    if seller_id and int(seller_id) == int(uid):
-        await message.answer("Нельзя купить свой же лот.")
-        return
-    price = int(it.get("price", 0))
-    bal = await get_irises(uid)
-    if bal < price:
-        await message.answer(f"Недостаточно 🍬. Нужно {fmt_int(price)}")
-        return
-    await change_irises(uid, -price, message.from_user.first_name)
-    await add_turnover(uid, price)
-    await add_nft_to_inventory(uid, {
-        "name": it["name"],
-        "slug": it["slug"],
-        "sell": int(it.get("value", price)),
-    })
-    if seller_id and int(seller_id) > 0:
-        await change_irises(int(seller_id), price)
-    _market_remove_by_id(item_id)
-    await message.answer(
-        f"✅ Куплено!\n"
-        f"🎁 <b>{it['name']}</b>\n"
-        f"🔗 {it.get('link') or nft_link(it['slug'])}\n"
-        f"💰 Цена: <b>{fmt_int(price)}🍬</b>\n"
-        f"В инвентаре: /inv"
-    )
-
-
-@dp.message(Command("sellnft"))
-async def cmd_sellnft(message: Message):
-    args = message.text.split()
-    if len(args) < 3:
-        await message.answer("Использование: <code>/sellnft &lt;номер&gt; &lt;цена&gt;</code>")
-        return
-    try:
-        idx = int(args[1]) - 1
-        price = int(args[2])
-    except Exception:
-        await message.answer("Пример: <code>/sellnft 1 100</code>")
-        return
-    if price < 1:
-        await message.answer("Цена должна быть больше 0")
-        return
-    uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
-    p = await get_profile(uid)
-    inv = p.get("inventory", [])
-    if idx < 0 or idx >= len(inv):
-        await message.answer("Нет такого NFT. Проверь /inv")
-        return
-    item = inv[idx]
-    await remove_nft_from_inventory(uid, idx)
-    m_item = {
-        "id": _market_next_id(),
-        "name": item["name"],
-        "slug": item["slug"],
-        "image": nft_image_url(item["slug"]),
-        "link": nft_link(item["slug"]),
-        "price": price,
-        "value": int(item.get("sell", price)),
-        "seller_id": uid,
-        "seller_name": message.from_user.first_name or "Игрок",
-        "created_at": int(time.time()),
-    }
-    _market_add(m_item)
-    await message.answer(
-        f"🛍 <b>Лот выставлен!</b>\n\n"
-        f"🎁 <b>{item['name']}</b>\n"
-        f"🔗 {m_item['link']}\n"
-        f"💰 Цена: <b>{fmt_int(price)}🍬</b>\n"
-        f"🆔 <code>{m_item['id']}</code>"
-    )
-
-
-# ─── АДМИН-МАРКЕТ ──────────────────────────────────────────
-def admin_market_kb():
+def shop_kb(profile: dict):
     kb = InlineKeyboardBuilder()
-    kb.button(text="➕ Добавить NFT", callback_data="am_add")
-    kb.button(text="📋 Список лотов", callback_data="am_list")
-    kb.button(text="🧹 Очистить маркет", callback_data="am_clear")
+    for skill, meta in SHOP_ITEMS.items():
+        lvl = int(profile.get(skill, 0))
+        if lvl >= meta["max"]:
+            kb.button(text=f"{meta['name']} · MAX", callback_data="shop_noop")
+        else:
+            price = shop_price(skill, lvl)
+            kb.button(
+                text=f"{meta['name']} ({lvl}/{meta['max']}) — {fmt_int(price)}🍬",
+                callback_data=f"shop_buy:{skill}",
+            )
     kb.adjust(1)
     return kb.as_markup()
 
 
-def admin_market_text() -> str:
-    items = _get_market()
-    return (
-        "🛍 <b>NFT-маркет — админ</b>\n\n"
-        f"Лотов: <b>{len(items)}</b>\n\n"
-        "Добавляй подарки, меняй цены, удаляй лоты."
-    )
+def shop_text(profile: dict) -> str:
+    lines = [
+        "🛒 <b>Магазин прокачки</b>\n",
+        f"🍬 Баланс: <b>{fmt_int(profile.get('irises', 0))}</b>\n",
+        f"❤️ HP: <b>{calc_hp(profile)}</b>  (ур. {profile.get('hp', 0)}/{SHOP_ITEMS['hp']['max']})",
+        f"👊 Атака: <b>{calc_atk(profile)}</b>  (ур. {profile.get('atk', 0)}/{SHOP_ITEMS['atk']['max']})",
+        f"🛡 Защита: <b>{calc_def(profile)}</b>  (ур. {profile.get('def', 0)}/{SHOP_ITEMS['def']['max']})",
+        f"💥 Крит: <b>{int(calc_crit(profile)*100)}%</b>  (ур. {profile.get('crit', 0)}/{SHOP_ITEMS['crit']['max']})",
+        f"💨 Уклонение: <b>{int(calc_dodge(profile)*100)}%</b>  (ур. {profile.get('dodge', 0)}/{SHOP_ITEMS['dodge']['max']})",
+        "",
+        "Выбери навык для прокачки:",
+    ]
+    return "\n".join(lines)
 
 
-@dp.message(Command("marketadmin"))
-async def cmd_marketadmin(message: Message):
-    if message.from_user.id not in ADMIN_IDS:
-        return
-    await message.answer(admin_market_text(), reply_markup=admin_market_kb())
-
-
-@dp.callback_query(F.data == "am_add")
-async def cb_am_add(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    market_drafts[call.from_user.id] = {"mode": "wait_nft"}
-    kb = InlineKeyboardBuilder()
-    kb.button(text="❌ Отмена", callback_data="am_cancel")
-    await call.message.edit_text(
-        "🛍 <b>Добавление NFT в маркет</b>\n\n"
-        "Отправь ссылку на NFT (например <code>https://t.me/nft/WitchHat-23079</code>):",
-        reply_markup=kb.as_markup(),
-    )
-    await call.answer()
-
-
-@dp.callback_query(F.data == "am_cancel")
-async def cb_am_cancel(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    market_drafts.pop(call.from_user.id, None)
-    await call.answer("Отменено")
-
-
-@dp.callback_query(F.data == "am_list")
-async def cb_am_list(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    items = _get_market()
-    if not items:
-        await call.answer("Маркет пуст", show_alert=True)
-        return
-    lines = ["📋 <b>Лоты маркета</b>\n"]
-    kb = InlineKeyboardBuilder()
-    for it in items[:20]:
-        lines.append(
-            f"• <b>{it['name']}</b> — <b>{fmt_int(it['price'])}🍬</b>\n"
-            f"  🔗 {it.get('link') or nft_link(it['slug'])}\n"
-            f"  🆔 <code>{it['id']}</code>"
-        )
-        kb.button(text=f"⚙️ {it['name']}", callback_data=f"am_edit:{it['id']}")
-    kb.adjust(1)
-    await call.message.edit_text("\n".join(lines), reply_markup=kb.as_markup())
-    await call.answer()
-
-
-@dp.callback_query(F.data.startswith("am_edit:"))
-async def cb_am_edit(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    item_id = call.data.split(":")[1]
-    it = _market_find_by_id(item_id)
-    if not it:
-        await call.answer("Лот не найден", show_alert=True)
-        return
-    kb = InlineKeyboardBuilder()
-    kb.button(text="➕ +10%", callback_data=f"am_pct:{item_id}:10")
-    kb.button(text="➖ -10%", callback_data=f"am_pct:{item_id}:-10")
-    kb.button(text="✏️ Установить цену", callback_data=f"am_set:{item_id}")
-    kb.button(text="✏️ ± 🍬", callback_data=f"am_delta:{item_id}")
-    kb.button(text="🗑 Удалить", callback_data=f"am_del:{item_id}")
-    kb.adjust(2, 1, 1, 1)
-    await call.message.edit_text(
-        f"⚙️ <b>{it['name']}</b>\n"
-        f"🔗 {it.get('link') or nft_link(it['slug'])}\n"
-        f"💰 Цена: <b>{fmt_int(it['price'])}🍬</b>\n"
-        f"🆔 <code>{item_id}</code>",
-        reply_markup=kb.as_markup(),
-    )
-    await call.answer()
-
-
-@dp.callback_query(F.data.startswith("am_pct:"))
-async def cb_am_pct(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    parts = call.data.split(":")
-    item_id = parts[1]
-    pct = int(parts[2])
-    items = _get_market()
-    for it in items:
-        if it.get("id") == item_id:
-            old = int(it.get("price", 0))
-            it["price"] = max(1, int(round(old * (1 + pct / 100.0))))
-            break
-    _save_market(items)
-    await call.answer("Цена обновлена")
-    await cb_am_edit(call)
-
-
-@dp.callback_query(F.data.startswith("am_set:"))
-async def cb_am_set(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    item_id = call.data.split(":")[1]
-    market_drafts[call.from_user.id] = {"mode": "wait_price", "edit_id": item_id}
-    await call.answer()
-    await call.message.answer("✏️ Введи новую цену (целое число):")
-
-
-@dp.callback_query(F.data.startswith("am_delta:"))
-async def cb_am_delta(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    item_id = call.data.split(":")[1]
-    market_drafts[call.from_user.id] = {"mode": "wait_delta", "edit_id": item_id}
-    await call.answer()
-    await call.message.answer("✏️ Введи изменение: <code>+50</code> или <code>-30</code>")
-
-
-@dp.callback_query(F.data.startswith("am_del:"))
-async def cb_am_del(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    item_id = call.data.split(":")[1]
-    it = _market_remove_by_id(item_id)
-    if not it:
-        await call.answer("Лот не найден", show_alert=True)
-        return
-    await call.answer("Удалено")
-
-
-@dp.callback_query(F.data == "am_clear")
-async def cb_am_clear(call: CallbackQuery):
-    if call.from_user.id not in ADMIN_IDS:
-        await call.answer("Только для админа", show_alert=True)
-        return
-    _save_market([])
-    await call.answer("Маркет очищен")
-
-
-@dp.message(F.text.regexp(r".*t\.me/nft/.*"))
-async def msg_mkt_nft_link(message: Message):
-    uid = message.from_user.id
-    d = market_drafts.get(uid)
-    if not d or d.get("mode") != "wait_nft":
-        return
-    slug, name = parse_nft_slug(message.text)
-    if not slug:
-        await message.answer("Неверная ссылка.")
-        return
-    d["slug"] = slug
-    d["name"] = name
-    d["link"] = nft_link(slug)
-    d["mode"] = "wait_price"
-    await message.answer(
-        f"✅ NFT: <b>{name}</b>\n"
-        f"🔗 {d['link']}\n"
-        f"💰 Введи цену в 🍬:"
-    )
-
-
-@dp.message(F.text.regexp(r"^[+-]?\d+$"))
-async def msg_market_numbers(message: Message):
-    uid = message.from_user.id
-    if uid not in ADMIN_IDS:
-        return
-    d = market_drafts.get(uid)
-    if not d:
-        return
-    mode = d.get("mode")
-    try:
-        val = int(message.text)
-    except Exception:
-        return
-
-    if mode == "wait_price" and "slug" in d:
-        price = max(1, val)
-        item = {
-            "id": _market_next_id(),
-            "name": d.get("name") or "NFT",
-            "slug": d["slug"],
-            "image": nft_image_url(d["slug"]),
-            "link": d.get("link") or nft_link(d["slug"]),
-            "price": price,
-            "value": price,
-            "seller_id": None,
-            "seller_name": "Магазин",
-            "created_at": int(time.time()),
-        }
-        _market_add(item)
-        market_drafts.pop(uid, None)
-        await message.answer(
-            f"✅ Лот добавлен!\n"
-            f"🎁 <b>{item['name']}</b>\n"
-            f"🔗 {item['link']}\n"
-            f"💰 {fmt_int(price)}🍬"
-        )
-        return
-
-    if mode == "wait_price" and "edit_id" in d:
-        item_id = d["edit_id"]
-        items = _get_market()
-        for it in items:
-            if it.get("id") == item_id:
-                it["price"] = max(1, val)
-                break
-        _save_market(items)
-        market_drafts.pop(uid, None)
-        await message.answer(f"✅ Цена обновлена: {fmt_int(max(1, val))}🍬")
-        return
-
-    if mode == "wait_delta" and "edit_id" in d:
-        item_id = d["edit_id"]
-        items = _get_market()
-        for it in items:
-            if it.get("id") == item_id:
-                it["price"] = max(1, int(it.get("price", 0)) + val)
-                break
-        _save_market(items)
-        market_drafts.pop(uid, None)
-        await message.answer("✅ Цена обновлена")
-        return
-
-
-# ─── ИНВЕНТАРЬ ──────────────────────────────────────────────
-@dp.message(Command("inv"))
-async def cmd_inv(message: Message):
+@dp.message(Command("shop"))
+async def cmd_shop(message: Message):
     uid = message.from_user.id
     await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     p = await get_profile(uid)
-    inv = p.get("inventory", [])
-    if not inv:
-        await message.answer("🎒 Инвентарь пуст.")
+    await message.answer(shop_text(p), reply_markup=shop_kb(p))
+
+
+@dp.callback_query(F.data.startswith("shop_buy:"))
+async def cb_shop_buy(call: CallbackQuery):
+    uid = call.from_user.id
+    skill = call.data.split(":")[1]
+    if skill not in SHOP_ITEMS:
+        await call.answer("Нет такого навыка", show_alert=True)
         return
-    lines = ["🎒 <b>Инвентарь</b>\n"]
-    for i, item in enumerate(inv[:15]):
-        lines.append(
-            f"{i+1}. <b>{item['name']}</b> — {fmt_int(item['sell'])}🍬\n"
-            f"   🔗 {nft_link(item['slug'])}"
+    meta = SHOP_ITEMS[skill]
+
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        lvl = int(p.get(skill, 0))
+        if lvl >= meta["max"]:
+            await call.answer("Уже максимум", show_alert=True)
+            return
+        price = shop_price(skill, lvl)
+        if int(p.get("irises", 0)) < price:
+            await call.answer(f"Недостаточно 🍬. Нужно {fmt_int(price)}", show_alert=True)
+            return
+        p["irises"] = int(p.get("irises", 0)) - price
+        p[skill] = lvl + 1
+        data[str(uid)] = p
+        _save_raw(data)
+
+    await call.answer(f"✅ {meta['name']} → ур. {lvl + 1}")
+    try:
+        await call.message.edit_text(shop_text(p), reply_markup=shop_kb(p))
+    except Exception:
+        pass
+
+
+@dp.callback_query(F.data == "shop_noop")
+async def cb_shop_noop(call: CallbackQuery):
+    await call.answer("Максимальный уровень")
+
+
+# ─── ДУЭЛИ ──────────────────────────────────────────────────
+def _duel_id() -> str:
+    return f"d{int(time.time())}_{random.randint(1000, 9999)}"
+
+
+def duel_stake(p1: dict, p2: dict) -> int:
+    m = min(int(p1.get("irises", 0)), int(p2.get("irises", 0)))
+    stake = int(m * 0.1)
+    return max(5, min(100, stake))
+
+
+def duel_intro_kb(duel_id: str):
+    kb = InlineKeyboardBuilder()
+    kb.button(text="⚔️ Принять", callback_data=f"duel_accept:{duel_id}")
+    kb.button(text="❌ Отказаться", callback_data=f"duel_decline:{duel_id}")
+    kb.adjust(2)
+    return kb.as_markup()
+
+
+def fight_kb(duel_id: str):
+    kb = InlineKeyboardBuilder()
+    kb.button(text="👊 Атака", callback_data=f"fight_atk:{duel_id}")
+    kb.button(text="🛡 Защита", callback_data=f"fight_def:{duel_id}")
+    kb.adjust(2)
+    return kb.as_markup()
+
+
+@dp.message(Command("duel"))
+async def cmd_duel(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
+    args = message.text.split()
+    target_id = None
+    if message.reply_to_message and message.reply_to_message.from_user:
+        target_id = message.reply_to_message.from_user.id
+    elif len(args) >= 2:
+        try:
+            target_id = int(args[1])
+        except Exception:
+            await message.answer("Неверный ID.")
+            return
+    else:
+        await message.answer(
+            "⚔️ <b>Дуэль</b>\n\n"
+            "Использование: <code>/duel &lt;id игрока&gt;</code>\n"
+            "Или ответь на его сообщение: <code>/duel</code>\n\n"
+            f"Твой ID: <code>{uid}</code>"
         )
-    lines.append("\nВыставить: <code>/sellnft &lt;номер&gt; &lt;цена&gt;</code>")
-    await message.answer("\n".join(lines))
+        return
+
+    if target_id == uid:
+        await message.answer("Нельзя вызвать самого себя.")
+        return
+    if target_id in _invites:
+        await message.answer("У этого игрока уже есть активное приглашение.")
+        return
+
+    target_p = await get_profile(target_id)
+    if not target_p.get("name"):
+        await message.answer("Игрок не найден (он ещё не запускал бота).")
+        return
+
+    p = await get_profile(uid)
+    stake = duel_stake(p, target_p)
+    if int(p.get("irises", 0)) < stake:
+        await message.answer(f"Нужно минимум {fmt_int(stake)}🍬 для ставки.")
+        return
+    if int(target_p.get("irises", 0)) < stake:
+        await message.answer(f"У соперника меньше {fmt_int(stake)}🍬 — ставка невозможна.")
+        return
+
+    duel_id = _duel_id()
+    _duels[duel_id] = {
+        "id": duel_id,
+        "p1": uid, "p2": target_id,
+        "stake": stake,
+        "created": time.time(),
+        "status": "pending",
+        "hp1": calc_hp(p), "hp2": calc_hp(target_p),
+        "turn": uid,
+        "log": [],
+    }
+    _invites[target_id] = (uid, duel_id, stake)
+
+    await message.answer(
+        f"⚔️ <b>Вызов отправлен!</b>\n\n"
+        f"👤 Соперник: <b>{target_p.get('name')}</b> (ID <code>{target_id}</code>)\n"
+        f"💰 Ставка: <b>{fmt_int(stake)}🍬</b>\n"
+        f"❤️ Твой HP: <b>{calc_hp(p)}</b>\n"
+        f"❤️ Его HP: <b>{calc_hp(target_p)}</b>\n\n"
+        f"Ждём ответа…"
+    )
+
+    try:
+        await bot.send_message(
+            target_id,
+            f"⚔️ <b>Вас вызывают на дуэль!</b>\n\n"
+            f"👤 Соперник: <b>{p.get('name')}</b> (ID <code>{uid}</code>)\n"
+            f"💰 Ставка: <b>{fmt_int(stake)}🍬</b>\n"
+            f"❤️ Твой HP: <b>{calc_hp(target_p)}</b>\n"
+            f"❤️ Его HP: <b>{calc_hp(p)}</b>\n\n"
+            f"Принять вызов?",
+            reply_markup=duel_intro_kb(duel_id),
+        )
+    except Exception:
+        await message.answer("Не удалось отправить вызов (соперник не запускал бота или заблокировал).")
+        _duels.pop(duel_id, None)
+        _invites.pop(target_id, None)
+
+
+@dp.callback_query(F.data.startswith("duel_decline:"))
+async def cb_duel_decline(call: CallbackQuery):
+    duel_id = call.data.split(":")[1]
+    d = _duels.pop(duel_id, None)
+    if d:
+        _invites.pop(d["p2"], None)
+    await call.message.edit_text("❌ Вызов отклонён.")
+    await call.answer("Отклонено")
+
+
+@dp.callback_query(F.data.startswith("duel_accept:"))
+async def cb_duel_accept(call: CallbackQuery):
+    duel_id = call.data.split(":")[1]
+    d = _duels.get(duel_id)
+    if not d or d["status"] != "pending":
+        await call.answer("Дуэль уже недоступна", show_alert=True)
+        return
+    if call.from_user.id != d["p2"]:
+        await call.answer("Это не твой вызов", show_alert=True)
+        return
+
+    d["status"] = "fight"
+    _invites.pop(d["p2"], None)
+    _fights[duel_id] = d
+    d["turn"] = d["p1"]
+    d["log"] = []
+
+    await call.message.edit_text(
+        f"⚔️ <b>Дуэль началась!</b>\n\n"
+        f"💰 Ставка: <b>{fmt_int(d['stake'])}🍬</b>\n"
+        f"❤️ {await _name(d['p1'])}: <b>{d['hp1']}</b>\n"
+        f"❤️ {await _name(d['p2'])}: <b>{d['hp2']}</b>\n\n"
+        f"Ход: <b>{await _name(d['turn'])}</b>"
+    )
+    await call.answer("Дуэль началась!")
+    await _send_turn(d)
+
+
+async def _name(uid: int) -> str:
+    p = await get_profile(uid)
+    return p.get("name", "Игрок")
+
+
+async def _send_turn(d: dict):
+    uid = d["turn"]
+    await bot.send_message(
+        uid,
+        f"⚔️ <b>Твой ход!</b>\n\n"
+        f"❤️ Твой HP: <b>{d['hp1'] if uid == d['p1'] else d['hp2']}</b>\n"
+        f"❤️ HP соперника: <b>{d['hp2'] if uid == d['p1'] else d['hp1']}</b>\n\n"
+        f"Выбери действие:",
+        reply_markup=fight_kb(d["id"]),
+    )
+
+
+@dp.callback_query(F.data.startswith("fight_atk:"))
+async def cb_fight_atk(call: CallbackQuery):
+    await _handle_fight_action(call, "atk")
+
+
+@dp.callback_query(F.data.startswith("fight_def:"))
+async def cb_fight_def(call: CallbackQuery):
+    await _handle_fight_action(call, "def")
+
+
+async def _handle_fight_action(call: CallbackQuery, action: str):
+    duel_id = call.data.split(":")[1]
+    d = _fights.get(duel_id)
+    if not d:
+        await call.answer("Бой уже завершён", show_alert=True)
+        return
+    if call.from_user.id != d["turn"]:
+        await call.answer("Сейчас не твой ход", show_alert=True)
+        return
+
+    attacker_id = d["turn"]
+    defender_id = d["p2"] if attacker_id == d["p1"] else d["p1"]
+    attacker = await get_profile(attacker_id)
+    defender = await get_profile(defender_id)
+
+    atk_key = "hp1" if attacker_id == d["p1"] else "hp2"
+    def_key = "hp1" if defender_id == d["p1"] else "hp2"
+
+    if random.random() < calc_dodge(defender):
+        text = f"💨 <b>{defender.get('name')}</b> уклонился!"
+    else:
+        base = calc_atk(attacker)
+        dmg = base - calc_def(defender)
+        dmg = max(1, dmg)
+        if action == "def":
+            dmg = max(1, dmg // 2)
+        crit = random.random() < calc_crit(attacker)
+        if crit:
+            dmg *= 2
+        hp_def = max(0, d[def_key] - dmg)
+        d[def_key] = hp_def
+        text = f"👊 <b>{attacker.get('name')}</b> наносит <b>{dmg}</b> урона"
+        if crit:
+            text += " 💥 <b>КРИТ!</b>"
+
+    await call.message.edit_text(
+        f"⚔️ <b>Дуэль</b> (ставка {fmt_int(d['stake'])}🍬)\n\n"
+        f"{text}\n\n"
+        f"❤️ {attacker.get('name')}: <b>{d[atk_key]}</b>\n"
+        f"❤️ {defender.get('name')}: <b>{d[def_key]}</b>"
+    )
+    await call.answer()
+
+    if d[def_key] <= 0:
+        await _finish_duel(d, winner=attacker_id)
+        return
+
+    d["turn"] = defender_id
+    await _send_turn(d)
+
+
+async def _finish_duel(d: dict, winner: int):
+    _fights.pop(d["id"], None)
+    _duels.pop(d["id"], None)
+
+    loser = d["p2"] if winner == d["p1"] else d["p1"]
+    stake = int(d["stake"])
+
+    async with _data_lock:
+        data = _load_raw()
+        wp = _clean_profile(data.get(str(winner)))
+        lp = _clean_profile(data.get(str(loser)))
+        wp["irises"] = int(wp.get("irises", 0)) + stake
+        lp["irises"] = max(0, int(lp.get("irises", 0)) - stake)
+        wp["wins"] = int(wp.get("wins", 0)) + 1
+        lp["losses"] = int(lp.get("losses", 0)) + 1
+        wp["turnover"] = round(float(wp.get("turnover", 0)) + stake * 0.5, 2)
+        data[str(winner)] = wp
+        data[str(loser)] = lp
+        _save_raw(data)
+
+    w_name = wp.get("name", "Игрок")
+    l_name = lp.get("name", "Игрок")
+    for uid in (winner, loser):
+        try:
+            if uid == winner:
+                await bot.send_message(
+                    uid,
+                    f"🏆 <b>ПОБЕДА!</b>\n\n"
+                    f"Ты победил <b>{l_name}</b> и забрал <b>{fmt_int(stake)}🍬</b>.\n"
+                    f"🍬 Баланс: <b>{fmt_int(wp.get('irises', 0))}</b>"
+                )
+            else:
+                await bot.send_message(
+                    uid,
+                    f"💀 <b>Поражение…</b>\n\n"
+                    f"Ты проиграл <b>{w_name}</b> и потерял <b>{fmt_int(stake)}🍬</b>.\n"
+                    f"🍬 Баланс: <b>{fmt_int(lp.get('irises', 0))}</b>"
+                )
+        except Exception:
+            pass
 
 
 # ─── КОМАНДЫ ────────────────────────────────────────────────
@@ -773,22 +684,38 @@ async def cmd_start(message: Message):
     uid = message.from_user.id
     await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     p = await get_profile(uid)
+
+    parts = message.text.split(maxsplit=1)
+    payload = parts[1].strip() if len(parts) > 1 else ""
+    if payload == "shop":
+        await message.answer(shop_text(p), reply_markup=shop_kb(p))
+        return
+    if payload == "duel":
+        await message.answer(
+            "⚔️ <b>Дуэль</b>\n\n"
+            "Чтобы вызвать игрока:\n"
+            "• <code>/duel &lt;ID&gt;</code> — по ID\n"
+            "• или ответь на его сообщение: <code>/duel</code>\n\n"
+            f"Свой ID: <code>{uid}</code>"
+        )
+        return
+
     lines = [
         "🍬 <b>Iriski</b>",
         "━━━━━━━━━━━━━━",
-        f"👤 <b>{p.get('name')}</b>",
+        f"👤 <b>{p.get('name')}</b>  ·  ID <code>{uid}</code>",
         f"🍬 Баланс: <b>{fmt_int(p.get('irises', 0))}</b>",
-        f"📈 Оборот: <b>{fmt_f(p.get('turnover', 0))}🍬</b>",
-        f"🎒 NFT: <b>{len(p.get('inventory', []))}</b>",
+        f"❤️ HP: <b>{calc_hp(p)}</b>  ·  👊 Атака: <b>{calc_atk(p)}</b>  ·  🛡 Защита: <b>{calc_def(p)}</b>",
+        f"🏆 Побед: <b>{p.get('wins', 0)}</b>  ·  💀 Поражений: <b>{p.get('losses', 0)}</b>",
     ]
     if bonus_available(p):
         lines.append("🎁 Бонус доступен — /bonus")
     else:
         lines.append(f"⏳ Бонус через {fmt_time(bonus_left(p))}")
     lines.append("")
-    lines.append("/bonus — забрать ириски (каждые 2 мин)")
-    lines.append("/market — NFT-маркет")
-    lines.append("/inv — инвентарь")
+    lines.append("/bonus — забрать ириски")
+    lines.append("/shop — магазин прокачки")
+    lines.append("/duel — вызвать на дуэль")
     lines.append("/top — таблица лидеров")
     lines.append("/help — помощь")
     await message.answer("\n".join(lines))
@@ -831,35 +758,30 @@ async def cmd_top(message: Message):
         message.from_user.username,
     )
     data = _load_raw()
-    irises = []
-    turnovers = []
+    players = []
     for k, v in data.items():
         if isinstance(v, dict) and not k.startswith("_") and "irises" in v:
-            name = v.get("name", "Игрок")
-            irises.append((name, int(v.get("irises", 0))))
-            turnovers.append((name, float(v.get("turnover", 0.0))))
-    if not irises:
+            players.append({
+                "name": v.get("name", "Игрок"),
+                "irises": int(v.get("irises", 0)),
+                "wins": int(v.get("wins", 0)),
+                "losses": int(v.get("losses", 0)),
+            })
+    if not players:
         await message.answer("🏆 Пока пусто")
         return
-    irises.sort(key=lambda x: x[1], reverse=True)
-    turnovers.sort(key=lambda x: x[1], reverse=True)
-
-    def render(raw, mode):
-        medals = ["🥇", "🥈", "🥉"]
-        lines = []
-        for i, (name, val) in enumerate(raw[:10], start=1):
-            place = medals[i - 1] if i <= 3 else f"{i}."
-            short = (name or "Игрок")[:16]
-            if mode == "irises":
-                lines.append(f"{place} <b>{short}</b> — <b>{fmt_int(val)}🍬</b>")
-            else:
-                lines.append(f"{place} <b>{short}</b> — <b>{fmt_f(val)}🍬</b>")
-        return "<blockquote>" + "\n".join(lines) + "</blockquote>"
-
+    players.sort(key=lambda x: x["irises"], reverse=True)
+    medals = ["🥇", "🥈", "🥉"]
+    lines = []
+    for i, pl in enumerate(players[:10], start=1):
+        place = medals[i - 1] if i <= 3 else f"{i}."
+        lines.append(
+            f"{place} <b>{pl['name'][:16]}</b> — <b>{fmt_int(pl['irises'])}🍬</b>  "
+            f"({pl['wins']}W/{pl['losses']}L)"
+        )
     await message.answer(
-        f"🏆 <b>Таблица лидеров</b>\n\n"
-        f"🍬 <b>По ирискам</b>\n{render(irises, 'irises')}\n\n"
-        f"📈 <b>По обороту</b>\n{render(turnovers, 'turnover')}"
+        "🏆 <b>Таблица лидеров</b>\n\n"
+        + "<blockquote>" + "\n".join(lines) + "</blockquote>"
     )
 
 
@@ -869,15 +791,11 @@ async def cmd_help(message: Message):
         "<b>Команды:</b>\n"
         "/start — профиль\n"
         "/bonus — собрать ириски (каждые 2 мин)\n"
-        "/market — NFT-маркет\n"
-        "/buy &lt;id&gt; — купить лот\n"
-        "/sellnft &lt;номер&gt; &lt;цена&gt; — выставить NFT\n"
-        "/inv — инвентарь\n"
+        "/shop — магазин прокачки навыков\n"
+        "/duel &lt;id&gt; — вызвать на дуэль (или reply)\n"
         "/top — таблица лидеров\n"
         "/help — помощь"
     )
-    if message.from_user.id in ADMIN_IDS:
-        text += "\n\n<b>Админ:</b>\n/marketadmin — управление NFT-маркетом"
     await message.answer(text)
 
 
@@ -889,12 +807,10 @@ async def on_startup():
     await bot.set_my_commands([
         BotCommand(command="start", description="Профиль"),
         BotCommand(command="bonus", description="Собрать ириски"),
-        BotCommand(command="market", description="NFT-маркет"),
-        BotCommand(command="sellnft", description="Выставить NFT"),
-        BotCommand(command="inv", description="Инвентарь"),
+        BotCommand(command="shop", description="Магазин прокачки"),
+        BotCommand(command="duel", description="Вызвать на дуэль"),
         BotCommand(command="top", description="Таблица лидеров"),
         BotCommand(command="help", description="Помощь"),
-        BotCommand(command="marketadmin", description="NFT-маркет (админ)"),
     ])
 
 
