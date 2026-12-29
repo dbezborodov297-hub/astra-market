@@ -1,14 +1,17 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "irises": 96,
-    "bonus_last": 1798542814.595563,
-    "bonus_next": 1798542934.5955632,
+    "irises": 105,
+    "bonus_last": 1798547346.6196768,
+    "bonus_next": 1798547466.619678,
     "inventory": [],
     "turnover": 0.0
   },
   "_users": {
-    "8907438590": "Вarkichn"
+    "8907438590": {
+      "name": "Вarkichn",
+      "username": "Darkwqqw"
+    }
   },
   "_market": [
     {
