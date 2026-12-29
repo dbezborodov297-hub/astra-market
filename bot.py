@@ -19,7 +19,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9170337350:AAGrnh9sVDJKR-5_M-2uBvqEB4EE47BopkY"
+BOT_TOKEN = "9170337350:AAG8bFiqyrF2mOyiL4GGu20pC2fDf9_E57A"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -69,6 +69,7 @@ async def git_pull_data():
 
 async def export_leaderboard():
     data = _load_raw()
+    users = data.get("_users") or {}
     rows = []
     for k, v in data.items():
         if isinstance(v, dict) and not k.startswith("_") and "irises" in v:
@@ -76,9 +77,11 @@ async def export_leaderboard():
                 uid_int = int(k)
             except Exception:
                 uid_int = None
+            u = users.get(k) or {}
             rows.append({
                 "id": uid_int,
                 "name": v.get("name", "Игрок"),
+                "username": u.get("username") or "",
                 "irises": int(v.get("irises", 0)),
                 "turnover": round(float(v.get("turnover", 0)), 2),
                 "nft_count": len(v.get("inventory", [])) if isinstance(v.get("inventory"), list) else 0,
@@ -118,10 +121,10 @@ async def git_commit_data(force: bool = False):
 
 async def periodic_git_sync():
     while True:
-        await asyncio.sleep(180)
+        await asyncio.sleep(30)
         try:
             await git_pull_data()
-            await git_commit_data(force=True)
+            await git_commit_data(force=False)
         except Exception as e:
             print("periodic_git_sync error:", e)
 
@@ -245,7 +248,7 @@ async def remove_nft_from_inventory(uid: int, idx: int):
         return item
 
 
-async def register_user(user_id: int, name: str):
+async def register_user(user_id: int, name: str, username: str = None):
     async with _data_lock:
         data = _load_raw()
         key = str(user_id)
@@ -256,7 +259,11 @@ async def register_user(user_id: int, name: str):
         users = data.get("_users")
         if not isinstance(users, dict):
             users = {}
-        users[key] = name or p.get("name", "Игрок")
+        prev = users.get(key) if isinstance(users.get(key), dict) else {}
+        users[key] = {
+            "name": name or p.get("name", "Игрок"),
+            "username": (username if username is not None else prev.get("username", "")) or "",
+        }
         data["_users"] = users
         _save_raw(data)
 
@@ -397,7 +404,11 @@ def market_text(items: list) -> str:
 
 @dp.message(Command("market"))
 async def cmd_market(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    await register_user(
+        message.from_user.id,
+        message.from_user.first_name or "Игрок",
+        message.from_user.username,
+    )
     await message.answer(market_text(_get_market()))
 
 
@@ -413,7 +424,11 @@ async def cmd_buy(message: Message):
         await message.answer("Лот не найден.")
         return
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
+    seller_id = it.get("seller_id")
+    if seller_id and int(seller_id) == int(uid):
+        await message.answer("Нельзя купить свой же лот.")
+        return
     price = int(it.get("price", 0))
     bal = await get_irises(uid)
     if bal < price:
@@ -426,7 +441,6 @@ async def cmd_buy(message: Message):
         "slug": it["slug"],
         "sell": int(it.get("value", price)),
     })
-    seller_id = it.get("seller_id")
     if seller_id and int(seller_id) > 0:
         await change_irises(int(seller_id), price)
     _market_remove_by_id(item_id)
@@ -455,7 +469,7 @@ async def cmd_sellnft(message: Message):
         await message.answer("Цена должна быть больше 0")
         return
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     p = await get_profile(uid)
     inv = p.get("inventory", [])
     if idx < 0 or idx >= len(inv):
@@ -733,55 +747,11 @@ async def msg_market_numbers(message: Message):
         return
 
 
-@dp.message(F.text.regexp(r"^[+-]?\d+$"))
-async def msg_sell_price(message: Message):
-    uid = message.from_user.id
-    d = market_drafts.get(uid)
-    if not d or d.get("mode") != "sell_price":
-        return
-    try:
-        price = int(message.text)
-    except Exception:
-        return
-    if price < 1:
-        await message.answer("Минимум 1🍬")
-        return
-    idx = int(d.get("idx", -1))
-    p = await get_profile(uid)
-    inv = p.get("inventory", [])
-    if idx < 0 or idx >= len(inv):
-        market_drafts.pop(uid, None)
-        await message.answer("NFT не найден.")
-        return
-    item = inv[idx]
-    await remove_nft_from_inventory(uid, idx)
-    m_item = {
-        "id": _market_next_id(),
-        "name": item["name"],
-        "slug": item["slug"],
-        "image": nft_image_url(item["slug"]),
-        "link": nft_link(item["slug"]),
-        "price": price,
-        "value": int(item.get("sell", price)),
-        "seller_id": uid,
-        "seller_name": message.from_user.first_name or "Игрок",
-        "created_at": int(time.time()),
-    }
-    _market_add(m_item)
-    market_drafts.pop(uid, None)
-    await message.answer(
-        f"🛍 <b>Лот выставлен!</b>\n"
-        f"🎁 <b>{item['name']}</b>\n"
-        f"🔗 {m_item['link']}\n"
-        f"💰 {fmt_int(price)}🍬"
-    )
-
-
 # ─── ИНВЕНТАРЬ ──────────────────────────────────────────────
 @dp.message(Command("inv"))
 async def cmd_inv(message: Message):
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     p = await get_profile(uid)
     inv = p.get("inventory", [])
     if not inv:
@@ -801,7 +771,7 @@ async def cmd_inv(message: Message):
 @dp.message(CommandStart())
 async def cmd_start(message: Message):
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
     p = await get_profile(uid)
     lines = [
         "🍬 <b>Iriski</b>",
@@ -827,20 +797,24 @@ async def cmd_start(message: Message):
 @dp.message(Command("bonus"))
 async def cmd_bonus(message: Message):
     uid = message.from_user.id
-    await register_user(uid, message.from_user.first_name or "Игрок")
-    p = await get_profile(uid)
-    if not bonus_available(p):
-        await message.answer(
-            f"🍬 Фарм ещё не готов.\nОсталось: <b>{fmt_time(bonus_left(p))}</b>\n"
-            f"🍬 Баланс: <b>{fmt_int(p.get('irises', 0))}</b>"
-        )
-        return
-    amount = random.randint(BONUS_MIN_AMOUNT, BONUS_MAX_AMOUNT)
-    next_delay = random.randint(BONUS_MIN_SEC, BONUS_MAX_SEC)
-    p["bonus_last"] = time.time()
-    p["bonus_next"] = time.time() + next_delay
-    p["irises"] = int(p.get("irises", 0)) + amount
-    await set_profile(uid, p)
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
+    async with _data_lock:
+        data = _load_raw()
+        p = _clean_profile(data.get(str(uid)))
+        if time.time() < int(p.get("bonus_next", 0)):
+            left = int(int(p.get("bonus_next", 0)) - time.time())
+            await message.answer(
+                f"🍬 Фарм ещё не готов.\nОсталось: <b>{fmt_time(left)}</b>\n"
+                f"🍬 Баланс: <b>{fmt_int(p.get('irises', 0))}</b>"
+            )
+            return
+        amount = random.randint(BONUS_MIN_AMOUNT, BONUS_MAX_AMOUNT)
+        next_delay = random.randint(BONUS_MIN_SEC, BONUS_MAX_SEC)
+        p["bonus_last"] = time.time()
+        p["bonus_next"] = time.time() + next_delay
+        p["irises"] = int(p.get("irises", 0)) + amount
+        data[str(uid)] = p
+        _save_raw(data)
     await message.answer(
         f"🍬 <b>Ириски собраны!</b>\n\n"
         f"+{amount}🍬\n"
@@ -851,7 +825,11 @@ async def cmd_bonus(message: Message):
 
 @dp.message(Command("top"))
 async def cmd_top(message: Message):
-    await register_user(message.from_user.id, message.from_user.first_name or "Игрок")
+    await register_user(
+        message.from_user.id,
+        message.from_user.first_name or "Игрок",
+        message.from_user.username,
+    )
     data = _load_raw()
     irises = []
     turnovers = []
@@ -937,7 +915,7 @@ async def main():
             await dp.stop_polling()
         except Exception:
             pass
-        await git_commit_data(force=True)
+        await git_commit_data(force=False)
 
 
 if __name__ == "__main__":
