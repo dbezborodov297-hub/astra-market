@@ -535,10 +535,9 @@
     }catch(e){}
   }
 
-  const LEADERBOARD_URL = "leaderboard.json";
+  const LEADERBOARD_BASE = "leaderboard.json";
   const el = (id)=>document.getElementById(id);
 
-  /* ─── Демо-режим выключен ─────────────── */
   const USE_DEMO = false;
 
   function fmtInt(n){
@@ -677,7 +676,8 @@
 
   async function loadLeaderboard(){
     try{
-      const res = await fetch(LEADERBOARD_URL, {cache:"no-store"});
+      const url = LEADERBOARD_BASE + "?v=" + Date.now();
+      const res = await fetch(url, {cache:"no-store"});
       if (!res.ok) throw new Error("HTTP "+res.status);
       const data = await res.json();
       const rows = Array.isArray(data) ? data : (data.rows||[]);
@@ -694,9 +694,22 @@
       }
     }catch(e){
       console.warn("leaderboard load error", e);
-      el("leaderboard").innerHTML = '<div class="empty">Не удалось загрузить таблицу</div>';
+      if (!el("leaderboard").querySelector(".lb-row")){
+        el("leaderboard").innerHTML = '<div class="empty">Не удалось загрузить таблицу</div>';
+      }
     }
   }
+
+  let lbTimer = null;
+  function startLbPolling(){
+    if (lbTimer) clearInterval(lbTimer);
+    lbTimer = setInterval(()=>{
+      if (document.visibilityState === "visible") loadLeaderboard();
+    }, 20000);
+  }
+  document.addEventListener("visibilitychange", ()=>{
+    if (document.visibilityState === "visible") loadLeaderboard();
+  });
 
   el("playBtn").addEventListener("click", ()=>{
     if (tg && tg.close) tg.close(); else history.back();
@@ -731,6 +744,7 @@
 
   setProfileAvatar();
   loadLeaderboard();
+  startLbPolling();
 })();
 </script>
 </body>
