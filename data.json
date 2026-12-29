@@ -1,9 +1,9 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "irises": 101,
-    "bonus_last": 1798547542.9233952,
-    "bonus_next": 1798547662.9233959,
+    "irises": 106,
+    "bonus_last": 1798554513.552128,
+    "bonus_next": 1798554633.5521283,
     "inventory": [
       {
         "name": "PartySparkler #49123",
@@ -11,7 +11,14 @@
         "sell": 9
       }
     ],
-    "turnover": 9.0
+    "turnover": 9.0,
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "crit": 0,
+    "dodge": 0,
+    "wins": 0,
+    "losses": 0
   },
   "_users": {
     "8907438590": {
