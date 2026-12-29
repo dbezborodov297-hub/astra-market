@@ -19,7 +19,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9170337350:AAFW0rvp1q5Gt2Qn7xD0G6jeecFKgfPKGc4"
+BOT_TOKEN = "9170337350:AAGrnh9sVDJKR-5_M-2uBvqEB4EE47BopkY"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 # ⬇⬇⬇ ВПИШИ СВОЙ TELEGRAM ID ⬇⬇⬇
@@ -34,8 +34,9 @@ dp = Dispatcher()
 DATA_FILE = "data.json"
 LEADERBOARD_FILE = "leaderboard.json"
 
-BONUS_MIN_SEC = 20 * 60
-BONUS_MAX_SEC = 30 * 60
+# ─── ФАРМ: каждые 2 минуты ────────────────────────────────
+BONUS_MIN_SEC = 2 * 60
+BONUS_MAX_SEC = 2 * 60
 BONUS_MIN_AMOUNT = 5
 BONUS_MAX_AMOUNT = 15
 START_IRISKI_MIN = 30
@@ -386,8 +387,9 @@ def market_text(items: list) -> str:
     lines = ["🛍 <b>NFT-маркет</b>\n"]
     for it in items[:15]:
         lines.append(
-            f"• <b>{it['name']}</b> — <b>{fmt_int(it['price'])}🍬</b> "
-            f"· <code>{it['id']}</code>"
+            f"• <b>{it['name']}</b> — <b>{fmt_int(it['price'])}🍬</b>\n"
+            f"  🔗 {it.get('link') or nft_link(it['slug'])}\n"
+            f"  🆔 <code>{it['id']}</code>"
         )
     lines.append("\nКупить: <code>/buy &lt;id&gt;</code>")
     return "\n".join(lines)
@@ -429,7 +431,11 @@ async def cmd_buy(message: Message):
         await change_irises(int(seller_id), price)
     _market_remove_by_id(item_id)
     await message.answer(
-        f"✅ Куплено!\n🎁 <b>{it['name']}</b>\n💰 Цена: <b>{fmt_int(price)}🍬</b>\nВ инвентаре: /inv"
+        f"✅ Куплено!\n"
+        f"🎁 <b>{it['name']}</b>\n"
+        f"🔗 {it.get('link') or nft_link(it['slug'])}\n"
+        f"💰 Цена: <b>{fmt_int(price)}🍬</b>\n"
+        f"В инвентаре: /inv"
     )
 
 
@@ -473,6 +479,7 @@ async def cmd_sellnft(message: Message):
     await message.answer(
         f"🛍 <b>Лот выставлен!</b>\n\n"
         f"🎁 <b>{item['name']}</b>\n"
+        f"🔗 {m_item['link']}\n"
         f"💰 Цена: <b>{fmt_int(price)}🍬</b>\n"
         f"🆔 <code>{m_item['id']}</code>"
     )
@@ -542,8 +549,9 @@ async def cb_am_list(call: CallbackQuery):
     kb = InlineKeyboardBuilder()
     for it in items[:20]:
         lines.append(
-            f"• <b>{it['name']}</b> — <b>{fmt_int(it['price'])}🍬</b> "
-            f"(<code>{it['id']}</code>)"
+            f"• <b>{it['name']}</b> — <b>{fmt_int(it['price'])}🍬</b>\n"
+            f"  🔗 {it.get('link') or nft_link(it['slug'])}\n"
+            f"  🆔 <code>{it['id']}</code>"
         )
         kb.button(text=f"⚙️ {it['name']}", callback_data=f"am_edit:{it['id']}")
     kb.adjust(1)
@@ -569,7 +577,10 @@ async def cb_am_edit(call: CallbackQuery):
     kb.button(text="🗑 Удалить", callback_data=f"am_del:{item_id}")
     kb.adjust(2, 1, 1, 1)
     await call.message.edit_text(
-        f"⚙️ <b>{it['name']}</b>\n💰 Цена: <b>{fmt_int(it['price'])}🍬</b>\n🆔 <code>{item_id}</code>",
+        f"⚙️ <b>{it['name']}</b>\n"
+        f"🔗 {it.get('link') or nft_link(it['slug'])}\n"
+        f"💰 Цена: <b>{fmt_int(it['price'])}🍬</b>\n"
+        f"🆔 <code>{item_id}</code>",
         reply_markup=kb.as_markup(),
     )
     await call.answer()
@@ -650,8 +661,13 @@ async def msg_mkt_nft_link(message: Message):
         return
     d["slug"] = slug
     d["name"] = name
+    d["link"] = nft_link(slug)
     d["mode"] = "wait_price"
-    await message.answer(f"✅ NFT: <b>{name}</b>\n💰 Введи цену в 🍬:")
+    await message.answer(
+        f"✅ NFT: <b>{name}</b>\n"
+        f"🔗 {d['link']}\n"
+        f"💰 Введи цену в 🍬:"
+    )
 
 
 @dp.message(F.text.regexp(r"^[+-]?\d+$"))
@@ -675,7 +691,7 @@ async def msg_market_numbers(message: Message):
             "name": d.get("name") or "NFT",
             "slug": d["slug"],
             "image": nft_image_url(d["slug"]),
-            "link": nft_link(d["slug"]),
+            "link": d.get("link") or nft_link(d["slug"]),
             "price": price,
             "value": price,
             "seller_id": None,
@@ -685,7 +701,10 @@ async def msg_market_numbers(message: Message):
         _market_add(item)
         market_drafts.pop(uid, None)
         await message.answer(
-            f"✅ Лот добавлен!\n🎁 <b>{item['name']}</b>\n💰 {fmt_int(price)}🍬"
+            f"✅ Лот добавлен!\n"
+            f"🎁 <b>{item['name']}</b>\n"
+            f"🔗 {item['link']}\n"
+            f"💰 {fmt_int(price)}🍬"
         )
         return
 
@@ -751,7 +770,10 @@ async def msg_sell_price(message: Message):
     _market_add(m_item)
     market_drafts.pop(uid, None)
     await message.answer(
-        f"🛍 <b>Лот выставлен!</b>\n🎁 <b>{item['name']}</b>\n💰 {fmt_int(price)}🍬"
+        f"🛍 <b>Лот выставлен!</b>\n"
+        f"🎁 <b>{item['name']}</b>\n"
+        f"🔗 {m_item['link']}\n"
+        f"💰 {fmt_int(price)}🍬"
     )
 
 
@@ -767,7 +789,10 @@ async def cmd_inv(message: Message):
         return
     lines = ["🎒 <b>Инвентарь</b>\n"]
     for i, item in enumerate(inv[:15]):
-        lines.append(f"{i+1}. <b>{item['name']}</b> — {fmt_int(item['sell'])}🍬")
+        lines.append(
+            f"{i+1}. <b>{item['name']}</b> — {fmt_int(item['sell'])}🍬\n"
+            f"   🔗 {nft_link(item['slug'])}"
+        )
     lines.append("\nВыставить: <code>/sellnft &lt;номер&gt; &lt;цена&gt;</code>")
     await message.answer("\n".join(lines))
 
@@ -791,7 +816,7 @@ async def cmd_start(message: Message):
     else:
         lines.append(f"⏳ Бонус через {fmt_time(bonus_left(p))}")
     lines.append("")
-    lines.append("/bonus — забрать ириски")
+    lines.append("/bonus — забрать ириски (каждые 2 мин)")
     lines.append("/market — NFT-маркет")
     lines.append("/inv — инвентарь")
     lines.append("/top — таблица лидеров")
@@ -806,7 +831,7 @@ async def cmd_bonus(message: Message):
     p = await get_profile(uid)
     if not bonus_available(p):
         await message.answer(
-            f"🍬 Бонус ещё не готов.\nОсталось: <b>{fmt_time(bonus_left(p))}</b>\n"
+            f"🍬 Фарм ещё не готов.\nОсталось: <b>{fmt_time(bonus_left(p))}</b>\n"
             f"🍬 Баланс: <b>{fmt_int(p.get('irises', 0))}</b>"
         )
         return
@@ -817,10 +842,10 @@ async def cmd_bonus(message: Message):
     p["irises"] = int(p.get("irises", 0)) + amount
     await set_profile(uid, p)
     await message.answer(
-        f"🍬 <b>Бонус получен!</b>\n\n"
+        f"🍬 <b>Ириски собраны!</b>\n\n"
         f"+{amount}🍬\n"
         f"🍬 Баланс: <b>{fmt_int(p['irises'])}</b>\n"
-        f"Следующий через <b>{fmt_time(next_delay)}</b>"
+        f"Следующий фарм через <b>{fmt_time(next_delay)}</b>"
     )
 
 
@@ -865,7 +890,7 @@ async def cmd_help(message: Message):
     text = (
         "<b>Команды:</b>\n"
         "/start — профиль\n"
-        "/bonus — забрать ириски\n"
+        "/bonus — собрать ириски (каждые 2 мин)\n"
         "/market — NFT-маркет\n"
         "/buy &lt;id&gt; — купить лот\n"
         "/sellnft &lt;номер&gt; &lt;цена&gt; — выставить NFT\n"
@@ -885,7 +910,7 @@ async def on_startup():
     )
     await bot.set_my_commands([
         BotCommand(command="start", description="Профиль"),
-        BotCommand(command="bonus", description="Забрать ириски"),
+        BotCommand(command="bonus", description="Собрать ириски"),
         BotCommand(command="market", description="NFT-маркет"),
         BotCommand(command="sellnft", description="Выставить NFT"),
         BotCommand(command="inv", description="Инвентарь"),
