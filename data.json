@@ -24,7 +24,25 @@
     "8907438590": {
       "name": "Вarkichn",
       "username": "Darkwqqw"
+    },
+    "7969734487": {
+      "name": "kosovaa",
+      "username": "kosovaa1"
     }
   },
-  "_market": []
+  "_market": [],
+  "7969734487": {
+    "name": "kosovaa",
+    "irises": 41,
+    "bonus_last": 1798554772.9890704,
+    "bonus_next": 1798554892.9890707,
+    "turnover": 0.0,
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "crit": 0,
+    "dodge": 0,
+    "wins": 0,
+    "losses": 0
+  }
 }
