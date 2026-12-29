@@ -1,11 +1,17 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "irises": 110,
+    "irises": 101,
     "bonus_last": 1798547542.9233952,
     "bonus_next": 1798547662.9233959,
-    "inventory": [],
-    "turnover": 0.0
+    "inventory": [
+      {
+        "name": "PartySparkler #49123",
+        "slug": "PartySparkler-49123",
+        "sell": 9
+      }
+    ],
+    "turnover": 9.0
   },
   "_users": {
     "8907438590": {
@@ -13,18 +19,5 @@
       "username": "Darkwqqw"
     }
   },
-  "_market": [
-    {
-      "id": "m1798479898_9501",
-      "name": "PartySparkler #49123",
-      "slug": "PartySparkler-49123",
-      "image": "https://nft.fragment.com/gift/partysparkler-49123.medium.jpg",
-      "link": "https://t.me/nft/PartySparkler-49123",
-      "price": 9,
-      "value": 9,
-      "seller_id": null,
-      "seller_name": "Магазин",
-      "created_at": 1798479898
-    }
-  ]
+  "_market": []
 }
