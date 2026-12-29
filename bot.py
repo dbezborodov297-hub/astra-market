@@ -19,7 +19,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9170337350:AAH7dUIb_fikKXdl2gPKBRodwp38zTnVi7c"
+BOT_TOKEN = "9170337350:AAEfNseWOdOFfwhAyuefQXiNByfH0gGlZc0"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 ADMIN_IDS = {8907438590}
@@ -45,6 +45,7 @@ _dirty = False
 _duels = {}
 _invites = {}
 _fights = {}
+_fight_locks = {}
 
 
 # ─── GIT ────────────────────────────────────────────────────
@@ -125,9 +126,16 @@ async def git_commit_data(force: bool = False):
         print("git_commit_data error:", e)
 
 
+async def sync_now():
+    try:
+        await git_commit_data(force=False)
+    except Exception as e:
+        print("sync_now error:", e)
+
+
 async def periodic_git_sync():
     while True:
-        await asyncio.sleep(30)
+        await asyncio.sleep(15)
         try:
             await git_pull_data()
             await git_commit_data(force=False)
@@ -277,10 +285,6 @@ def fmt_int(n) -> str:
     return f"{int(n):,}".replace(",", " ")
 
 
-def fmt_f(n) -> str:
-    return str(round(n * 100) / 100).replace(".", ",")
-
-
 def fmt_time(sec: int) -> str:
     sec = max(0, int(sec))
     h, rem = divmod(sec, 3600)
@@ -319,19 +323,23 @@ def calc_dodge(p: dict) -> float:
     return min(0.60, 0.03 + int(p.get("dodge", 0)) * 0.015)
 
 
-# ─── МАГАЗИН ────────────────────────────────────────────────
+# ─── МАГАЗИН (прокачка до 70) ──────────────────────────────
+SHOP_MAX_LEVEL = 70
+SHOP_PRICE_CAP = 500_000_000
+
 SHOP_ITEMS = {
-    "hp":    {"name": "❤️ Здоровье",   "desc": "+10 HP",           "base": 50,  "max": 20},
-    "atk":   {"name": "👊 Атака",      "desc": "+3 к урону",        "base": 60,  "max": 20},
-    "def":   {"name": "🛡 Защита",     "desc": "+2 к защите",       "base": 55,  "max": 20},
-    "crit":  {"name": "💥 Крит",       "desc": "+2% шанс крита",    "base": 80,  "max": 15},
-    "dodge": {"name": "💨 Уклонение",  "desc": "+1.5% шанс уклона", "base": 90,  "max": 15},
+    "hp":    {"name": "Здоровье",   "base": 50,  "max": SHOP_MAX_LEVEL},
+    "atk":   {"name": "Атака",      "base": 60,  "max": SHOP_MAX_LEVEL},
+    "def":   {"name": "Защита",     "base": 55,  "max": SHOP_MAX_LEVEL},
+    "crit":  {"name": "Крит",       "base": 80,  "max": SHOP_MAX_LEVEL},
+    "dodge": {"name": "Уклонение",  "base": 90,  "max": SHOP_MAX_LEVEL},
 }
 
 
 def shop_price(skill: str, current_level: int) -> int:
     base = SHOP_ITEMS[skill]["base"]
-    return int(base * (1.35 ** current_level))
+    price = int(base * (1.35 ** current_level))
+    return min(price, SHOP_PRICE_CAP)
 
 
 def shop_kb(profile: dict):
@@ -343,7 +351,7 @@ def shop_kb(profile: dict):
         else:
             price = shop_price(skill, lvl)
             kb.button(
-                text=f"{meta['name']} ({lvl}/{meta['max']}) — {fmt_int(price)}🍬",
+                text=f"{meta['name']} ({lvl}/{meta['max']}) — {fmt_int(price)}",
                 callback_data=f"shop_buy:{skill}",
             )
     kb.adjust(1)
@@ -352,13 +360,13 @@ def shop_kb(profile: dict):
 
 def shop_text(profile: dict) -> str:
     lines = [
-        "🛒 <b>Магазин прокачки</b>\n",
-        f"🍬 Баланс: <b>{fmt_int(profile.get('irises', 0))}</b>\n",
-        f"❤️ HP: <b>{calc_hp(profile)}</b>  (ур. {profile.get('hp', 0)}/{SHOP_ITEMS['hp']['max']})",
-        f"👊 Атака: <b>{calc_atk(profile)}</b>  (ур. {profile.get('atk', 0)}/{SHOP_ITEMS['atk']['max']})",
-        f"🛡 Защита: <b>{calc_def(profile)}</b>  (ур. {profile.get('def', 0)}/{SHOP_ITEMS['def']['max']})",
-        f"💥 Крит: <b>{int(calc_crit(profile)*100)}%</b>  (ур. {profile.get('crit', 0)}/{SHOP_ITEMS['crit']['max']})",
-        f"💨 Уклонение: <b>{int(calc_dodge(profile)*100)}%</b>  (ур. {profile.get('dodge', 0)}/{SHOP_ITEMS['dodge']['max']})",
+        "<b>Магазин прокачки</b>\n",
+        f"Баланс: <b>{fmt_int(profile.get('irises', 0))}</b>\n",
+        f"HP: <b>{calc_hp(profile)}</b>  (ур. {profile.get('hp', 0)}/{SHOP_ITEMS['hp']['max']})",
+        f"Атака: <b>{calc_atk(profile)}</b>  (ур. {profile.get('atk', 0)}/{SHOP_ITEMS['atk']['max']})",
+        f"Защита: <b>{calc_def(profile)}</b>  (ур. {profile.get('def', 0)}/{SHOP_ITEMS['def']['max']})",
+        f"Крит: <b>{int(calc_crit(profile)*100)}%</b>  (ур. {profile.get('crit', 0)}/{SHOP_ITEMS['crit']['max']})",
+        f"Уклонение: <b>{int(calc_dodge(profile)*100)}%</b>  (ур. {profile.get('dodge', 0)}/{SHOP_ITEMS['dodge']['max']})",
         "",
         "Выбери навык для прокачки:",
     ]
@@ -391,18 +399,19 @@ async def cb_shop_buy(call: CallbackQuery):
             return
         price = shop_price(skill, lvl)
         if int(p.get("irises", 0)) < price:
-            await call.answer(f"Недостаточно 🍬. Нужно {fmt_int(price)}", show_alert=True)
+            await call.answer(f"Недостаточно. Нужно {fmt_int(price)}", show_alert=True)
             return
         p["irises"] = int(p.get("irises", 0)) - price
         p[skill] = lvl + 1
         data[str(uid)] = p
         _save_raw(data)
 
-    await call.answer(f"✅ {meta['name']} → ур. {lvl + 1}")
+    await call.answer(f"{meta['name']} → ур. {lvl + 1}")
     try:
         await call.message.edit_text(shop_text(p), reply_markup=shop_kb(p))
     except Exception:
         pass
+    await sync_now()
 
 
 @dp.callback_query(F.data == "shop_noop")
@@ -423,18 +432,43 @@ def duel_stake(p1: dict, p2: dict) -> int:
 
 def duel_intro_kb(duel_id: str):
     kb = InlineKeyboardBuilder()
-    kb.button(text="⚔️ Принять", callback_data=f"duel_accept:{duel_id}")
-    kb.button(text="❌ Отказаться", callback_data=f"duel_decline:{duel_id}")
+    kb.button(text="Принять", callback_data=f"duel_accept:{duel_id}")
+    kb.button(text="Отказаться", callback_data=f"duel_decline:{duel_id}")
     kb.adjust(2)
     return kb.as_markup()
 
 
 def fight_kb(duel_id: str):
     kb = InlineKeyboardBuilder()
-    kb.button(text="👊 Атака", callback_data=f"fight_atk:{duel_id}")
-    kb.button(text="🛡 Защита", callback_data=f"fight_def:{duel_id}")
+    kb.button(text="Атака", callback_data=f"fight_atk:{duel_id}")
+    kb.button(text="Защита", callback_data=f"fight_def:{duel_id}")
     kb.adjust(2)
     return kb.as_markup()
+
+
+def fight_text(d: dict, last_text: str = "") -> str:
+    n1 = d.get("n1", "Игрок")
+    n2 = d.get("n2", "Игрок")
+    lines = [
+        f"<b>Дуэль</b> (ставка {fmt_int(d['stake'])})",
+    ]
+    if last_text:
+        lines.append("")
+        lines.append(last_text)
+    lines.append("")
+    lines.append(f"{n1}: <b>{d['hp1']}</b>")
+    lines.append(f"{n2}: <b>{d['hp2']}</b>")
+    lines.append("")
+    turn_name = n1 if d["turn"] == d["p1"] else n2
+    lines.append(f"Ход: <b>{turn_name}</b>")
+    return "\n".join(lines)
+
+
+async def _safe_clear_kb(msg: Message):
+    try:
+        await msg.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
 
 
 @dp.message(Command("duel"))
@@ -453,7 +487,7 @@ async def cmd_duel(message: Message):
             return
     else:
         await message.answer(
-            "⚔️ <b>Дуэль</b>\n\n"
+            "<b>Дуэль</b>\n\n"
             "Использование: <code>/duel &lt;id игрока&gt;</code>\n"
             "Или ответь на его сообщение: <code>/duel</code>\n\n"
             f"Твой ID: <code>{uid}</code>"
@@ -475,47 +509,50 @@ async def cmd_duel(message: Message):
     p = await get_profile(uid)
     stake = duel_stake(p, target_p)
     if int(p.get("irises", 0)) < stake:
-        await message.answer(f"Нужно минимум {fmt_int(stake)}🍬 для ставки.")
+        await message.answer(f"Нужно минимум {fmt_int(stake)} для ставки.")
         return
     if int(target_p.get("irises", 0)) < stake:
-        await message.answer(f"У соперника меньше {fmt_int(stake)}🍬 — ставка невозможна.")
+        await message.answer(f"У соперника меньше {fmt_int(stake)} — ставка невозможна.")
         return
 
     duel_id = _duel_id()
     _duels[duel_id] = {
         "id": duel_id,
         "p1": uid, "p2": target_id,
+        "n1": p.get("name", "Игрок"),
+        "n2": target_p.get("name", "Игрок"),
         "stake": stake,
         "created": time.time(),
         "status": "pending",
         "hp1": calc_hp(p), "hp2": calc_hp(target_p),
         "turn": uid,
-        "log": [],
+        "p1_msg": None,
+        "p2_msg": None,
     }
     _invites[target_id] = (uid, duel_id, stake)
 
     await message.answer(
-        f"⚔️ <b>Вызов отправлен!</b>\n\n"
-        f"👤 Соперник: <b>{target_p.get('name')}</b> (ID <code>{target_id}</code>)\n"
-        f"💰 Ставка: <b>{fmt_int(stake)}🍬</b>\n"
-        f"❤️ Твой HP: <b>{calc_hp(p)}</b>\n"
-        f"❤️ Его HP: <b>{calc_hp(target_p)}</b>\n\n"
-        f"Ждём ответа…"
+        "<b>Вызов отправлен</b>\n\n"
+        f"Соперник: <b>{target_p.get('name')}</b> (ID <code>{target_id}</code>)\n"
+        f"Ставка: <b>{fmt_int(stake)}</b>\n"
+        f"Твой HP: <b>{calc_hp(p)}</b>\n"
+        f"Его HP: <b>{calc_hp(target_p)}</b>\n\n"
+        "Ждём ответа…"
     )
 
     try:
         await bot.send_message(
             target_id,
-            f"⚔️ <b>Вас вызывают на дуэль!</b>\n\n"
-            f"👤 Соперник: <b>{p.get('name')}</b> (ID <code>{uid}</code>)\n"
-            f"💰 Ставка: <b>{fmt_int(stake)}🍬</b>\n"
-            f"❤️ Твой HP: <b>{calc_hp(target_p)}</b>\n"
-            f"❤️ Его HP: <b>{calc_hp(p)}</b>\n\n"
-            f"Принять вызов?",
+            "<b>Вас вызывают на дуэль</b>\n\n"
+            f"Соперник: <b>{p.get('name')}</b> (ID <code>{uid}</code>)\n"
+            f"Ставка: <b>{fmt_int(stake)}</b>\n"
+            f"Твой HP: <b>{calc_hp(target_p)}</b>\n"
+            f"Его HP: <b>{calc_hp(p)}</b>\n\n"
+            "Принять вызов?",
             reply_markup=duel_intro_kb(duel_id),
         )
     except Exception:
-        await message.answer("Не удалось отправить вызов (соперник не запускал бота или заблокировал).")
+        await message.answer("Не удалось отправить вызов.")
         _duels.pop(duel_id, None)
         _invites.pop(target_id, None)
 
@@ -526,7 +563,8 @@ async def cb_duel_decline(call: CallbackQuery):
     d = _duels.pop(duel_id, None)
     if d:
         _invites.pop(d["p2"], None)
-    await call.message.edit_text("❌ Вызов отклонён.")
+    await _safe_clear_kb(call.message)
+    await call.message.edit_text("Вызов отклонён.")
     await call.answer("Отклонено")
 
 
@@ -544,35 +582,28 @@ async def cb_duel_accept(call: CallbackQuery):
     d["status"] = "fight"
     _invites.pop(d["p2"], None)
     _fights[duel_id] = d
+    _fight_locks[duel_id] = asyncio.Lock()
     d["turn"] = d["p1"]
-    d["log"] = []
 
-    await call.message.edit_text(
-        f"⚔️ <b>Дуэль началась!</b>\n\n"
-        f"💰 Ставка: <b>{fmt_int(d['stake'])}🍬</b>\n"
-        f"❤️ {await _name(d['p1'])}: <b>{d['hp1']}</b>\n"
-        f"❤️ {await _name(d['p2'])}: <b>{d['hp2']}</b>\n\n"
-        f"Ход: <b>{await _name(d['turn'])}</b>"
-    )
+    await _safe_clear_kb(call.message)
+    await call.message.edit_text(fight_text(d) + "\n\nДуэль началась!")
     await call.answer("Дуэль началась!")
-    await _send_turn(d)
 
-
-async def _name(uid: int) -> str:
-    p = await get_profile(uid)
-    return p.get("name", "Игрок")
-
-
-async def _send_turn(d: dict):
-    uid = d["turn"]
-    await bot.send_message(
-        uid,
-        f"⚔️ <b>Твой ход!</b>\n\n"
-        f"❤️ Твой HP: <b>{d['hp1'] if uid == d['p1'] else d['hp2']}</b>\n"
-        f"❤️ HP соперника: <b>{d['hp2'] if uid == d['p1'] else d['hp1']}</b>\n\n"
-        f"Выбери действие:",
-        reply_markup=fight_kb(d["id"]),
-    )
+    try:
+        d["p1_msg"] = await bot.send_message(
+            d["p1"],
+            fight_text(d),
+            reply_markup=fight_kb(duel_id),
+        )
+    except Exception:
+        pass
+    try:
+        d["p2_msg"] = await bot.send_message(
+            d["p2"],
+            fight_text(d),
+        )
+    except Exception:
+        pass
 
 
 @dp.callback_query(F.data.startswith("fight_atk:"))
@@ -590,55 +621,89 @@ async def _handle_fight_action(call: CallbackQuery, action: str):
     d = _fights.get(duel_id)
     if not d:
         await call.answer("Бой уже завершён", show_alert=True)
+        await _safe_clear_kb(call.message)
         return
     if call.from_user.id != d["turn"]:
         await call.answer("Сейчас не твой ход", show_alert=True)
         return
 
-    attacker_id = d["turn"]
-    defender_id = d["p2"] if attacker_id == d["p1"] else d["p1"]
-    attacker = await get_profile(attacker_id)
-    defender = await get_profile(defender_id)
+    lock = _fight_locks.get(duel_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _fight_locks[duel_id] = lock
 
-    atk_key = "hp1" if attacker_id == d["p1"] else "hp2"
-    def_key = "hp1" if defender_id == d["p1"] else "hp2"
-
-    if random.random() < calc_dodge(defender):
-        text = f"💨 <b>{defender.get('name')}</b> уклонился!"
-    else:
-        base = calc_atk(attacker)
-        dmg = base - calc_def(defender)
-        dmg = max(1, dmg)
-        if action == "def":
-            dmg = max(1, dmg // 2)
-        crit = random.random() < calc_crit(attacker)
-        if crit:
-            dmg *= 2
-        hp_def = max(0, d[def_key] - dmg)
-        d[def_key] = hp_def
-        text = f"👊 <b>{attacker.get('name')}</b> наносит <b>{dmg}</b> урона"
-        if crit:
-            text += " 💥 <b>КРИТ!</b>"
-
-    await call.message.edit_text(
-        f"⚔️ <b>Дуэль</b> (ставка {fmt_int(d['stake'])}🍬)\n\n"
-        f"{text}\n\n"
-        f"❤️ {attacker.get('name')}: <b>{d[atk_key]}</b>\n"
-        f"❤️ {defender.get('name')}: <b>{d[def_key]}</b>"
-    )
-    await call.answer()
-
-    if d[def_key] <= 0:
-        await _finish_duel(d, winner=attacker_id)
+    if lock.locked():
+        await call.answer("Ход уже обрабатывается…", show_alert=False)
         return
 
-    d["turn"] = defender_id
-    await _send_turn(d)
+    async with lock:
+        d = _fights.get(duel_id)
+        if not d or call.from_user.id != d["turn"]:
+            await call.answer("Сейчас не твой ход", show_alert=False)
+            return
+
+        attacker_id = d["turn"]
+        defender_id = d["p2"] if attacker_id == d["p1"] else d["p1"]
+        attacker = await get_profile(attacker_id)
+        defender = await get_profile(defender_id)
+
+        atk_key = "hp1" if attacker_id == d["p1"] else "hp2"
+        def_key = "hp1" if defender_id == d["p1"] else "hp2"
+
+        if random.random() < calc_dodge(defender):
+            text = f"{defender.get('name')} уклонился!"
+        else:
+            base = calc_atk(attacker)
+            dmg = base - calc_def(defender)
+            dmg = max(1, dmg)
+            if action == "def":
+                dmg = max(1, dmg // 2)
+            crit = random.random() < calc_crit(attacker)
+            if crit:
+                dmg *= 2
+            d[def_key] = max(0, d[def_key] - dmg)
+            text = f"{attacker.get('name')} наносит {dmg} урона"
+            if crit:
+                text += " (крит!)"
+
+        await _safe_clear_kb(call.message)
+
+        if d[def_key] <= 0:
+            final = fight_text(d, text)
+            await _edit_fight_msgs(d, final)
+            await call.answer()
+            await _finish_duel(d, winner=attacker_id)
+            return
+
+        d["turn"] = defender_id
+        new_text = fight_text(d, text)
+        await _edit_fight_msgs(d, new_text)
+        await call.answer()
+
+
+async def _edit_fight_msgs(d: dict, text: str):
+    turn = d["turn"]
+    p1_msg = d.get("p1_msg")
+    p2_msg = d.get("p2_msg")
+
+    if p1_msg:
+        try:
+            kb = fight_kb(d["id"]) if turn == d["p1"] else None
+            await p1_msg.edit_text(text, reply_markup=kb)
+        except Exception:
+            pass
+    if p2_msg:
+        try:
+            kb = fight_kb(d["id"]) if turn == d["p2"] else None
+            await p2_msg.edit_text(text, reply_markup=kb)
+        except Exception:
+            pass
 
 
 async def _finish_duel(d: dict, winner: int):
     _fights.pop(d["id"], None)
     _duels.pop(d["id"], None)
+    _fight_locks.pop(d["id"], None)
 
     loser = d["p2"] if winner == d["p1"] else d["p1"]
     stake = int(d["stake"])
@@ -658,24 +723,30 @@ async def _finish_duel(d: dict, winner: int):
 
     w_name = wp.get("name", "Игрок")
     l_name = lp.get("name", "Игрок")
-    for uid in (winner, loser):
+
+    for key, msg_key in (("p1", "p1_msg"), ("p2", "p2_msg")):
+        msg = d.get(msg_key)
+        if not msg:
+            continue
+        uid = d[key]
+        if uid == winner:
+            final = (
+                f"<b>Победа!</b>\n\n"
+                f"Ты победил {l_name} и забрал {fmt_int(stake)}.\n"
+                f"Баланс: <b>{fmt_int(wp.get('irises', 0))}</b>"
+            )
+        else:
+            final = (
+                f"<b>Поражение…</b>\n\n"
+                f"Ты проиграл {w_name} и потерял {fmt_int(stake)}.\n"
+                f"Баланс: <b>{fmt_int(lp.get('irises', 0))}</b>"
+            )
         try:
-            if uid == winner:
-                await bot.send_message(
-                    uid,
-                    f"🏆 <b>ПОБЕДА!</b>\n\n"
-                    f"Ты победил <b>{l_name}</b> и забрал <b>{fmt_int(stake)}🍬</b>.\n"
-                    f"🍬 Баланс: <b>{fmt_int(wp.get('irises', 0))}</b>"
-                )
-            else:
-                await bot.send_message(
-                    uid,
-                    f"💀 <b>Поражение…</b>\n\n"
-                    f"Ты проиграл <b>{w_name}</b> и потерял <b>{fmt_int(stake)}🍬</b>.\n"
-                    f"🍬 Баланс: <b>{fmt_int(lp.get('irises', 0))}</b>"
-                )
+            await msg.edit_text(final, reply_markup=None)
         except Exception:
             pass
+
+    await sync_now()
 
 
 # ─── КОМАНДЫ ────────────────────────────────────────────────
@@ -692,7 +763,7 @@ async def cmd_start(message: Message):
         return
     if payload == "duel":
         await message.answer(
-            "⚔️ <b>Дуэль</b>\n\n"
+            "<b>Дуэль</b>\n\n"
             "Чтобы вызвать игрока:\n"
             "• <code>/duel &lt;ID&gt;</code> — по ID\n"
             "• или ответь на его сообщение: <code>/duel</code>\n\n"
@@ -701,17 +772,17 @@ async def cmd_start(message: Message):
         return
 
     lines = [
-        "🍬 <b>Iriski</b>",
+        "<b>Iriski</b>",
         "━━━━━━━━━━━━━━",
-        f"👤 <b>{p.get('name')}</b>  ·  ID <code>{uid}</code>",
-        f"🍬 Баланс: <b>{fmt_int(p.get('irises', 0))}</b>",
-        f"❤️ HP: <b>{calc_hp(p)}</b>  ·  👊 Атака: <b>{calc_atk(p)}</b>  ·  🛡 Защита: <b>{calc_def(p)}</b>",
-        f"🏆 Побед: <b>{p.get('wins', 0)}</b>  ·  💀 Поражений: <b>{p.get('losses', 0)}</b>",
+        f"<b>{p.get('name')}</b>  ·  ID <code>{uid}</code>",
+        f"Баланс: <b>{fmt_int(p.get('irises', 0))}</b>",
+        f"HP: <b>{calc_hp(p)}</b>  ·  Атака: <b>{calc_atk(p)}</b>  ·  Защита: <b>{calc_def(p)}</b>",
+        f"Побед: <b>{p.get('wins', 0)}</b>  ·  Поражений: <b>{p.get('losses', 0)}</b>",
     ]
     if bonus_available(p):
-        lines.append("🎁 Бонус доступен — /bonus")
+        lines.append("Бонус доступен — /bonus")
     else:
-        lines.append(f"⏳ Бонус через {fmt_time(bonus_left(p))}")
+        lines.append(f"Бонус через {fmt_time(bonus_left(p))}")
     lines.append("")
     lines.append("/bonus — забрать ириски")
     lines.append("/shop — магазин прокачки")
@@ -731,8 +802,8 @@ async def cmd_bonus(message: Message):
         if time.time() < int(p.get("bonus_next", 0)):
             left = int(int(p.get("bonus_next", 0)) - time.time())
             await message.answer(
-                f"🍬 Фарм ещё не готов.\nОсталось: <b>{fmt_time(left)}</b>\n"
-                f"🍬 Баланс: <b>{fmt_int(p.get('irises', 0))}</b>"
+                f"Фарм ещё не готов.\nОсталось: <b>{fmt_time(left)}</b>\n"
+                f"Баланс: <b>{fmt_int(p.get('irises', 0))}</b>"
             )
             return
         amount = random.randint(BONUS_MIN_AMOUNT, BONUS_MAX_AMOUNT)
@@ -743,11 +814,12 @@ async def cmd_bonus(message: Message):
         data[str(uid)] = p
         _save_raw(data)
     await message.answer(
-        f"🍬 <b>Ириски собраны!</b>\n\n"
-        f"+{amount}🍬\n"
-        f"🍬 Баланс: <b>{fmt_int(p['irises'])}</b>\n"
+        f"<b>Ириски собраны!</b>\n\n"
+        f"+{amount}\n"
+        f"Баланс: <b>{fmt_int(p['irises'])}</b>\n"
         f"Следующий фарм через <b>{fmt_time(next_delay)}</b>"
     )
+    await sync_now()
 
 
 @dp.message(Command("top"))
@@ -768,19 +840,17 @@ async def cmd_top(message: Message):
                 "losses": int(v.get("losses", 0)),
             })
     if not players:
-        await message.answer("🏆 Пока пусто")
+        await message.answer("Пока пусто")
         return
     players.sort(key=lambda x: x["irises"], reverse=True)
-    medals = ["🥇", "🥈", "🥉"]
     lines = []
     for i, pl in enumerate(players[:10], start=1):
-        place = medals[i - 1] if i <= 3 else f"{i}."
         lines.append(
-            f"{place} <b>{pl['name'][:16]}</b> — <b>{fmt_int(pl['irises'])}🍬</b>  "
+            f"{i}. <b>{pl['name'][:16]}</b> — <b>{fmt_int(pl['irises'])}</b>  "
             f"({pl['wins']}W/{pl['losses']}L)"
         )
     await message.answer(
-        "🏆 <b>Таблица лидеров</b>\n\n"
+        "<b>Таблица лидеров</b>\n\n"
         + "<blockquote>" + "\n".join(lines) + "</blockquote>"
     )
 
