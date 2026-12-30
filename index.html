@@ -18,8 +18,11 @@
     --text:#ffffff;
     --text-dim:rgba(255,255,255,.60);
     --text-mute:rgba(255,255,255,.35);
-    --stroke:rgba(255,255,255,.12);
-    --stroke-soft:rgba(255,255,255,.06);
+    --stroke:rgba(160,210,255,.18);
+    --stroke-soft:rgba(160,210,255,.10);
+    --accent:#7cc8ff;
+    --accent-soft:rgba(124,200,255,.16);
+    --accent-border:rgba(124,200,255,.45);
     --radius-xl:26px;
     --radius-lg:20px;
     --radius-md:14px;
@@ -48,20 +51,14 @@
   }
 
   #bg{
-    position:fixed;
-    inset:0;
-    z-index:0;
-    background:#000;
-    overflow:hidden;
-    pointer-events:none;
+    position:fixed;inset:0;z-index:0;background:#000;overflow:hidden;
+    pointer-events:none;contain:strict;
   }
 
   .stars{position:absolute;inset:0;overflow:hidden;}
-  .stars::before,.stars::after{
+  .stars::before{
     content:"";position:absolute;top:0;left:0;width:1px;height:1px;
     border-radius:50%;background:transparent;
-  }
-  .stars::before{
     box-shadow:
       12vw 8vh 0 0 rgba(255,255,255,.9),24vw 18vh 0 0 rgba(255,255,255,.6),
       38vw 6vh 0 0 rgba(255,255,255,.8),52vw 22vh 0 0 rgba(255,255,255,.5),
@@ -81,186 +78,16 @@
       6vw 76vh 0 0 rgba(255,255,255,.4),34vw 78vh 0 0 rgba(255,255,255,.4),
       66vw 82vh 0 0 rgba(255,255,255,.4),94vw 70vh 0 0 rgba(255,255,255,.4);
   }
-  .stars::after{
-    box-shadow:
-      30vw 14vh 0 0 rgba(255,255,255,1),56vw 42vh 0 0 rgba(255,255,255,1),
-      82vw 60vh 0 0 rgba(255,255,255,1),14vw 54vh 0 0 rgba(255,255,255,1),
-      48vw 86vh 0 0 rgba(255,255,255,1),76vw 24vh 0 0 rgba(255,255,255,1);
-    filter:drop-shadow(0 0 2px rgba(255,255,255,.9));
-    animation:twinkle 4s ease-in-out infinite;
-  }
-  @keyframes twinkle{0%,100%{opacity:1;}50%{opacity:.55;}}
 
-  .bg-planet{
-    position:absolute;top:50%;left:50%;
+  .glow{
+    position:absolute;left:50%;top:40%;
+    width:520px;height:520px;
     transform:translate(-50%,-50%);
-    width:420px;height:420px;
-    pointer-events:none;opacity:.95;
-  }
-
-  .bg-ring-system{
-    position:absolute;left:50%;top:50%;
-    width:400px;height:120px;
-    transform:translate(-50%,-50%) rotate(-20deg);
-  }
-  .bg-ring-back{
-    position:absolute;inset:0;
-    -webkit-mask:linear-gradient(180deg,#000 50%,transparent 50%);
-    mask:linear-gradient(180deg,#000 50%,transparent 50%);
-  }
-  .bg-ring-front{
-    position:absolute;inset:0;
-    -webkit-mask:linear-gradient(180deg,transparent 50%,#000 50%);
-    mask:linear-gradient(180deg,transparent 50%,#000 50%);
-  }
-
-  .ring-outer{
-    position:absolute;inset:0;border-radius:50%;
-    background:
-      conic-gradient(from 210deg,
-        rgba(200,190,170,.03) 0deg,
-        rgba(220,210,190,.22) 40deg,
-        rgba(245,238,222,.38) 90deg,
-        rgba(220,210,190,.22) 140deg,
-        rgba(200,190,170,.05) 200deg,
-        rgba(170,165,155,.02) 260deg,
-        rgba(200,190,170,.03) 300deg,
-        rgba(200,190,170,.03) 360deg);
-    -webkit-mask:radial-gradient(closest-side,
-      transparent 88%,#000 89%,#000 99%,transparent 100%);
-    mask:radial-gradient(closest-side,
-      transparent 88%,#000 89%,#000 99%,transparent 100%);
-  }
-
-  .ring-b{
-    position:absolute;inset:0;border-radius:50%;
-    background:
-      conic-gradient(from 210deg,
-        rgba(190,180,160,.04) 0deg,
-        rgba(215,205,185,.30) 45deg,
-        rgba(248,240,226,.50) 90deg,
-        rgba(215,205,185,.30) 135deg,
-        rgba(190,180,160,.08) 200deg,
-        rgba(150,145,135,.03) 260deg,
-        rgba(190,180,160,.05) 300deg,
-        rgba(190,180,160,.05) 360deg);
-    -webkit-mask:radial-gradient(closest-side,
-      transparent 64%,#000 65%,#000 86%,transparent 87%);
-    mask:radial-gradient(closest-side,
-      transparent 64%,#000 65%,#000 86%,transparent 87%);
-  }
-
-  .ring-encke{
-    position:absolute;inset:0;border-radius:50%;
-    background:rgba(0,0,0,.35);
-    -webkit-mask:radial-gradient(closest-side,
-      transparent 82%,#000 83%,#000 84%,transparent 85%);
-    mask:radial-gradient(closest-side,
-      transparent 82%,#000 83%,#000 84%,transparent 85%);
-  }
-
-  .ring-cassini{
-    position:absolute;inset:0;border-radius:50%;
-    background:rgba(0,0,0,.65);
-    -webkit-mask:radial-gradient(closest-side,
-      transparent 60%,#000 61%,#000 64%,transparent 65%);
-    mask:radial-gradient(closest-side,
-      transparent 60%,#000 61%,#000 64%,transparent 65%);
-  }
-
-  .ring-c{
-    position:absolute;inset:0;border-radius:50%;
-    background:
-      conic-gradient(from 210deg,
-        rgba(170,160,140,.03) 0deg,
-        rgba(200,190,170,.20) 45deg,
-        rgba(235,228,210,.34) 90deg,
-        rgba(200,190,170,.20) 135deg,
-        rgba(170,160,140,.05) 200deg,
-        rgba(130,125,115,.02) 260deg,
-        rgba(170,160,140,.03) 300deg,
-        rgba(170,160,140,.03) 360deg);
-    -webkit-mask:radial-gradient(closest-side,
-      transparent 42%,#000 43%,#000 59%,transparent 60%);
-    mask:radial-gradient(closest-side,
-      transparent 42%,#000 43%,#000 59%,transparent 60%);
-  }
-
-  .ring-d{
-    position:absolute;inset:0;border-radius:50%;
-    background:
-      conic-gradient(from 210deg,
-        rgba(150,140,125,.02) 0deg,
-        rgba(180,170,155,.12) 45deg,
-        rgba(210,202,185,.20) 90deg,
-        rgba(180,170,155,.12) 135deg,
-        rgba(150,140,125,.04) 200deg,
-        rgba(110,105,95,.01) 260deg,
-        rgba(150,140,125,.02) 300deg,
-        rgba(150,140,125,.02) 360deg);
-    -webkit-mask:radial-gradient(closest-side,
-      transparent 26%,#000 27%,#000 40%,transparent 41%);
-    mask:radial-gradient(closest-side,
-      transparent 26%,#000 27%,#000 40%,transparent 41%);
-  }
-
-  .ring-gloss{
-    position:absolute;inset:0;border-radius:50%;
-    background:
-      linear-gradient(120deg,
-        transparent 22%,
-        rgba(255,250,240,.28) 36%,
-        rgba(255,250,240,.08) 46%,
-        transparent 58%);
-    -webkit-mask:radial-gradient(closest-side,
-      transparent 64%,#000 65%,#000 86%,transparent 87%);
-    mask:radial-gradient(closest-side,
-      transparent 64%,#000 65%,#000 86%,transparent 87%);
-    opacity:.7;pointer-events:none;
-    mix-blend-mode:screen;
-  }
-
-  .ring-dust{
-    position:absolute;inset:-14px;border-radius:50%;
-    background:radial-gradient(ellipse at 50% 50%,
-      transparent 48%,
-      rgba(215,205,185,.07) 56%,
-      rgba(195,185,165,.03) 64%,
-      transparent 74%);
-    filter:blur(10px);
-    pointer-events:none;opacity:.9;
-  }
-
-  .bg-planet-ball{
-    position:absolute;left:50%;top:50%;
-    transform:translate(-50%,-50%);
-    width:210px;height:210px;border-radius:50%;
-    background:
-      radial-gradient(circle at 34% 28%,
-        rgba(255,255,255,.55) 0%,
-        rgba(255,255,255,.20) 14%,
-        rgba(235,240,250,.12) 34%,
-        rgba(210,220,235,.06) 55%,
-        rgba(120,130,150,.16) 78%,
-        rgba(15,18,25,.60) 100%);
-    border:1px solid rgba(230,235,245,.50);
-    box-shadow:
-      inset -18px -22px 42px rgba(0,0,0,.60),
-      inset 12px 14px 28px rgba(255,255,255,.20),
-      inset 0 0 28px rgba(255,255,255,.06);
-  }
-  .bg-planet-ball::before{
-    content:"";position:absolute;top:14%;left:18%;
-    width:34%;height:22%;border-radius:50%;
-    background:radial-gradient(circle at 40% 40%,
-      rgba(255,255,255,.88) 0%,rgba(255,255,255,.38) 40%,transparent 75%);
-    filter:blur(1px);pointer-events:none;
-  }
-  .bg-planet-ball::after{
-    content:"";position:absolute;left:22%;bottom:10%;
-    width:56%;height:18%;border-radius:50%;
-    background:radial-gradient(circle at 50% 50%,
-      rgba(255,255,255,.20) 0%,rgba(255,255,255,.08) 50%,transparent 80%);
+    border-radius:50%;
+    background:radial-gradient(circle,
+      rgba(124,200,255,.10) 0%,
+      rgba(124,200,255,.04) 35%,
+      transparent 70%);
     pointer-events:none;
   }
 
@@ -281,43 +108,82 @@
     position:relative;flex:0 0 auto;width:68px;height:68px;border-radius:50%;
     display:flex;align-items:center;justify-content:center;
     font-weight:800;font-size:24px;color:#fff;
-    background:rgba(255,255,255,.06);border:1px solid var(--stroke);overflow:hidden;
+    background:rgba(255,255,255,.06);border:1px solid var(--stroke);overflow:visible;
   }
-  .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+  .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
+  .avatar .ava-inner{
+    position:absolute;inset:0;border-radius:50%;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;z-index:1;
+  }
   .avatar .ring{
     position:absolute;inset:-3px;border-radius:50%;
-    background:conic-gradient(from 180deg,rgba(255,255,255,.7),rgba(255,255,255,.1),rgba(255,255,255,.7));
+    background:conic-gradient(from 180deg,rgba(124,200,255,.7),rgba(255,255,255,.15),rgba(124,200,255,.7));
     -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));
     mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));
     opacity:.8;pointer-events:none;
   }
 
+  .frame-layer{
+    position:absolute;inset:-6px;border-radius:50%;
+    pointer-events:none;z-index:2;
+    opacity:0;transition:opacity .3s ease;
+  }
+  .has-gold-frame .frame-layer{
+    opacity:1;
+    background:conic-gradient(from 0deg,
+      #f5d76e,#fff3b0,#d4a017,#fff3b0,#f5d76e,#b8860b,#fff3b0,#f5d76e);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
+    mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
+    animation:spin 4s linear infinite;
+    box-shadow:0 0 16px rgba(245,215,110,.55);
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
   .who{min-width:0;flex:1;padding-right:12px;}
   .who .name{
     font-size:20px;font-weight:800;letter-spacing:-.02em;
-    color:#7cc8ff;
+    color:#ffffff;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    text-shadow:0 0 14px rgba(110,190,255,.45);
+    cursor:pointer;
+    display:inline-block;
+    max-width:100%;
   }
+
+  .nick-deco-purple{
+    background:linear-gradient(90deg,#c084fc,#f472b6,#c084fc);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+  }
+  .nick-deco-blue{
+    background:linear-gradient(90deg,#7cc8ff,#a8e0ff,#5ea8ff,#7cc8ff);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+  }
+  .nick-deco-teal{
+    background:linear-gradient(90deg,#34d399,#22d3ee,#34d399);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+  }
+  .nick-deco-sunset{
+    background:linear-gradient(90deg,#fb923c,#ef4444,#fb923c);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+  }
+
   .who .sub{margin-top:5px;font-size:13px;color:var(--text-dim);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 
   .badge{
     display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
-    background:linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(150,200,255,.10) 100%);
-    border:1px solid rgba(160,210,255,.45);font-size:11.5px;font-weight:700;
-    box-shadow:0 1px 0 rgba(255,255,255,.14) inset, 0 0 16px -6px rgba(120,190,255,.55);
+    background:var(--accent-soft);
+    border:1px solid var(--accent-border);
+    font-size:11.5px;font-weight:700;
   }
-  .badge .lvl-txt{
-    color:#a8d4ff;
-  }
+  .badge .lvl-txt{color:#e8f4ff;}
 
-  .glass-num{
-    color:#e8eef8;
-    text-shadow:0 0 10px rgba(150,200,255,.18);
-  }
+  .glass-num{color:#e8eef8;}
 
   .stats{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
-  .stat{padding:13px 8px;border-radius:var(--radius-md);background:rgba(255,255,255,.035);border:1px solid var(--stroke-soft);text-align:center;}
+  .stat{padding:13px 8px;border-radius:var(--radius-md);background:rgba(124,200,255,.05);border:1px solid var(--stroke-soft);text-align:center;}
   .stat .v{font-size:19px;font-weight:900;letter-spacing:-.03em;}
   .stat .k{margin-top:3px;font-size:10.5px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.08em;}
 
@@ -326,7 +192,6 @@
     font-size:12.5px;font-weight:700;color:var(--text-dim);
     text-transform:uppercase;letter-spacing:.12em;
   }
-  .section-title svg{width:16px;height:16px;opacity:.85;}
 
   .leaderboard{border-radius:var(--radius-lg);overflow:hidden;}
   .lb-row{
@@ -335,112 +200,132 @@
     content-visibility:auto;contain-intrinsic-size:60px;
   }
   .lb-row:last-child{border-bottom:none;}
-  .lb-row.me{background:rgba(120,180,255,.08);}
+  .lb-row.me{background:rgba(124,200,255,.08);}
 
-  .lb-rank{font-size:13px;font-weight:800;text-align:center;letter-spacing:-.02em;}
-  .lb-row.top1 .lb-rank{filter:brightness(1.25);}
-  .lb-row.top2 .lb-rank{filter:brightness(1.12);}
+  .lb-rank{font-size:13px;font-weight:800;text-align:center;letter-spacing:-.02em;color:#e8eef8;}
 
   .lb-ava{
-    width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.06);
+    position:relative;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.06);
     border:1px solid var(--stroke);display:flex;align-items:center;justify-content:center;
-    font-size:14px;font-weight:800;color:#fff;overflow:hidden;flex:0 0 auto;
+    font-size:14px;font-weight:800;color:#fff;overflow:visible;flex:0 0 auto;
   }
-  .lb-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+  .lb-ava .ava-inner{
+    position:absolute;inset:0;border-radius:50%;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;z-index:1;
+  }
+  .lb-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
+  .lb-ava .frame-layer{inset:-5px;}
 
   .lb-name{
-    min-width:0;font-size:14.5px;font-weight:700;color:#7cc8ff;
+    min-width:0;font-size:14.5px;font-weight:700;color:#ffffff;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     display:flex;align-items:center;gap:5px;
     border-radius:10px;
   }
-  .lb-name .nm-txt{
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
-
-  /* мягкое голубое свечение без острых углов */
-  .lb-row.top1 .lb-name .nm-txt,
-  .lb-row.top2 .lb-name .nm-txt,
-  .lb-row.top3 .lb-name .nm-txt{
-    color:#8ed2ff;
-    text-shadow:
-      0 0 8px rgba(120,190,255,.45),
-      0 0 18px rgba(90,160,255,.25);
-  }
-  .lb-row.top1 .lb-name .nm-txt{
-    color:#a6dcff;
-    text-shadow:
-      0 0 10px rgba(140,210,255,.55),
-      0 0 22px rgba(100,170,255,.30);
-  }
+  .lb-name .nm-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;}
 
   .lb-sub{font-size:11px;color:var(--text-mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .lb-val{font-size:14.5px;font-weight:900;letter-spacing:-.02em;text-align:right;white-space:nowrap;}
+  .lb-val{font-size:14.5px;font-weight:900;letter-spacing:-.02em;text-align:right;white-space:nowrap;color:#e8eef8;}
   .lb-val .unit{font-size:11px;font-weight:600;color:var(--text-dim);margin-left:3px;}
 
   .empty{padding:36px 16px;text-align:center;color:var(--text-mute);font-size:13.5px;}
 
   .pressable{position:relative;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
-  .pressable.jelly{animation:jelly .55s cubic-bezier(.22,1,.36,1);will-change:transform;}
-  @keyframes jelly{
-    0%{transform:scale(1,1);}18%{transform:scale(.92,1.07);}
-    36%{transform:scale(1.05,.95);}54%{transform:scale(.97,1.03);}
-    72%{transform:scale(1.02,.99);}100%{transform:scale(1,1);}
-  }
-  .ripple{
-    position:absolute;border-radius:50%;transform:scale(0);opacity:.9;pointer-events:none;
-    background:radial-gradient(circle,rgba(255,255,255,.50) 0%,rgba(255,255,255,.18) 40%,transparent 70%);
-    animation:ripple .6s ease-out forwards;mix-blend-mode:screen;
-  }
-  @keyframes ripple{to{transform:scale(1);opacity:0;}}
 
-  .sk{
-    background:linear-gradient(90deg,rgba(255,255,255,.05) 25%,rgba(255,255,255,.12) 37%,rgba(255,255,255,.05) 63%);
-    background-size:400% 100%;animation:sk 1.4s ease infinite;border-radius:8px;
+  .modal-backdrop{
+    position:fixed;inset:0;z-index:50;
+    background:rgba(0,0,0,.7);
+    display:flex;align-items:flex-end;justify-content:center;
+    opacity:0;pointer-events:none;transition:opacity .25s ease;
   }
-  @keyframes sk{0%{background-position:100% 0;}100%{background-position:-100% 0;}}
+  .modal-backdrop.open{opacity:1;pointer-events:auto;}
+
+  .modal-sheet{
+    width:100%;max-width:480px;
+    background:rgba(10,14,20,.98);
+    border:1px solid var(--stroke);
+    border-radius:26px 26px 0 0;
+    padding:18px 16px calc(22px + var(--safe-bottom));
+    transform:translateY(20px);transition:transform .3s cubic-bezier(.22,1,.36,1);
+    max-height:80vh;overflow-y:auto;
+  }
+  .modal-backdrop.open .modal-sheet{transform:translateY(0);}
+
+  .modal-handle{
+    width:42px;height:4px;border-radius:99px;
+    background:rgba(124,200,255,.35);margin:0 auto 14px;
+  }
+  .modal-title{
+    font-size:16px;font-weight:800;text-align:center;margin-bottom:6px;
+    letter-spacing:-.01em;color:#ffffff;
+  }
+  .modal-balance{
+    font-size:11.5px;text-align:center;color:var(--text-dim);
+    margin-bottom:14px;
+  }
+  .modal-balance b{color:#e8f4ff;}
+
+  .deco-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  .deco-item{
+    position:relative;
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+    padding:14px 8px 12px;border-radius:16px;
+    background:rgba(124,200,255,.05);
+    border:1px solid var(--stroke-soft);
+    cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .12s ease;
+    user-select:none;-webkit-user-select:none;
+  }
+  .deco-item:active{transform:scale(.97);}
+  .deco-item.selected{
+    background:rgba(124,200,255,.16);
+    border-color:var(--accent-border);
+  }
+  .deco-preview{
+    font-size:16px;font-weight:800;
+    padding:4px 10px;border-radius:8px;
+    background:rgba(255,255,255,.04);
+    white-space:nowrap;
+  }
+  .deco-name{font-size:11px;font-weight:600;color:var(--text-dim);text-align:center;}
+  .deco-price{
+    font-size:10.5px;font-weight:700;
+    color:#e8f4ff;
+    background:rgba(124,200,255,.18);
+    border:1px solid var(--accent-border);
+    padding:2px 8px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:3px;
+  }
+  .deco-price.free{
+    background:rgba(255,255,255,.08);
+    border-color:rgba(255,255,255,.2);
+    color:var(--text-dim);
+  }
+  .deco-price.owned{
+    background:rgba(52,211,153,.16);
+    border-color:rgba(52,211,153,.5);
+    color:#6ee7b7;
+  }
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(28px + var(--safe-bottom));
+    transform:translateX(-50%) translateY(20px);
+    background:rgba(20,22,28,.96);
+    border:1px solid var(--stroke);
+    color:#fff;font-size:13px;font-weight:600;
+    padding:10px 16px;border-radius:99px;
+    opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;z-index:60;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 
   @media (prefers-reduced-motion:reduce){
-    .sk{animation:none;}
-    .pressable.jelly{animation:none;}
-    .ripple{display:none;}
-    .stars::after{animation:none;}
+    .has-gold-frame .frame-layer{animation:none;}
   }
 </style>
 </head>
 <body data-glass-source="#bg">
 <div id="bg">
   <div class="stars" aria-hidden="true"></div>
-  <div class="bg-planet">
-
-    <div class="bg-ring-system">
-      <div class="bg-ring-back">
-        <div class="ring-dust"></div>
-        <div class="ring-outer"></div>
-        <div class="ring-b"></div>
-        <div class="ring-encke"></div>
-        <div class="ring-cassini"></div>
-        <div class="ring-c"></div>
-        <div class="ring-d"></div>
-      </div>
-    </div>
-
-    <div class="bg-planet-ball"></div>
-
-    <div class="bg-ring-system">
-      <div class="bg-ring-front">
-        <div class="ring-dust"></div>
-        <div class="ring-outer"></div>
-        <div class="ring-b"></div>
-        <div class="ring-encke"></div>
-        <div class="ring-cassini"></div>
-        <div class="ring-c"></div>
-        <div class="ring-d"></div>
-        <div class="ring-gloss"></div>
-      </div>
-    </div>
-
-  </div>
+  <div class="glow" aria-hidden="true"></div>
 </div>
 
 <div class="wrap">
@@ -448,8 +333,9 @@
   <section class="profile glass" data-glass="panel" id="profileCard">
     <div class="profile-head">
       <div class="avatar" id="avatar">
+        <span class="ava-inner" id="avatarLetter"><span>I</span></span>
         <span class="ring"></span>
-        <span id="avatarLetter">I</span>
+        <span class="frame-layer" id="avatarFrame"></span>
       </div>
       <div class="who">
         <div class="name" id="userName">Загрузка…</div>
@@ -467,10 +353,7 @@
     </div>
   </section>
 
-  <div class="section-title">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>
-    Таблица лидеров · по ирискам
-  </div>
+  <div class="section-title">Таблица лидеров · по ирискам</div>
   <section class="leaderboard glass" data-glass="panel" id="leaderboard">
     <div class="lb-row"><div class="lb-rank">1</div><div class="lb-ava sk" style="width:38px;height:38px"></div><div class="lb-name sk" style="height:14px"></div><div class="lb-val sk" style="width:54px;height:14px"></div></div>
     <div class="lb-row"><div class="lb-rank">2</div><div class="lb-ava sk" style="width:38px;height:38px"></div><div class="lb-name sk" style="height:14px"></div><div class="lb-val sk" style="width:54px;height:14px"></div></div>
@@ -478,6 +361,17 @@
   </section>
 
 </div>
+
+<div class="modal-backdrop" id="decoModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Стиль никнейма</div>
+    <div class="modal-balance" id="modalBalance">Баланс: —</div>
+    <div class="deco-grid" id="decoGrid"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
 (function(){
@@ -492,200 +386,270 @@
 
   const LEADERBOARD_BASE = "leaderboard.json";
   const el = (id)=>document.getElementById(id);
+  const GOLD_FRAME_LEVEL = 10;
+
+  const DECOS = [
+    { id:"none",   name:"Обычный",  price: 0    },
+    { id:"purple", name:"Фиолет",   price: 200  },
+    { id:"blue",   name:"Голубой",  price: 350  },
+    { id:"teal",   name:"Бирюза",   price: 500  },
+    { id:"sunset", name:"Закат",    price: 750  },
+  ];
+  const DECO_KEY = "iriskis_nick_deco";
+  const OWNED_KEY = "iriskis_nick_owned";
+  const BALANCE_KEY = "iriskis_local_balance";
+
+  let currentDeco = "none";
+  let owned = ["none"];
+  let localBalance = 0;
+
+  try{
+    const s = localStorage.getItem(DECO_KEY);
+    if (s && DECOS.some(d=>d.id===s)) currentDeco = s;
+    const o = JSON.parse(localStorage.getItem(OWNED_KEY) || "[]");
+    if (Array.isArray(o)) owned = Array.from(new Set(["none", ...o]));
+    const b = localStorage.getItem(BALANCE_KEY);
+    if (b !== null) localBalance = Number(b) || 0;
+  }catch(e){}
+
+  function saveDeco(id){ currentDeco=id; try{localStorage.setItem(DECO_KEY,id);}catch(e){} }
+  function saveOwned(){ try{localStorage.setItem(OWNED_KEY, JSON.stringify(owned));}catch(e){} }
+  function saveLocalBalance(){ try{localStorage.setItem(BALANCE_KEY, String(localBalance));}catch(e){} }
+  function isOwned(id){ return owned.includes(id); }
+  function addOwned(id){ if(!owned.includes(id)){ owned.push(id); saveOwned(); } }
+
+  function decoClass(id){ return id && id!=="none" ? "nick-deco-"+id : ""; }
+  function applyDecoTo(node, id){
+    if(!node) return;
+    DECOS.forEach(d=>node.classList.remove(decoClass(d.id)));
+    const cls = decoClass(id);
+    if(cls) node.classList.add(cls);
+  }
+
+  function hasGoldFrame(level){ return Number(level) >= GOLD_FRAME_LEVEL; }
 
   function fmtInt(n){
-    n = Number(n)||0;
+    n=Number(n)||0;
     return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ");
   }
 
   const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
 
   function avatarUrl(row){
-    if (row && row.avatar) return row.avatar;
-    if (row && row.username) {
-      return "https://t.me/i/userpic/320/" + encodeURIComponent(row.username) + ".jpg";
-    }
-    if (user && row && String(row.id) === String(user.id) && user.photo_url) {
-      return user.photo_url;
-    }
+    if(row && row.avatar) return row.avatar;
+    if(row && row.username) return "https://t.me/i/userpic/320/" + encodeURIComponent(row.username) + ".jpg";
+    if(user && row && String(row.id)===String(user.id) && user.photo_url) return user.photo_url;
     return null;
   }
 
   function makeAvatar(row, size){
     const box = document.createElement("div");
-    box.className = size === "lg" ? "avatar" : "lb-ava";
-    const letter = (row && row.name || "И").trim().charAt(0).toUpperCase();
-    const span = document.createElement("span");
-    span.textContent = letter;
-    box.appendChild(span);
+    box.className = size==="lg" ? "avatar" : "lb-ava";
+    const inner = document.createElement("div");
+    inner.className = size==="lg" ? "" : "ava-inner";
+    if(size==="lg"){
+      inner.style.position="absolute"; inner.style.inset="0";
+      inner.style.borderRadius="50%"; inner.style.overflow="hidden";
+      inner.style.display="flex"; inner.style.alignItems="center";
+      inner.style.justifyContent="center"; inner.style.zIndex="1";
+    }
+    const letter=(row && row.name || "И").trim().charAt(0).toUpperCase();
+    const span=document.createElement("span"); span.textContent=letter;
+    inner.appendChild(span); box.appendChild(inner);
 
-    const url = avatarUrl(row);
-    if (url){
-      const img = new Image();
-      img.alt = "";
-      img.onload = ()=>{ span.style.display = "none"; box.insertBefore(img, box.firstChild); };
-      img.onerror = ()=>{};
-      img.src = url;
+    const frameLayer=document.createElement("span"); frameLayer.className="frame-layer";
+    box.appendChild(frameLayer);
+    if(size==="lg"){ const ring=document.createElement("span"); ring.className="ring"; box.appendChild(ring); }
+
+    const lvl=Number(row && row.level)||0;
+    if(hasGoldFrame(lvl)) box.classList.add("has-gold-frame");
+
+    const url=avatarUrl(row);
+    if(url){
+      const img=new Image(); img.alt="";
+      img.onload=()=>{ span.style.display="none"; inner.insertBefore(img, inner.firstChild); };
+      img.onerror=()=>{}; img.src=url;
     }
     return box;
   }
 
   function setProfileAvatar(){
-    const old = el("avatar");
-    const row = { id: user && user.id, name: user && user.first_name, username: user && user.username, avatar: user && user.photo_url };
-    const fresh = makeAvatar(row, "lg");
-    fresh.id = "avatar";
-    if (!fresh.querySelector(".ring")){
-      const ring = document.createElement("span");
-      ring.className = "ring";
-      fresh.appendChild(ring);
-    }
-    old.replaceWith(fresh);
+    const old=el("avatar"); if(!old) return;
+    const row={ id:user&&user.id, name:user&&user.first_name, username:user&&user.username, avatar:user&&user.photo_url };
+    const fresh=makeAvatar(row,"lg"); fresh.id="avatar"; old.replaceWith(fresh);
   }
 
   function levelRequirement(level){
-    if (level <= 0) return 0;
-    if (level === 1) return 100;
-    let req = 100;
-    for (let i=2;i<=level;i++) req *= 1.12;
+    if(level<=0) return 0; if(level===1) return 100;
+    let req=100; for(let i=2;i<=level;i++) req*=1.12;
     return Math.round(req*100)/100;
   }
   function levelFromTurnover(turnover){
-    let lvl = 1, total = 0;
-    for (let i=1;i<=85;i++){
-      total += levelRequirement(i);
-      if (turnover >= total) lvl = i; else break;
-    }
+    let lvl=1,total=0;
+    for(let i=1;i<=85;i++){ total+=levelRequirement(i); if(turnover>=total) lvl=i; else break; }
     return lvl;
   }
 
   function renderProfileRow(me){
-    if (!me) return;
-    el("userName").textContent = me.name || (user && user.first_name) || "Игрок";
-    if (user && user.id) el("uidText").textContent = "ID " + user.id;
-
-    el("statIrises").textContent = fmtInt(me.irises);
-    el("statWins").textContent = fmtInt(me.wins || 0);
-    el("statLosses").textContent = fmtInt(me.losses || 0);
-
-    const lvl = me.level || levelFromTurnover(me.turnover || 0);
-    el("levelBadge").innerHTML = '<span class="lvl-txt">Ур. ' + lvl + '</span>';
+    if(!me) return;
+    const nameNode=el("userName");
+    nameNode.textContent=me.name||(user&&user.first_name)||"Игрок";
+    applyDecoTo(nameNode,currentDeco);
+    if(user&&user.id) el("uidText").textContent="ID "+user.id;
+    el("statIrises").textContent=fmtInt(me.irises);
+    el("statWins").textContent=fmtInt(me.wins||0);
+    el("statLosses").textContent=fmtInt(me.losses||0);
+    const lvl=me.level||levelFromTurnover(me.turnover||0);
+    el("levelBadge").innerHTML='<span class="lvl-txt">Ур. '+lvl+'</span>';
+    const av=el("avatar"); if(av) av.classList.toggle("has-gold-frame", hasGoldFrame(lvl));
+    localBalance=Number(me.irises)||0; saveLocalBalance();
   }
 
   function renderLeaderboard(rows){
-    const box = el("leaderboard");
-    if (!rows || !rows.length){
-      box.innerHTML = '<div class="empty">Пока пусто</div>';
-      return;
-    }
-    const top = rows.slice(0, 30);
-    const frag = document.createDocumentFragment();
-    top.forEach((r, i)=>{
-      const rank = i+1;
-      const isMe = user && String(r.id) === String(user.id);
-      const row = document.createElement("div");
-      row.className = "lb-row pressable"
-        + (rank===1?" top1":rank===2?" top2":rank===3?" top3":"")
-        + (isMe?" me":"");
-
-      const rk = document.createElement("div");
-      rk.className = "lb-rank glass-num";
-      rk.textContent = String(rank);
-
-      const ava = makeAvatar(r, "sm");
-
-      const nameWrap = document.createElement("div");
-      const nm = document.createElement("div");
-      nm.className = "lb-name";
-      const nmTxt = document.createElement("span");
-      nmTxt.className = "nm-txt";
-      nmTxt.textContent = r.name || "Игрок";
+    const box=el("leaderboard");
+    if(!rows||!rows.length){ box.innerHTML='<div class="empty">Пока пусто</div>'; return; }
+    const top=rows.slice(0,30);
+    const frag=document.createDocumentFragment();
+    top.forEach((r,i)=>{
+      const rank=i+1;
+      const isMe=user&&String(r.id)===String(user.id);
+      const row=document.createElement("div");
+      row.className="lb-row"+(isMe?" me":"");
+      const rk=document.createElement("div"); rk.className="lb-rank"; rk.textContent=String(rank);
+      const ava=makeAvatar(r,"sm");
+      const nameWrap=document.createElement("div");
+      const nm=document.createElement("div"); nm.className="lb-name";
+      const nmTxt=document.createElement("span"); nmTxt.className="nm-txt";
+      nmTxt.textContent=r.name||"Игрок";
+      const deco=r.deco||"none";
+      if(deco!=="none") nmTxt.classList.add("nick-deco-"+deco);
       nm.appendChild(nmTxt);
-      const sub = document.createElement("div");
-      sub.className = "lb-sub";
-      sub.textContent = "W: " + (r.wins||0) + "  ·  L: " + (r.losses||0);
+      const sub=document.createElement("div"); sub.className="lb-sub";
+      sub.textContent="W: "+(r.wins||0)+"  ·  L: "+(r.losses||0);
       nameWrap.appendChild(nm); nameWrap.appendChild(sub);
-
-      const val = document.createElement("div");
-      val.className = "lb-val glass-num";
-      val.innerHTML = fmtInt(r.irises) + '<span class="unit">ирисок</span>';
-
+      const val=document.createElement("div"); val.className="lb-val";
+      val.innerHTML=fmtInt(r.irises)+'<span class="unit">ирисок</span>';
       row.appendChild(rk); row.appendChild(ava); row.appendChild(nameWrap); row.appendChild(val);
       frag.appendChild(row);
     });
-    box.innerHTML = "";
-    box.appendChild(frag);
+    box.innerHTML=""; box.appendChild(frag);
   }
 
-  let lastRowsJson = "";
-
+  let lastRowsJson="";
   async function loadLeaderboard(){
     try{
-      const url = LEADERBOARD_BASE + "?v=" + Date.now();
-      const res = await fetch(url, {cache:"no-store"});
-      if (!res.ok) throw new Error("HTTP "+res.status);
-      const data = await res.json();
-      const rows = Array.isArray(data) ? data : (data.rows||[]);
+      const url=LEADERBOARD_BASE+"?v="+Date.now();
+      const res=await fetch(url,{cache:"no-store"});
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      const data=await res.json();
+      const rows=Array.isArray(data)?data:(data.rows||[]);
       rows.sort((a,b)=>(b.irises||0)-(a.irises||0));
-
-      const j = JSON.stringify(rows);
-      if (j !== lastRowsJson){
-        lastRowsJson = j;
-        renderLeaderboard(rows);
-      }
-
-      if (user && user.id){
-        const me = rows.find(r=>String(r.id) === String(user.id));
-        if (me) renderProfileRow(me);
+      const j=JSON.stringify(rows);
+      if(j!==lastRowsJson){ lastRowsJson=j; renderLeaderboard(rows); }
+      if(user&&user.id){
+        const me=rows.find(r=>String(r.id)===String(user.id));
+        if(me) renderProfileRow(me);
         else {
-          el("userName").textContent = user.first_name || "Игрок";
-          el("uidText").textContent = "ID " + user.id;
+          const nameNode=el("userName");
+          nameNode.textContent=user.first_name||"Игрок";
+          applyDecoTo(nameNode,currentDeco);
+          el("uidText").textContent="ID "+user.id;
         }
-      } else if (rows[0]){
-        renderProfileRow(rows[0]);
-      }
+      } else if(rows[0]) renderProfileRow(rows[0]);
     }catch(e){
-      console.warn("leaderboard load error", e);
-      if (!el("leaderboard").querySelector(".lb-row")){
-        el("leaderboard").innerHTML = '<div class="empty">Не удалось загрузить таблицу</div>';
+      console.warn("leaderboard load error",e);
+      if(!el("leaderboard").querySelector(".lb-row")){
+        el("leaderboard").innerHTML='<div class="empty">Не удалось загрузить таблицу</div>';
       }
     }
   }
 
-  let lbTimer = null;
+  let lbTimer=null;
   function startLbPolling(){
-    if (lbTimer) clearInterval(lbTimer);
-    lbTimer = setInterval(()=>{
-      if (document.visibilityState === "visible") loadLeaderboard();
-    }, 10000); // каждые 10 секунд
+    if(lbTimer) clearInterval(lbTimer);
+    lbTimer=setInterval(()=>{ if(document.visibilityState==="visible") loadLeaderboard(); },10000);
   }
-  document.addEventListener("visibilitychange", ()=>{
-    if (document.visibilityState === "visible") loadLeaderboard();
-  });
-  window.addEventListener("focus", ()=> loadLeaderboard());
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") loadLeaderboard(); });
+  window.addEventListener("focus",()=> loadLeaderboard());
 
-  function addJelly(node, x, y){
-    if (!node) return;
-    node.classList.remove("jelly");
-    void node.offsetWidth;
-    node.classList.add("jelly");
-    const rect = node.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height) * 2.2;
-    const ripple = document.createElement("span");
-    ripple.className = "ripple";
-    ripple.style.width = ripple.style.height = size + "px";
-    ripple.style.left = (x - rect.left - size / 2) + "px";
-    ripple.style.top  = (y - rect.top  - size / 2) + "px";
-    node.appendChild(ripple);
-    ripple.addEventListener("animationend", ()=> ripple.remove());
+  let toastTimer=null;
+  function toast(text){
+    const t=el("toast"); if(!t) return;
+    t.textContent=text; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>t.classList.remove("show"),1600);
   }
-  document.addEventListener("pointerdown", (e)=>{
-    const node = e.target.closest(".pressable");
-    if (!node) return;
-    addJelly(node, e.clientX, e.clientY);
-  }, {passive:true});
-  document.addEventListener("animationend", (e)=>{
-    if (e.animationName === "jelly") e.target.classList.remove("jelly");
+
+  let modalBuilt=false;
+  function buildDecoModal(){
+    const grid=el("decoGrid"); if(!grid) return;
+    grid.innerHTML="";
+    DECOS.forEach(d=>{
+      const item=document.createElement("div");
+      item.className="deco-item"; item.dataset.deco=d.id;
+      const prev=document.createElement("div");
+      prev.className="deco-preview"; prev.textContent="Никнейм";
+      if(d.id!=="none") prev.classList.add("nick-deco-"+d.id);
+      const nm=document.createElement("div");
+      nm.className="deco-name"; nm.textContent=d.name;
+      const price=document.createElement("div");
+      price.className="deco-price";
+      item.appendChild(prev); item.appendChild(nm); item.appendChild(price);
+      item.addEventListener("click", ()=>handleDecoClick(d.id));
+      grid.appendChild(item);
+    });
+    modalBuilt=true;
+  }
+
+  function refreshDecoModal(){
+    const balEl=el("modalBalance");
+    if(balEl) balEl.innerHTML="Баланс: <b>"+fmtInt(localBalance)+"</b> ирисок";
+    document.querySelectorAll(".deco-item").forEach(item=>{
+      const id=item.dataset.deco;
+      const deco=DECOS.find(d=>d.id===id); if(!deco) return;
+      item.classList.toggle("selected", id===currentDeco);
+      const priceEl=item.querySelector(".deco-price"); if(!priceEl) return;
+      if(id==="none"){ priceEl.className="deco-price free"; priceEl.textContent="Бесплатно"; }
+      else if(isOwned(id)){ priceEl.className="deco-price owned"; priceEl.textContent="Куплено"; }
+      else { priceEl.className="deco-price"; priceEl.textContent=fmtInt(deco.price)+" ирисок"; }
+    });
+  }
+
+  function handleDecoClick(id){
+    const deco=DECOS.find(d=>d.id===id); if(!deco) return;
+    if(id==="none" || isOwned(id)){
+      saveDeco(id);
+      applyDecoTo(el("userName"), id);
+      lastRowsJson="";
+      loadLeaderboard();
+      refreshDecoModal();
+      toast("Стиль: "+deco.name);
+      return;
+    }
+    if(localBalance<deco.price){
+      toast("Недостаточно ирисок. Нужно "+fmtInt(deco.price));
+      return;
+    }
+    localBalance-=deco.price; saveLocalBalance();
+    addOwned(id); saveDeco(id);
+    el("statIrises").textContent=fmtInt(localBalance);
+    applyDecoTo(el("userName"), id);
+    lastRowsJson="";
+    loadLeaderboard();
+    refreshDecoModal();
+    toast("Куплено: "+deco.name);
+  }
+
+  function openDecoModal(){
+    if(!modalBuilt) buildDecoModal();
+    refreshDecoModal();
+    el("decoModal").classList.add("open");
+  }
+  function closeDecoModal(){ el("decoModal").classList.remove("open"); }
+
+  document.addEventListener("click", (e)=>{
+    if(e.target.closest("#userName")){ openDecoModal(); return; }
+    if(e.target.id==="decoModal"){ closeDecoModal(); }
   });
 
   setProfileAvatar();
