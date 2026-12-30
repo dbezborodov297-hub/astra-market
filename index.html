@@ -1,1065 +1,958 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#000000">
-<title>Iriski — Профиль</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/millkivey/liquid-glass@1/dist/liquid-glass.min.js"></script>
-<style>
-  :root{
-    --bg:#000000;
-    --text:#ffffff;
-    --text-dim:rgba(255,255,255,.60);
-    --text-mute:rgba(255,255,255,.35);
-    --stroke:rgba(160,210,255,.18);
-    --stroke-soft:rgba(160,210,255,.10);
-    --accent:#7cc8ff;
-    --accent-soft:rgba(124,200,255,.16);
-    --accent-border:rgba(124,200,255,.45);
-    --radius-xl:26px;
-    --radius-lg:20px;
-    --radius-md:14px;
-    --font:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",sans-serif;
-    --safe-top:env(safe-area-inset-top,0px);
-    --safe-bottom:env(safe-area-inset-bottom,0px);
-    --glass-bg:rgba(255,255,255,.06);
-    --glass-bg-strong:rgba(255,255,255,.10);
-    --glass-border:rgba(255,255,255,.18);
-    --glass-border-soft:rgba(255,255,255,.10);
-    --glass-blur:18px;
-    --glass-shadow:0 8px 32px rgba(0,0,0,.35);
-    --glass-highlight:inset 0 1px 0 rgba(255,255,255,.22);
-  }
-
-  body[data-theme="dark"]{
-    --bg:#000000;
-    --stroke:rgba(160,210,255,.18);
-    --stroke-soft:rgba(160,210,255,.10);
-    --accent:#7cc8ff;
-    --accent-soft:rgba(124,200,255,.16);
-    --accent-border:rgba(124,200,255,.45);
-    --glass-bg:rgba(255,255,255,.05);
-    --glass-bg-strong:rgba(255,255,255,.09);
-    --glass-border:rgba(255,255,255,.16);
-    --glass-border-soft:rgba(255,255,255,.09);
-  }
-  body[data-theme="blue"]{
-    --bg:#04101f;
-    --stroke:rgba(160,210,255,.26);
-    --stroke-soft:rgba(160,210,255,.14);
-    --accent:#aee2ff;
-    --accent-soft:rgba(174,226,255,.18);
-    --accent-border:rgba(174,226,255,.55);
-    --glass-bg:rgba(160,210,255,.08);
-    --glass-bg-strong:rgba(160,210,255,.14);
-    --glass-border:rgba(160,210,255,.22);
-    --glass-border-soft:rgba(160,210,255,.12);
-  }
-  body[data-theme="purple"]{
-    --bg:#0d0618;
-    --stroke:rgba(200,160,255,.24);
-    --stroke-soft:rgba(200,160,255,.12);
-    --accent:#c9a8ff;
-    --accent-soft:rgba(201,168,255,.18);
-    --accent-border:rgba(201,168,255,.55);
-    --glass-bg:rgba(200,160,255,.08);
-    --glass-bg-strong:rgba(200,160,255,.14);
-    --glass-border:rgba(200,160,255,.22);
-    --glass-border-soft:rgba(200,160,255,.12);
-  }
-
-  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-
-  html,body{
-    width:100%;min-height:100%;
-    background:var(--bg);
-    color:var(--text);
-    font-family:var(--font);
-    -webkit-font-smoothing:antialiased;
-    -moz-osx-font-smoothing:grayscale;
-    overscroll-behavior-y:none;
-  }
-
-  body{
-    padding-top:calc(var(--safe-top) + 10px);
-    padding-bottom:calc(40px + var(--safe-bottom));
-    overflow-x:hidden;
-    background:var(--bg);
-    transition:background .3s ease;
-  }
-
-  #bg{
-    position:fixed;inset:0;z-index:0;background:var(--bg);overflow:hidden;
-    pointer-events:none;contain:strict;transition:background .3s ease;
-  }
-
-  .stars{position:absolute;inset:0;overflow:hidden;}
-  .stars::before{
-    content:"";position:absolute;top:0;left:0;width:1px;height:1px;
-    border-radius:50%;background:transparent;
-    box-shadow:
-      12vw 8vh 0 0 rgba(255,255,255,.9),24vw 18vh 0 0 rgba(255,255,255,.6),
-      38vw 6vh 0 0 rgba(255,255,255,.8),52vw 22vh 0 0 rgba(255,255,255,.5),
-      67vw 12vh 0 0 rgba(255,255,255,.9),80vw 28vh 0 0 rgba(255,255,255,.7),
-      92vw 10vh 0 0 rgba(255,255,255,.6),8vw 34vh 0 0 rgba(255,255,255,.7),
-      22vw 44vh 0 0 rgba(255,255,255,.5),36vw 38vh 0 0 rgba(255,255,255,.9),
-      50vw 48vh 0 0 rgba(255,255,255,.6),64vw 36vh 0 0 rgba(255,255,255,.8),
-      78vw 52vh 0 0 rgba(255,255,255,.5),90vw 40vh 0 0 rgba(255,255,255,.9),
-      4vw 58vh 0 0 rgba(255,255,255,.6),18vw 66vh 0 0 rgba(255,255,255,.8),
-      32vw 60vh 0 0 rgba(255,255,255,.5),46vw 72vh 0 0 rgba(255,255,255,.7),
-      60vw 64vh 0 0 rgba(255,255,255,.9),74vw 76vh 0 0 rgba(255,255,255,.6),
-      88vw 62vh 0 0 rgba(255,255,255,.7),10vw 84vh 0 0 rgba(255,255,255,.5),
-      26vw 92vh 0 0 rgba(255,255,255,.8),42vw 88vh 0 0 rgba(255,255,255,.6),
-      58vw 96vh 0 0 rgba(255,255,255,.7),72vw 90vh 0 0 rgba(255,255,255,.5),
-      86vw 86vh 0 0 rgba(255,255,255,.9),16vw 26vh 0 0 rgba(255,255,255,.4),
-      44vw 30vh 0 0 rgba(255,255,255,.4),70vw 16vh 0 0 rgba(255,255,255,.4),
-      6vw 76vh 0 0 rgba(255,255,255,.4),34vw 78vh 0 0 rgba(255,255,255,.4),
-      66vw 82vh 0 0 rgba(255,255,255,.4),94vw 70vh 0 0 rgba(255,255,255,.4);
-  }
-
-  .glow{
-    position:absolute;left:50%;top:40%;
-    width:520px;height:520px;
-    transform:translate(-50%,-50%);
-    border-radius:50%;
-    background:radial-gradient(circle,
-      var(--accent-soft) 0%,
-      transparent 70%);
-    pointer-events:none;
-  }
-
-  .topbar{
-    position:relative;z-index:3;
-    width:100%;max-width:480px;margin:0 auto;
-    padding:0 16px;
-    display:flex;justify-content:flex-end;
-  }
-
-  .glass-btn{
-    background:var(--glass-bg);
-    border:1px solid var(--glass-border);
-    backdrop-filter:blur(var(--glass-blur)) saturate(140%);
-    -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(140%);
-    box-shadow:var(--glass-highlight), var(--glass-shadow);
-  }
-
-  .settings-btn{
-    display:inline-flex;align-items:center;gap:7px;
-    color:var(--text);
-    font-family:var(--font);font-size:12px;font-weight:700;
-    padding:8px 14px;border-radius:999px;
-    cursor:pointer;transition:transform .12s ease, background .15s ease;
-    user-select:none;-webkit-user-select:none;
-  }
-  .settings-btn:active{transform:scale(.96);}
-  .settings-btn svg{width:15px;height:15px;}
-
-  .wrap{position:relative;z-index:2;width:100%;max-width:480px;margin:0 auto;padding:0 16px;}
-
-  .glass{
-    position:relative;
-    background:var(--glass-bg);
-    border:1px solid var(--glass-border);
-    border-radius:var(--radius-xl);
-    backdrop-filter:blur(var(--glass-blur)) saturate(140%);
-    -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(140%);
-    box-shadow:var(--glass-highlight), var(--glass-shadow);
-    overflow:hidden;
-  }
-  .glass::before{
-    content:"";
-    position:absolute;inset:0;
-    border-radius:inherit;
-    background:linear-gradient(180deg,
-      rgba(255,255,255,.14) 0%,
-      rgba(255,255,255,.04) 30%,
-      transparent 60%);
-    pointer-events:none;
-  }
-  .glass > *{position:relative;z-index:1;}
-
-  .profile{position:relative;margin-top:10px;padding:22px 18px 20px;isolation:isolate;}
-  .profile-head,.stats{position:relative;z-index:2;}
-  .profile-head{display:flex;align-items:center;gap:14px;}
-
-  .avatar{
-    position:relative;flex:0 0 auto;width:68px;height:68px;border-radius:50%;
-    display:flex;align-items:center;justify-content:center;
-    font-weight:800;font-size:24px;color:#fff;
-    background:rgba(255,255,255,.08);
-    border:1px solid var(--glass-border);
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
-    box-shadow:var(--glass-highlight);
-    overflow:visible;
-  }
-  .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
-  .avatar .ava-inner{
-    position:absolute;inset:0;border-radius:50%;overflow:hidden;
-    display:flex;align-items:center;justify-content:center;z-index:1;
-  }
-  .avatar .ring{
-    position:absolute;inset:-3px;border-radius:50%;
-    background:conic-gradient(from 180deg,var(--accent),rgba(255,255,255,.15),var(--accent));
-    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));
-    mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));
-    opacity:.8;pointer-events:none;
-  }
-
-  .frame-layer{
-    position:absolute;inset:-6px;border-radius:50%;
-    pointer-events:none;z-index:2;
-    opacity:0;transition:opacity .3s ease;
-  }
-  .frame-gold .frame-layer{
-    opacity:1;
-    background:conic-gradient(from 0deg,
-      #f5d76e,#fff3b0,#d4a017,#fff3b0,#f5d76e,#b8860b,#fff3b0,#f5d76e);
-    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
-    mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
-    animation:spin 4s linear infinite;
-    box-shadow:0 0 16px rgba(245,215,110,.55);
-  }
-  .frame-fire .frame-layer{
-    opacity:1;
-    background:conic-gradient(from 0deg,
-      #ff3d00,#ffab00,#ffd54f,#ff6d00,#ff3d00,#ffab00);
-    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 5px));
-    mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 5px));
-    animation:spin 2.4s linear infinite;
-    filter:drop-shadow(0 0 10px #ff6a00);
-  }
-  .frame-ice .frame-layer{
-    opacity:1;
-    background:conic-gradient(from 0deg,
-      #aee9ff,#ffffff,#7fd6ff,#d8f6ff,#aee9ff,#e8f7ff);
-    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
-    mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
-    animation:spin 6s linear infinite;
-    filter:drop-shadow(0 0 8px #9fe2ff);
-  }
-  @keyframes spin{to{transform:rotate(360deg);}}
-
-  .lb-ava .frame-layer{inset:-5px;}
-
-  .who{min-width:0;flex:1;padding-right:12px;}
-  .who .name{
-    font-size:20px;font-weight:800;letter-spacing:-.02em;
-    color:#ffffff;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    cursor:pointer;
-    display:inline-block;
-    max-width:100%;
-    text-shadow:0 1px 8px rgba(0,0,0,.35);
-  }
-
-  .nick-deco-purple{
-    background:linear-gradient(90deg,#c084fc,#f472b6,#c084fc);
-    -webkit-background-clip:text;background-clip:text;
-    -webkit-text-fill-color:transparent;color:transparent;
-  }
-  .nick-deco-blue{
-    background:linear-gradient(90deg,#7cc8ff,#a8e0ff,#5ea8ff,#7cc8ff);
-    -webkit-background-clip:text;background-clip:text;
-    -webkit-text-fill-color:transparent;color:transparent;
-  }
-  .nick-deco-teal{
-    background:linear-gradient(90deg,#34d399,#22d3ee,#34d399);
-    -webkit-background-clip:text;background-clip:text;
-    -webkit-text-fill-color:transparent;color:transparent;
-  }
-  .nick-deco-sunset{
-    background:linear-gradient(90deg,#fb923c,#ef4444,#fb923c);
-    -webkit-background-clip:text;background-clip:text;
-    -webkit-text-fill-color:transparent;color:transparent;
-  }
-
-  .who .sub{margin-top:5px;font-size:13px;color:var(--text-dim);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-
-  .badge{
-    display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
-    background:var(--accent-soft);
-    border:1px solid var(--accent-border);
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
-    font-size:11.5px;font-weight:700;
-  }
-  .badge .lvl-txt{color:#ffffff;}
-
-  .glass-num{color:#e8eef8;}
-
-  .stats{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
-  .stat{
-    padding:13px 8px;border-radius:var(--radius-md);
-    background:var(--glass-bg-strong);
-    border:1px solid var(--glass-border-soft);
-    backdrop-filter:blur(10px);
-    -webkit-backdrop-filter:blur(10px);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
-    text-align:center;
-  }
-  .stat .v{font-size:19px;font-weight:900;letter-spacing:-.03em;}
-  .stat .k{margin-top:3px;font-size:10.5px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.08em;}
-
-  .section-title{
-    display:flex;align-items:center;gap:9px;margin:24px 4px 12px;
-    font-size:12.5px;font-weight:700;color:var(--text-dim);
-    text-transform:uppercase;letter-spacing:.12em;
-    text-shadow:0 1px 4px rgba(0,0,0,.4);
-  }
-
-  .leaderboard{border-radius:var(--radius-lg);}
-  .lb-row{
-    display:grid;grid-template-columns:32px 40px 1fr auto;align-items:center;gap:10px;
-    padding:11px 14px;border-bottom:1px solid var(--glass-border-soft);
-    content-visibility:auto;contain-intrinsic-size:60px;
-    transition:background .15s ease;
-  }
-  .lb-row:last-child{border-bottom:none;}
-  .lb-row.me{background:var(--accent-soft);}
-
-  .lb-rank{font-size:13px;font-weight:800;text-align:center;letter-spacing:-.02em;color:#e8eef8;}
-
-  .lb-ava{
-    position:relative;width:38px;height:38px;border-radius:50%;
-    background:rgba(255,255,255,.08);
-    border:1px solid var(--glass-border);
-    display:flex;align-items:center;justify-content:center;
-    font-size:14px;font-weight:800;color:#fff;overflow:visible;flex:0 0 auto;
-  }
-  .lb-ava .ava-inner{
-    position:absolute;inset:0;border-radius:50%;overflow:hidden;
-    display:flex;align-items:center;justify-content:center;z-index:1;
-  }
-  .lb-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
-
-  .lb-name{
-    min-width:0;font-size:14.5px;font-weight:700;color:#ffffff;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    display:flex;align-items:center;gap:5px;
-    border-radius:10px;
-    text-shadow:0 1px 6px rgba(0,0,0,.35);
-  }
-  .lb-name .nm-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;}
-
-  .lb-sub{font-size:11px;color:var(--text-mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .lb-val{font-size:14.5px;font-weight:900;letter-spacing:-.02em;text-align:right;white-space:nowrap;color:#e8eef8;}
-  .lb-val .unit{font-size:11px;font-weight:600;color:var(--text-dim);margin-left:3px;}
-
-  .empty{padding:36px 16px;text-align:center;color:var(--text-mute);font-size:13.5px;}
-
-  .pressable{position:relative;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
-
-  .modal-backdrop{
-    position:fixed;inset:0;z-index:50;
-    background:rgba(0,0,0,.55);
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
-    display:flex;align-items:flex-end;justify-content:center;
-    opacity:0;pointer-events:none;transition:opacity .25s ease;
-  }
-  .modal-backdrop.open{opacity:1;pointer-events:auto;}
-
-  .modal-sheet{
-    width:100%;max-width:480px;
-    background:var(--glass-bg-strong);
-    border:1px solid var(--glass-border);
-    border-bottom:none;
-    border-radius:26px 26px 0 0;
-    padding:18px 16px calc(22px + var(--safe-bottom));
-    transform:translateY(20px);transition:transform .3s cubic-bezier(.22,1,.36,1);
-    max-height:80vh;overflow-y:auto;
-    backdrop-filter:blur(24px) saturate(150%);
-    -webkit-backdrop-filter:blur(24px) saturate(150%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 -10px 40px rgba(0,0,0,.4);
-    position:relative;
-  }
-  .modal-backdrop.open .modal-sheet{transform:translateY(0);}
-
-  .modal-handle{
-    width:42px;height:4px;border-radius:99px;
-    background:var(--accent-border);margin:0 auto 14px;
-  }
-  .modal-title{
-    font-size:16px;font-weight:800;text-align:center;margin-bottom:6px;
-    letter-spacing:-.01em;color:#ffffff;
-    text-shadow:0 1px 8px rgba(0,0,0,.4);
-  }
-  .modal-balance{
-    font-size:11.5px;text-align:center;color:var(--text-dim);
-    margin-bottom:14px;
-  }
-  .modal-balance b{color:#e8f4ff;}
-
-  .modal-tabs{display:flex;gap:8px;margin-bottom:14px;}
-  .modal-tab{
-    flex:1;
-    padding:10px 8px;
-    border-radius:12px;
-    background:var(--glass-bg);
-    border:1px solid var(--glass-border-soft);
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
-    color:var(--text-dim);
-    font-family:var(--font);font-size:12.5px;font-weight:700;
-    text-align:center;cursor:pointer;
-    transition:background .15s ease,color .15s ease,border-color .15s ease;
-    user-select:none;-webkit-user-select:none;
-  }
-  .modal-tab.active{
-    color:#ffffff;
-    background:var(--accent-soft);
-    border-color:var(--accent-border);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
-  }
-
-  .tab-pane{display:none;}
-  .tab-pane.active{display:block;}
-
-  .deco-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
-  .deco-item{
-    position:relative;
-    display:flex;flex-direction:column;align-items:center;gap:6px;
-    padding:14px 8px 12px;border-radius:16px;
-    background:var(--glass-bg);
-    border:1px solid var(--glass-border-soft);
-    backdrop-filter:blur(10px);
-    -webkit-backdrop-filter:blur(10px);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
-    cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .12s ease;
-    user-select:none;-webkit-user-select:none;
-  }
-  .deco-item:active{transform:scale(.97);}
-  .deco-item.selected{
-    background:var(--accent-soft);
-    border-color:var(--accent-border);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 0 18px -6px var(--accent);
-  }
-
-  .deco-preview{
-    font-size:16px;font-weight:800;
-    padding:4px 10px;border-radius:8px;
-    background:rgba(255,255,255,.06);
-    border:1px solid rgba(255,255,255,.08);
-    white-space:nowrap;
-    min-width:92px;
-    height:34px;
-    display:flex;align-items:center;justify-content:center;
-    text-shadow:0 1px 6px rgba(0,0,0,.35);
-  }
-  .deco-preview.frame-preview{
-    width:52px;height:52px;min-width:52px;
-    border-radius:50%;padding:0;
-    position:relative;
-    background:rgba(255,255,255,.08);
-  }
-
-  .deco-name{font-size:11px;font-weight:600;color:var(--text-dim);text-align:center;}
-  .deco-price{
-    font-size:10.5px;font-weight:700;
-    color:#e8f4ff;
-    background:var(--accent-soft);
-    border:1px solid var(--accent-border);
-    padding:2px 8px;border-radius:999px;
-    display:inline-flex;align-items:center;gap:3px;
-  }
-  .deco-price.free{
-    background:rgba(255,255,255,.08);
-    border-color:rgba(255,255,255,.2);
-    color:var(--text-dim);
-  }
-  .deco-price.owned{
-    background:rgba(52,211,153,.16);
-    border-color:rgba(52,211,153,.5);
-    color:#6ee7b7;
-  }
-
-  .theme-list{display:flex;flex-direction:column;gap:10px;}
-  .theme-item{
-    display:flex;align-items:center;gap:12px;
-    padding:12px 14px;border-radius:14px;
-    background:var(--glass-bg);
-    border:1px solid var(--glass-border-soft);
-    backdrop-filter:blur(10px);
-    -webkit-backdrop-filter:blur(10px);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
-    cursor:pointer;transition:transform .12s ease, border-color .15s ease;
-    user-select:none;-webkit-user-select:none;
-  }
-  .theme-item:active{transform:scale(.97);}
-  .theme-item.selected{border-color:var(--accent-border);}
-  .theme-swatch{
-    width:34px;height:34px;border-radius:10px;flex:0 0 auto;
-    border:1px solid var(--glass-border);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
-  }
-  .theme-swatch.dark{background:linear-gradient(135deg,#000,#222);}
-  .theme-swatch.blue{background:linear-gradient(135deg,#04101f,#1a4a7a);}
-  .theme-swatch.purple{background:linear-gradient(135deg,#0d0618,#3a1e6e);}
-  .theme-info{flex:1;min-width:0;}
-  .theme-name{font-size:13.5px;font-weight:700;color:#e8f4ff;}
-  .theme-desc{font-size:11px;color:var(--text-mute);margin-top:2px;}
-  .theme-check{
-    width:20px;height:20px;border-radius:50%;
-    border:2px solid var(--glass-border);
-    display:flex;align-items:center;justify-content:center;
-    flex:0 0 auto;
-  }
-  .theme-item.selected .theme-check{
-    border-color:var(--accent);
-    background:var(--accent);
-  }
-  .theme-item.selected .theme-check::after{
-    content:"";width:8px;height:8px;border-radius:50%;background:#000;
-  }
-
-  .toast{
-    position:fixed;left:50%;bottom:calc(28px + var(--safe-bottom));
-    transform:translateX(-50%) translateY(20px);
-    background:var(--glass-bg-strong);
-    border:1px solid var(--glass-border);
-    backdrop-filter:blur(20px) saturate(150%);
-    -webkit-backdrop-filter:blur(20px) saturate(150%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 8px 32px rgba(0,0,0,.45);
-    color:#fff;font-size:13px;font-weight:600;
-    padding:10px 16px;border-radius:99px;
-    opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;z-index:60;
-  }
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
-
-  @media (prefers-reduced-motion:reduce){
-    .frame-gold .frame-layer{animation:none;}
-    .frame-fire .frame-layer{animation:none;}
-    .frame-ice .frame-layer{animation:none;}
-  }
-</style>
-</head>
-<body data-glass-source="#bg" data-theme="dark">
-<div id="bg">
-  <div class="stars" aria-hidden="true"></div>
-  <div class="glow" aria-hidden="true"></div>
-</div>
-
-<div class="topbar">
-  <button class="settings-btn glass-btn" id="settingsBtn">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h.01a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51h.01a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.01a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-    Настройки
-  </button>
-</div>
-
-<div class="wrap">
-
-  <section class="profile glass" data-glass="panel" id="profileCard">
-    <div class="profile-head">
-      <div class="avatar" id="avatar">
-        <span class="ava-inner" id="avatarLetter"><span>I</span></span>
-        <span class="ring"></span>
-        <span class="frame-layer" id="avatarFrame"></span>
-      </div>
-      <div class="who">
-        <div class="name" id="userName">Загрузка…</div>
-        <div class="sub">
-          <span class="badge" id="levelBadge"><span class="lvl-txt">Ур. 1</span></span>
-          <span id="uidText"></span>
-        </div>
-      </div>
-    </div>
-
-    <div class="stats">
-      <div class="stat pressable"><div class="v glass-num" id="statIrises">—</div><div class="k">Ириски</div></div>
-      <div class="stat pressable"><div class="v glass-num" id="statWins">—</div><div class="k">Победы</div></div>
-      <div class="stat pressable"><div class="v glass-num" id="statLosses">—</div><div class="k">Поражения</div></div>
-    </div>
-  </section>
-
-  <div class="section-title">Таблица лидеров · по ирискам</div>
-  <section class="leaderboard glass" data-glass="panel" id="leaderboard">
-    <div class="lb-row"><div class="lb-rank">1</div><div class="lb-ava sk" style="width:38px;height:38px"></div><div class="lb-name sk" style="height:14px"></div><div class="lb-val sk" style="width:54px;height:14px"></div></div>
-    <div class="lb-row"><div class="lb-rank">2</div><div class="lb-ava sk" style="width:38px;height:38px"></div><div class="lb-name sk" style="height:14px"></div><div class="lb-val sk" style="width:54px;height:14px"></div></div>
-    <div class="lb-row"><div class="lb-rank">3</div><div class="lb-ava sk" style="width:38px;height:38px"></div><div class="lb-name sk" style="height:14px"></div><div class="lb-val sk" style="width:54px;height:14px"></div></div>
-  </section>
-
-</div>
-
-<div class="modal-backdrop" id="decoModal">
-  <div class="modal-sheet">
-    <div class="modal-handle"></div>
-    <div class="modal-title">Стиль и рамка</div>
-    <div class="modal-balance" id="modalBalance">Баланс: —</div>
-
-    <div class="modal-tabs">
-      <button class="modal-tab active" data-tab="styles">Стили текста</button>
-      <button class="modal-tab" data-tab="frames">Рамки</button>
-    </div>
-
-    <div class="tab-pane active" id="pane-styles">
-      <div class="deco-grid" id="decoGrid"></div>
-    </div>
-    <div class="tab-pane" id="pane-frames">
-      <div class="deco-grid" id="frameGrid"></div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="settingsModal">
-  <div class="modal-sheet">
-    <div class="modal-handle"></div>
-    <div class="modal-title">Настройки</div>
-    <div class="section-title" style="margin:6px 4px 10px">Стиль интерфейса</div>
-    <div class="theme-list" id="themeList"></div>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script>
-(function(){
-  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-  if (tg){
-    try{
-      tg.ready(); tg.expand();
-      tg.setHeaderColor("#000000");
-      tg.setBackgroundColor("#000000");
-    }catch(e){}
-  }
-
-  const LEADERBOARD_BASE = "leaderboard.json";
-  const el = (id)=>document.getElementById(id);
-
-  // ─── ТЕМЫ ─────────────────────────────────────────
-  const THEMES = [
-    { id:"dark",   name:"Тёмная",    desc:"Чёрный фон, голубой акцент" },
-    { id:"blue",   name:"Синяя",     desc:"Тёмно-синий фон, светлый акцент" },
-    { id:"purple", name:"Фиолетовая",desc:"Тёмно-фиолетовый фон, сиреневый акцент" },
-  ];
-  const THEME_KEY = "iriskis_theme";
-  let currentTheme = "dark";
-  try{
-    const s = localStorage.getItem(THEME_KEY);
-    if (s && THEMES.some(t=>t.id===s)) currentTheme = s;
-  }catch(e){}
-  function applyTheme(id){
-    currentTheme = id;
-    document.body.setAttribute("data-theme", id);
-    try{ localStorage.setItem(THEME_KEY, id); }catch(e){}
-  }
-  applyTheme(currentTheme);
-
-  // ─── РАМКИ ────────────────────────────────────────
-  const FRAMES = [
-    { id:"none", name:"Без рамки", price: 0    },
-    { id:"gold", name:"Золото",    price: 300  },
-    { id:"fire", name:"Огонь",     price: 500  },
-    { id:"ice",  name:"Лёд ❄",     price: 700  },
-  ];
-  const FRAME_KEY = "iriskis_avatar_frame";
-  const FRAME_OWNED_KEY = "iriskis_avatar_frame_owned";
-  let currentFrame = "none";
-  let ownedFrames = ["none"];
-  try{
-    const s = localStorage.getItem(FRAME_KEY);
-    if (s && FRAMES.some(f=>f.id===s)) currentFrame = s;
-    const o = JSON.parse(localStorage.getItem(FRAME_OWNED_KEY) || "[]");
-    if (Array.isArray(o)) ownedFrames = Array.from(new Set(["none", ...o]));
-  }catch(e){}
-
-  function saveFrame(id){ currentFrame=id; try{localStorage.setItem(FRAME_KEY,id);}catch(e){} }
-  function saveOwnedFrames(){ try{localStorage.setItem(FRAME_OWNED_KEY, JSON.stringify(ownedFrames));}catch(e){} }
-  function isFrameOwned(id){ return ownedFrames.includes(id); }
-  function addOwnedFrame(id){ if(!ownedFrames.includes(id)){ ownedFrames.push(id); saveOwnedFrames(); } }
-  function frameClass(id){ return id && id!=="none" ? "frame-"+id : ""; }
-  function applyFrameTo(node, id){
-    if(!node) return;
-    FRAMES.forEach(f=>node.classList.remove(frameClass(f.id)));
-    const cls = frameClass(id);
-    if(cls) node.classList.add(cls);
-  }
-
-  // ─── СТИЛИ НИКНЕЙМА ───────────────────────────────
-  const DECOS = [
-    { id:"none",   name:"Обычный",  price: 0    },
-    { id:"purple", name:"Фиолет",   price: 200  },
-    { id:"blue",   name:"Голубой",  price: 350  },
-    { id:"teal",   name:"Бирюза",   price: 500  },
-    { id:"sunset", name:"Закат",    price: 750  },
-  ];
-  const DECO_KEY = "iriskis_nick_deco";
-  const OWNED_KEY = "iriskis_nick_owned";
-  const BALANCE_KEY = "iriskis_local_balance";
-
-  let currentDeco = "none";
-  let owned = ["none"];
-  let localBalance = 0;
-  try{
-    const s = localStorage.getItem(DECO_KEY);
-    if (s && DECOS.some(d=>d.id===s)) currentDeco = s;
-    const o = JSON.parse(localStorage.getItem(OWNED_KEY) || "[]");
-    if (Array.isArray(o)) owned = Array.from(new Set(["none", ...o]));
-    const b = localStorage.getItem(BALANCE_KEY);
-    if (b !== null) localBalance = Number(b) || 0;
-  }catch(e){}
-
-  function saveDeco(id){ currentDeco=id; try{localStorage.setItem(DECO_KEY,id);}catch(e){} }
-  function saveOwned(){ try{localStorage.setItem(OWNED_KEY, JSON.stringify(owned));}catch(e){} }
-  function saveLocalBalance(){ try{localStorage.setItem(BALANCE_KEY, String(localBalance));}catch(e){} }
-  function isOwned(id){ return owned.includes(id); }
-  function addOwned(id){ if(!owned.includes(id)){ owned.push(id); saveOwned(); } }
-  function decoClass(id){ return id && id!=="none" ? "nick-deco-"+id : ""; }
-  function applyDecoTo(node, id){
-    if(!node) return;
-    DECOS.forEach(d=>node.classList.remove(decoClass(d.id)));
-    const cls = decoClass(id);
-    if(cls) node.classList.add(cls);
-  }
-
-  function fmtInt(n){
-    n=Number(n)||0;
-    return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ");
-  }
-
-  const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
-
-  function avatarUrl(row){
-    if(row && row.avatar) return row.avatar;
-    if(row && row.username) return "https://t.me/i/userpic/320/" + encodeURIComponent(row.username) + ".jpg";
-    if(user && row && String(row.id)===String(user.id) && user.photo_url) return user.photo_url;
-    return null;
-  }
-
-  function makeAvatar(row, size){
-    const box = document.createElement("div");
-    box.className = size==="lg" ? "avatar" : "lb-ava";
-    const inner = document.createElement("div");
-    inner.className = size==="lg" ? "" : "ava-inner";
-    if(size==="lg"){
-      inner.style.position="absolute"; inner.style.inset="0";
-      inner.style.borderRadius="50%"; inner.style.overflow="hidden";
-      inner.style.display="flex"; inner.style.alignItems="center";
-      inner.style.justifyContent="center"; inner.style.zIndex="1";
-    }
-    const letter=(row && row.name || "И").trim().charAt(0).toUpperCase();
-    const span=document.createElement("span"); span.textContent=letter;
-    inner.appendChild(span); box.appendChild(inner);
-
-    const frameLayer=document.createElement("span"); frameLayer.className="frame-layer";
-    box.appendChild(frameLayer);
-    if(size==="lg"){ const ring=document.createElement("span"); ring.className="ring"; box.appendChild(ring); }
-
-    const frame = (row && row.frame) || "none";
-    if(frame && frame!=="none") box.classList.add("frame-"+frame);
-
-    const url=avatarUrl(row);
-    if(url){
-      const img=new Image(); img.alt="";
-      img.onload=()=>{ span.style.display="none"; inner.insertBefore(img, inner.firstChild); };
-      img.onerror=()=>{}; img.src=url;
-    }
-    return box;
-  }
-
-  function setProfileAvatar(){
-    const old=el("avatar"); if(!old) return;
-    const row={ id:user&&user.id, name:user&&user.first_name, username:user&&user.username, avatar:user&&user.photo_url, frame: currentFrame };
-    const fresh=makeAvatar(row,"lg"); fresh.id="avatar"; old.replaceWith(fresh);
-  }
-
-  function levelRequirement(level){
-    if(level<=0) return 0; if(level===1) return 100;
-    let req=100; for(let i=2;i<=level;i++) req*=1.12;
-    return Math.round(req*100)/100;
-  }
-  function levelFromTurnover(turnover){
-    let lvl=1,total=0;
-    for(let i=1;i<=85;i++){ total+=levelRequirement(i); if(turnover>=total) lvl=i; else break; }
-    return lvl;
-  }
-
-  function renderProfileRow(me){
-    if(!me) return;
-    const nameNode=el("userName");
-    nameNode.textContent=me.name||(user&&user.first_name)||"Игрок";
-    applyDecoTo(nameNode, currentDeco);
-    if(user&&user.id) el("uidText").textContent="ID "+user.id;
-    el("statIrises").textContent=fmtInt(me.irises);
-    el("statWins").textContent=fmtInt(me.wins||0);
-    el("statLosses").textContent=fmtInt(me.losses||0);
-    const lvl=me.level||levelFromTurnover(me.turnover||0);
-    el("levelBadge").innerHTML='<span class="lvl-txt">Ур. '+lvl+'</span>';
-    const av=el("avatar");
-    if(av) applyFrameTo(av, me.frame || currentFrame);
-    localBalance=Number(me.irises)||0; saveLocalBalance();
-  }
-
-  function renderLeaderboard(rows){
-    const box=el("leaderboard");
-    if(!rows||!rows.length){ box.innerHTML='<div class="empty">Пока пусто</div>'; return; }
-    const top=rows.slice(0,30);
-    const frag=document.createDocumentFragment();
-    top.forEach((r,i)=>{
-      const rank=i+1;
-      const isMe=user&&String(r.id)===String(user.id);
-      const row=document.createElement("div");
-      row.className="lb-row"+(isMe?" me":"");
-      const rk=document.createElement("div"); rk.className="lb-rank"; rk.textContent=String(rank);
-      const ava=makeAvatar(r,"sm");
-      const nameWrap=document.createElement("div");
-      const nm=document.createElement("div"); nm.className="lb-name";
-      const nmTxt=document.createElement("span"); nmTxt.className="nm-txt";
-      nmTxt.textContent=r.name||"Игрок";
-      const deco=r.deco||"none";
-      if(deco!=="none") nmTxt.classList.add("nick-deco-"+deco);
-      nm.appendChild(nmTxt);
-      const sub=document.createElement("div"); sub.className="lb-sub";
-      sub.textContent="W: "+(r.wins||0)+"  ·  L: "+(r.losses||0);
-      nameWrap.appendChild(nm); nameWrap.appendChild(sub);
-      const val=document.createElement("div"); val.className="lb-val";
-      val.innerHTML=fmtInt(r.irises)+'<span class="unit">ирисок</span>';
-      row.appendChild(rk); row.appendChild(ava); row.appendChild(nameWrap); row.appendChild(val);
-      frag.appendChild(row);
-    });
-    box.innerHTML=""; box.appendChild(frag);
-  }
-
-  let lastRowsJson="";
-  async function loadLeaderboard(){
-    try{
-      const url=LEADERBOARD_BASE+"?v="+Date.now();
-      const res=await fetch(url,{cache:"no-store"});
-      if(!res.ok) throw new Error("HTTP "+res.status);
-      const data=await res.json();
-      const rows=Array.isArray(data)?data:(data.rows||[]);
-      rows.sort((a,b)=>(b.irises||0)-(a.irises||0));
-      const j=JSON.stringify(rows);
-      if(j!==lastRowsJson){ lastRowsJson=j; renderLeaderboard(rows); }
-      if(user&&user.id){
-        const me=rows.find(r=>String(r.id)===String(user.id));
-        if(me) renderProfileRow(me);
-        else {
-          const nameNode=el("userName");
-          nameNode.textContent=user.first_name||"Игрок";
-          applyDecoTo(nameNode,currentDeco);
-          el("uidText").textContent="ID "+user.id;
-          applyFrameTo(el("avatar"), currentFrame);
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Darkgram Gallery</title>
+    <script src="https://cdn.jsdelivr.net/gh/millkivey/liquid-glass@1/dist/liquid-glass.min.js"></script>
+    <style>
+        :root {
+            --bg-deep: #030305;
+            --glass-bg: rgba(18, 18, 24, 0.42);
+            --glass-border: rgba(255, 255, 255, 0.11);
+            --glass-highlight: rgba(255, 255, 255, 0.22);
+            --text-main: #f4f4f6;
+            --text-muted: rgba(244, 244, 246, 0.52);
+            --danger: #ff3b5c;
         }
-      } else if(rows[0]) renderProfileRow(rows[0]);
-    }catch(e){
-      console.warn("leaderboard load error",e);
-      if(!el("leaderboard").querySelector(".lb-row")){
-        el("leaderboard").innerHTML='<div class="empty">Не удалось загрузить таблицу</div>';
-      }
-    }
-  }
 
-  let lbTimer=null;
-  function startLbPolling(){
-    if(lbTimer) clearInterval(lbTimer);
-    lbTimer=setInterval(()=>{ if(document.visibilityState==="visible") loadLeaderboard(); },10000);
-  }
-  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") loadLeaderboard(); });
-  window.addEventListener("focus",()=> loadLeaderboard());
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+        }
 
-  let toastTimer=null;
-  function toast(text){
-    const t=el("toast"); if(!t) return;
-    t.textContent=text; t.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer=setTimeout(()=>t.classList.remove("show"),1600);
-  }
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            overflow: hidden;
+            position: relative;
+        }
 
-  let activeTab = "styles";
-  function setModalTab(name){
-    activeTab = name;
-    document.querySelectorAll(".modal-tab").forEach(t=>{
-      t.classList.toggle("active", t.dataset.tab === name);
-    });
-    document.querySelectorAll(".tab-pane").forEach(p=>{
-      p.classList.toggle("active", p.id === "pane-" + name);
-    });
-  }
+        .space-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.045), transparent 55%),
+                radial-gradient(ellipse at 50% 100%, rgba(255, 255, 255, 0.025), transparent 60%),
+                #030305;
+        }
 
-  let modalBuilt=false;
-  function buildDecoModal(){
-    const stylesGrid=el("decoGrid");
-    const framesGrid=el("frameGrid");
-    if(!stylesGrid || !framesGrid) return;
+        .space-bg::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.22), transparent),
+                radial-gradient(1px 1px at 75% 15%, rgba(255,255,255,0.18), transparent),
+                radial-gradient(1px 1px at 40% 70%, rgba(255,255,255,0.14), transparent),
+                radial-gradient(1px 1px at 85% 65%, rgba(255,255,255,0.2), transparent),
+                radial-gradient(1px 1px at 10% 85%, rgba(255,255,255,0.16), transparent),
+                radial-gradient(1.5px 1.5px at 60% 40%, rgba(255,255,255,0.12), transparent);
+            background-size: 600px 600px;
+            opacity: 0.8;
+        }
 
-    stylesGrid.innerHTML="";
-    DECOS.forEach(d=>{
-      const item=document.createElement("div");
-      item.className="deco-item"; item.dataset.deco=d.id;
-      const prev=document.createElement("div");
-      prev.className="deco-preview";
-      prev.textContent="Nickname";
-      if(d.id!=="none") prev.classList.add("nick-deco-"+d.id);
-      const nm=document.createElement("div");
-      nm.className="deco-name"; nm.textContent=d.name;
-      const price=document.createElement("div");
-      price.className="deco-price";
-      item.appendChild(prev); item.appendChild(nm); item.appendChild(price);
-      item.addEventListener("click", ()=>handleDecoClick(d.id));
-      stylesGrid.appendChild(item);
-    });
+        .app-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
 
-    framesGrid.innerHTML="";
-    FRAMES.forEach(f=>{
-      const item=document.createElement("div");
-      item.className="deco-item"; item.dataset.frame=f.id;
-      const prev=document.createElement("div");
-      prev.className="deco-preview frame-preview";
-      prev.textContent="A";
-      if(f.id!=="none") prev.classList.add("frame-"+f.id);
-      const fl=document.createElement("span"); fl.className="frame-layer";
-      prev.appendChild(fl);
-      const nm=document.createElement("div");
-      nm.className="deco-name"; nm.textContent=f.name;
-      const price=document.createElement("div");
-      price.className="deco-price";
-      item.appendChild(prev); item.appendChild(nm); item.appendChild(price);
-      item.addEventListener("click", ()=>handleFrameClick(f.id));
-      framesGrid.appendChild(item);
-    });
+        .top-bar {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px 0 18px;
+            border-radius: 28px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px) saturate(160%);
+            -webkit-backdrop-filter: blur(24px) saturate(160%);
+            border: 1px solid var(--glass-border);
+            box-shadow:
+                0 10px 34px rgba(0, 0, 0, 0.65),
+                inset 0 1px 0 var(--glass-highlight),
+                inset 0 -1px 1px rgba(255, 255, 255, 0.04);
+            z-index: 10;
+        }
 
-    modalBuilt=true;
-  }
+        .top-bar::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 12%;
+            width: 76%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+            pointer-events: none;
+        }
 
-  function refreshDecoModal(){
-    const balEl=el("modalBalance");
-    if(balEl) balEl.innerHTML="Баланс: <b>"+fmtInt(localBalance)+"</b> ирисок";
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 17px;
+            letter-spacing: -0.3px;
+        }
 
-    document.querySelectorAll("#decoGrid .deco-item").forEach(item=>{
-      const id=item.dataset.deco;
-      const deco=DECOS.find(d=>d.id===id); if(!deco) return;
-      item.classList.toggle("selected", id===currentDeco);
-      const priceEl=item.querySelector(".deco-price"); if(!priceEl) return;
-      if(id==="none"){ priceEl.className="deco-price free"; priceEl.textContent="Бесплатно"; }
-      else if(isOwned(id)){ priceEl.className="deco-price owned"; priceEl.textContent="Куплено"; }
-      else { priceEl.className="deco-price"; priceEl.textContent=fmtInt(deco.price)+" ирисок"; }
-    });
+        .brand-mark {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, rgba(255,255,255,0.22), rgba(255,255,255,0.04));
+            border: 1px solid rgba(255,255,255,0.22);
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
-    document.querySelectorAll("#frameGrid .deco-item").forEach(item=>{
-      const id=item.dataset.frame;
-      const fr=FRAMES.find(f=>f.id===id); if(!fr) return;
-      item.classList.toggle("selected", id===currentFrame);
-      const priceEl=item.querySelector(".deco-price"); if(!priceEl) return;
-      if(id==="none"){ priceEl.className="deco-price free"; priceEl.textContent="Бесплатно"; }
-      else if(isFrameOwned(id)){ priceEl.className="deco-price owned"; priceEl.textContent="Куплено"; }
-      else { priceEl.className="deco-price"; priceEl.textContent=fmtInt(fr.price)+" ирисок"; }
-    });
-  }
+        .brand-mark svg {
+            width: 14px;
+            height: 14px;
+            stroke: #fff;
+            fill: none;
+            stroke-width: 2;
+        }
 
-  function handleDecoClick(id){
-    const deco=DECOS.find(d=>d.id===id); if(!deco) return;
-    if(id==="none" || isOwned(id)){
-      saveDeco(id);
-      applyDecoTo(el("userName"), id);
-      lastRowsJson="";
-      loadLeaderboard();
-      refreshDecoModal();
-      toast("Стиль: "+deco.name);
-      return;
-    }
-    if(localBalance<deco.price){
-      toast("Недостаточно ирисок. Нужно "+fmtInt(deco.price));
-      return;
-    }
-    localBalance-=deco.price; saveLocalBalance();
-    addOwned(id); saveDeco(id);
-    el("statIrises").textContent=fmtInt(localBalance);
-    applyDecoTo(el("userName"), id);
-    lastRowsJson="";
-    loadLeaderboard();
-    refreshDecoModal();
-    toast("Куплено: "+deco.name);
-  }
+        .ios-glass {
+            position: relative;
+            border-radius: 22px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.06));
+            border: 1px solid rgba(255,255,255,0.22);
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            box-shadow:
+                0 8px 22px rgba(0,0,0,0.45),
+                inset 0 1px 0 rgba(255,255,255,0.45),
+                inset 0 -1px 1px rgba(0,0,0,0.2);
+            overflow: hidden;
+            user-select: none;
+            transition:
+                transform 0.32s cubic-bezier(0.2, 1.8, 0.4, 1),
+                box-shadow 0.22s ease,
+                background 0.22s ease;
+            transform-origin: center;
+        }
 
-  function handleFrameClick(id){
-    const fr=FRAMES.find(f=>f.id===id); if(!fr) return;
-    if(id==="none" || isFrameOwned(id)){
-      saveFrame(id);
-      applyFrameTo(el("avatar"), id);
-      lastRowsJson="";
-      loadLeaderboard();
-      refreshDecoModal();
-      toast("Рамка: "+fr.name);
-      return;
-    }
-    if(localBalance<fr.price){
-      toast("Недостаточно ирисок. Нужно "+fmtInt(fr.price));
-      return;
-    }
-    localBalance-=fr.price; saveLocalBalance();
-    addOwnedFrame(id); saveFrame(id);
-    el("statIrises").textContent=fmtInt(localBalance);
-    applyFrameTo(el("avatar"), id);
-    lastRowsJson="";
-    loadLeaderboard();
-    refreshDecoModal();
-    toast("Куплено: "+fr.name);
-  }
+        .ios-glass::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: linear-gradient(135deg, rgba(255,255,255,0.32), transparent 45%);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+        }
 
-  function openDecoModal(){
-    if(!modalBuilt) buildDecoModal();
-    setModalTab("styles");
-    refreshDecoModal();
-    el("decoModal").classList.add("open");
-  }
-  function closeDecoModal(){ el("decoModal").classList.remove("open"); }
+        .ios-glass:active {
+            transform: scale(0.86);
+            box-shadow:
+                inset 0 3px 8px rgba(0,0,0,0.45),
+                inset 0 1px 0 rgba(255,255,255,0.15),
+                0 0 18px rgba(255,255,255,0.10);
+        }
 
-  let settingsBuilt=false;
-  function buildSettingsModal(){
-    const list=el("themeList"); if(!list) return;
-    list.innerHTML="";
-    THEMES.forEach(t=>{
-      const item=document.createElement("div");
-      item.className="theme-item"+(t.id===currentTheme?" selected":"");
-      item.dataset.theme=t.id;
-      item.innerHTML=
-        '<div class="theme-swatch '+t.id+'"></div>'+
-        '<div class="theme-info"><div class="theme-name">'+t.name+'</div>'+
-        '<div class="theme-desc">'+t.desc+'</div></div>'+
-        '<div class="theme-check"></div>';
-      item.addEventListener("click", ()=>{
-        applyTheme(t.id);
-        refreshThemeList();
-        toast("Тема: "+t.name);
-      });
-      list.appendChild(item);
-    });
-    settingsBuilt=true;
-  }
-  function refreshThemeList(){
-    document.querySelectorAll(".theme-item").forEach(item=>{
-      item.classList.toggle("selected", item.dataset.theme===currentTheme);
-    });
-  }
-  function openSettings(){
-    if(!settingsBuilt) buildSettingsModal();
-    refreshThemeList();
-    el("settingsModal").classList.add("open");
-  }
-  function closeSettings(){ el("settingsModal").classList.remove("open"); }
+        .ios-glass:active::after { opacity: 1; }
 
-  document.addEventListener("click", (e)=>{
-    const tab = e.target.closest(".modal-tab");
-    if(tab){ setModalTab(tab.dataset.tab); return; }
+        .upload-btn {
+            color: #fff;
+            padding: 9px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
 
-    if(e.target.closest("#userName") || e.target.closest("#avatar")){ openDecoModal(); return; }
-    if(e.target.closest("#settingsBtn")){ openSettings(); return; }
-    if(e.target.id==="decoModal"){ closeDecoModal(); }
-    if(e.target.id==="settingsModal"){ closeSettings(); }
-  });
+        .content-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 88px 16px 120px 16px;
+            scroll-behavior: smooth;
+        }
+        .content-scroll::-webkit-scrollbar { display: none; }
 
-  setProfileAvatar();
-  loadLeaderboard();
-  startLbPolling();
-})();
-</script>
+        .section-title {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 14px;
+            padding-left: 4px;
+            color: #fff;
+            letter-spacing: -0.6px;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .photo-card {
+            position: relative;
+            aspect-ratio: 3 / 4;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.03);
+            box-shadow:
+                0 10px 26px rgba(0, 0, 0, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            cursor: pointer;
+            transition: transform 0.28s cubic-bezier(0.2, 1.7, 0.4, 1);
+        }
+        .photo-card:active { transform: scale(0.92); }
+
+        .photo-card img,
+        .photo-card video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.4s ease;
+        }
+        .photo-card:hover img,
+        .photo-card:hover video { transform: scale(1.06); }
+
+        .card-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 48%);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 12px;
+            pointer-events: none;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+        }
+        .card-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .play-badge {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: rgba(10, 10, 14, 0.55);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            box-shadow: 0 8px 22px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+        }
+        .play-badge svg {
+            width: 18px;
+            height: 18px;
+            fill: #fff;
+            margin-left: 2px;
+        }
+
+        .delete-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(10, 10, 14, 0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.22);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1;
+            z-index: 3;
+            cursor: pointer;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 10px rgba(0,0,0,0.4);
+            transition: transform 0.28s cubic-bezier(0.2, 1.8, 0.4, 1), background 0.2s;
+        }
+        .delete-badge:active {
+            transform: scale(0.78);
+            background: var(--danger);
+            border-color: rgba(255,255,255,0.3);
+        }
+
+        .glass-nav-wrapper {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 32px);
+            max-width: 380px;
+            z-index: 20;
+        }
+
+        .glass-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 8px 10px;
+            border-radius: 34px;
+            background: rgba(16, 16, 22, 0.55);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow:
+                0 14px 42px rgba(0, 0, 0, 0.75),
+                inset 0 1px 1px rgba(255, 255, 255, 0.34),
+                inset 0 -1px 2px rgba(255, 255, 255, 0.06);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-nav::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 10%;
+            width: 80%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 0;
+            border-radius: 24px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            z-index: 2;
+            border: none;
+            background: transparent;
+        }
+
+        .nav-item svg {
+            width: 21px;
+            height: 21px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.9;
+            transition: transform 0.2s;
+        }
+
+        .nav-item.active {
+            color: #ffffff;
+            background: linear-gradient(135deg, rgba(255,255,255,0.24), rgba(255,255,255,0.06));
+            box-shadow:
+                0 4px 15px rgba(0,0,0,0.45),
+                inset 0 1px 1px rgba(255,255,255,0.45);
+            border: 1px solid rgba(255,255,255,0.22);
+            transform: scale(1.03);
+        }
+
+        .nav-item.active svg {
+            stroke: #ffffff;
+        }
+
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(3, 3, 6, 0.86);
+            backdrop-filter: blur(26px);
+            -webkit-backdrop-filter: blur(26px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .lightbox.open { opacity: 1; pointer-events: auto; }
+
+        .lightbox-content {
+            position: relative;
+            max-width: 100%;
+            max-height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .lightbox img,
+        .lightbox video {
+            max-width: 90vw;
+            max-height: 74vh;
+            border-radius: 24px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: #000;
+        }
+
+        .lightbox-bar {
+            display: flex;
+            gap: 10px;
+            padding: 8px;
+            border-radius: 28px;
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.16);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
+        }
+
+        .lb-btn {
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 10px 18px;
+            border-radius: 20px;
+            border: none;
+        }
+
+        .lb-btn.delete {
+            color: #ffb3c0;
+            border: 1px solid rgba(255, 59, 92, 0.35);
+            background: linear-gradient(180deg, rgba(255,59,92,0.2), rgba(255,59,92,0.08));
+        }
+
+        .lb-btn.delete:active {
+            background: rgba(255, 59, 92, 0.4);
+            color: #fff;
+        }
+
+        .menu-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 150;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(2, 2, 4, 0.5);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .menu-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .menu-sheet {
+            width: 100%;
+            max-width: 360px;
+            padding: 10px;
+            border-radius: 32px;
+            background: linear-gradient(180deg, rgba(36, 36, 48, 0.75), rgba(16, 16, 24, 0.82));
+            backdrop-filter: blur(34px) saturate(180%);
+            -webkit-backdrop-filter: blur(34px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow:
+                0 24px 70px rgba(0, 0, 0, 0.8),
+                inset 0 1px 0 rgba(255, 255, 255, 0.42);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transform: translateY(24px) scale(0.96);
+            transition: transform 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
+        }
+        .menu-overlay.open .menu-sheet {
+            transform: translateY(0) scale(1);
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 15px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #fff;
+            cursor: pointer;
+            text-align: center;
+            border: none;
+        }
+
+        /* Исправленная тёмная кнопка «Отмена» */
+        .menu-cancel {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 22px;
+            color: var(--text-muted);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+        }
+        .menu-cancel:active {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            transform: scale(0.96);
+        }
+
+        .confirm-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(2, 2, 4, 0.55);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .confirm-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .confirm-box {
+            width: 100%;
+            max-width: 330px;
+            padding: 24px 20px 18px;
+            border-radius: 30px;
+            background: linear-gradient(180deg, rgba(36, 36, 48, 0.72), rgba(16, 16, 24, 0.78));
+            backdrop-filter: blur(34px) saturate(180%);
+            -webkit-backdrop-filter: blur(34px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow:
+                0 24px 70px rgba(0, 0, 0, 0.8),
+                inset 0 1px 0 rgba(255, 255, 255, 0.42),
+                inset 0 -1px 1px rgba(255, 255, 255, 0.06);
+            transform: translateY(16px) scale(0.94);
+            transition: transform 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .confirm-box::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 12%;
+            width: 76%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent);
+        }
+
+        .confirm-overlay.open .confirm-box {
+            transform: translateY(0) scale(1);
+        }
+
+        .confirm-title {
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .confirm-text {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 20px;
+            line-height: 1.45;
+        }
+
+        .confirm-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .confirm-actions .ios-glass {
+            flex: 1;
+            padding: 13px 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #fff;
+            text-align: center;
+        }
+
+        .confirm-actions .danger {
+            color: #ffb3c0;
+            border-color: rgba(255, 59, 92, 0.4);
+            background: linear-gradient(180deg, rgba(255,59,92,0.24), rgba(255,59,92,0.08));
+        }
+
+        .confirm-actions .danger:active {
+            background: rgba(255, 59, 92, 0.42);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="space-bg"></div>
+
+    <div class="app-container">
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-mark">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>
+                </div>
+                <span>Darkgram</span>
+            </div>
+            <button class="upload-btn ios-glass" id="openMediaMenu">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Медиа
+            </button>
+            <input type="file" id="photoInput" accept="image/*" multiple hidden>
+            <input type="file" id="videoInput" accept="video/*" multiple hidden>
+        </header>
+
+        <main class="content-scroll" id="photo" data-glass-source="#photo">
+            <h1 class="section-title" id="viewTitle">Галерея</h1>
+            <div class="gallery-grid" id="galleryGrid"></div>
+        </main>
+
+        <div class="glass-nav-wrapper">
+            <nav class="glass-nav" data-glass="tabs">
+                <button class="nav-item ios-glass active" onclick="switchTab('home', 'Галерея', this)">
+                    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    <span>Главная</span>
+                </button>
+                <button class="nav-item ios-glass" onclick="switchTab('photos', 'Все медиа', this)">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>Медиа</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Просмотр -->
+    <div class="lightbox" id="lightbox">
+        <div class="lightbox-content">
+            <div id="lightboxMedia"></div>
+            <div class="lightbox-bar">
+                <button class="lb-btn delete ios-glass" id="deleteFromLightbox">Удалить</button>
+                <button class="lb-btn ios-glass" onclick="closeLightbox()">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Меню добавления -->
+    <div class="menu-overlay" id="mediaMenu">
+        <div class="menu-sheet">
+            <button class="menu-item ios-glass" id="pickPhoto">Добавить фото</button>
+            <button class="menu-item ios-glass" id="pickVideo">Добавить видео</button>
+            <button class="menu-item menu-cancel" id="cancelMenu">Отмена</button>
+        </div>
+    </div>
+
+    <!-- Подтверждение удаления -->
+    <div class="confirm-overlay" id="confirmOverlay">
+        <div class="confirm-box">
+            <div class="confirm-title">Удалить?</div>
+            <div class="confirm-text">Медиа исчезнет из галереи без возможности восстановления.</div>
+            <div class="confirm-actions">
+                <button class="ios-glass" id="confirmCancel">Отмена</button>
+                <button class="ios-glass danger" id="confirmDelete">Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'darkgram_media_v2';
+
+        const defaultMedia = [
+            { type: 'image', url: 'https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?auto=format&fit=crop&w=800&q=80', title: 'Citrus Glow', meta: 'Сегодня' },
+            { type: 'image', url: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=800&q=80', title: 'Dark Aesthetic', meta: '2 дня назад' },
+            { type: 'image', url: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=800&q=80', title: 'Green Ice', meta: 'На этой неделе' },
+            { type: 'image', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80', title: 'Portrait Pro', meta: 'Избранное' },
+            { type: 'image', url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80', title: 'Ocean Wave', meta: 'Архив' }
+        ];
+
+        let media = loadMedia();
+        let currentLightboxIndex = null;
+        let pendingDeleteIndex = null;
+
+        const galleryGrid = document.getElementById('galleryGrid');
+        const photoInput = document.getElementById('photoInput');
+        const videoInput = document.getElementById('videoInput');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxMedia = document.getElementById('lightboxMedia');
+        const viewTitle = document.getElementById('viewTitle');
+        const deleteFromLightbox = document.getElementById('deleteFromLightbox');
+
+        const mediaMenu = document.getElementById('mediaMenu');
+        const openMediaMenu = document.getElementById('openMediaMenu');
+        const pickPhoto = document.getElementById('pickPhoto');
+        const pickVideo = document.getElementById('pickVideo');
+        const cancelMenu = document.getElementById('cancelMenu');
+
+        const confirmOverlay = document.getElementById('confirmOverlay');
+        const confirmCancel = document.getElementById('confirmCancel');
+        const confirmDelete = document.getElementById('confirmDelete');
+
+        function loadMedia() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) return parsed;
+                }
+            } catch (e) {}
+            return defaultMedia;
+        }
+
+        function saveMedia() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(media));
+            } catch (e) {
+                // Для больших видео localStorage может переполниться — пропускаем
+            }
+        }
+
+        function renderGallery() {
+            galleryGrid.innerHTML = '';
+            if (!media.length) {
+                const empty = document.createElement('div');
+                empty.style.gridColumn = '1 / -1';
+                empty.style.textAlign = 'center';
+                empty.style.padding = '40px 10px';
+                empty.style.color = 'var(--text-muted)';
+                empty.style.fontSize = '14px';
+                empty.textContent = 'Медиа пока нет';
+                galleryGrid.appendChild(empty);
+                return;
+            }
+
+            media.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'photo-card';
+                card.onclick = () => openLightbox(index);
+
+                let mediaTag = '';
+                let playBadge = '';
+
+                if (item.type === 'video') {
+                    mediaTag = `<video src="${item.url}" muted playsinline preload="metadata"></video>`;
+                    playBadge = `
+                        <div class="play-badge">
+                            <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                        </div>
+                    `;
+                } else {
+                    mediaTag = `<img src="${item.url}" alt="${item.title}" loading="lazy">`;
+                }
+
+                card.innerHTML = `
+                    ${mediaTag}
+                    ${playBadge}
+                    <button class="delete-badge" title="Удалить">×</button>
+                    <div class="card-overlay">
+                        <div class="card-title">${item.title}</div>
+                        <div class="card-meta">${item.meta}</div>
+                    </div>
+                `;
+
+                const delBtn = card.querySelector('.delete-badge');
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openConfirm(index);
+                });
+
+                galleryGrid.appendChild(card);
+            });
+        }
+
+        function openConfirm(index) {
+            pendingDeleteIndex = index;
+            confirmOverlay.classList.add('open');
+        }
+
+        function closeConfirm() {
+            pendingDeleteIndex = null;
+            confirmOverlay.classList.remove('open');
+        }
+
+        confirmCancel.addEventListener('click', closeConfirm);
+
+        confirmDelete.addEventListener('click', () => {
+            if (pendingDeleteIndex === null) return;
+            const index = pendingDeleteIndex;
+            closeConfirm();
+            performDelete(index);
+        });
+
+        confirmOverlay.addEventListener('click', (e) => {
+            if (e.target === confirmOverlay) closeConfirm();
+        });
+
+        function performDelete(index) {
+            if (index < 0 || index >= media.length) return;
+            media.splice(index, 1);
+            saveMedia();
+            renderGallery();
+
+            if (currentLightboxIndex !== null) {
+                if (media.length === 0) {
+                    closeLightbox();
+                } else {
+                    currentLightboxIndex = Math.min(currentLightboxIndex, media.length - 1);
+                    showLightboxMedia(currentLightboxIndex);
+                }
+            }
+        }
+
+        function showLightboxMedia(index) {
+            const item = media[index];
+            lightboxMedia.innerHTML = '';
+            if (item.type === 'video') {
+                const video = document.createElement('video');
+                video.src = item.url;
+                video.controls = true;
+                video.autoplay = true;
+                video.playsInline = true;
+                lightboxMedia.appendChild(video);
+            } else {
+                const img = document.createElement('img');
+                img.src = item.url;
+                img.alt = item.title;
+                lightboxMedia.appendChild(img);
+            }
+        }
+
+        function openLightbox(index) {
+            currentLightboxIndex = index;
+            showLightboxMedia(index);
+            lightbox.classList.add('open');
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove('open');
+            lightboxMedia.innerHTML = '';
+            currentLightboxIndex = null;
+        }
+
+        deleteFromLightbox.addEventListener('click', () => {
+            if (currentLightboxIndex === null) return;
+            openConfirm(currentLightboxIndex);
+        });
+
+        function switchTab(tab, title, btnEl) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            btnEl.classList.add('active');
+            viewTitle.textContent = title;
+
+            galleryGrid.style.opacity = '0.25';
+            galleryGrid.style.transform = 'scale(0.98)';
+            galleryGrid.style.transition = 'all 0.2s ease';
+
+            setTimeout(() => {
+                galleryGrid.style.opacity = '1';
+                galleryGrid.style.transform = 'scale(1)';
+            }, 180);
+        }
+
+        openMediaMenu.addEventListener('click', () => {
+            mediaMenu.classList.add('open');
+        });
+
+        cancelMenu.addEventListener('click', () => {
+            mediaMenu.classList.remove('open');
+        });
+
+        mediaMenu.addEventListener('click', (e) => {
+            if (e.target === mediaMenu) mediaMenu.classList.remove('open');
+        });
+
+        pickPhoto.addEventListener('click', () => {
+            mediaMenu.classList.remove('open');
+            photoInput.click();
+        });
+
+        pickVideo.addEventListener('click', () => {
+            mediaMenu.classList.remove('open');
+            videoInput.click();
+        });
+
+        photoInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    media.unshift({
+                        type: 'image',
+                        url: event.target.result,
+                        title: 'Моё фото',
+                        meta: 'Только что'
+                    });
+                    saveMedia();
+                    renderGallery();
+                };
+                reader.readAsDataURL(file);
+            });
+
+            photoInput.value = '';
+        });
+
+        videoInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    media.unshift({
+                        type: 'video',
+                        url: event.target.result,
+                        title: 'Моё видео',
+                        meta: 'Только что'
+                    });
+                    saveMedia();
+                    renderGallery();
+                };
+                reader.readAsDataURL(file);
+            });
+
+            videoInput.value = '';
+        });
+
+        renderGallery();
+    </script>
 </body>
 </html>
