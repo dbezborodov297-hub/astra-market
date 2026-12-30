@@ -12,7 +12,8 @@
     "hp": 0,
     "crit": 0,
     "dodge": 0,
-    "level": 1
+    "level": 1,
+    "deco": "none"
   },
   {
     "id": 8907438590,
@@ -27,6 +28,7 @@
     "hp": 2,
     "crit": 0,
     "dodge": 0,
-    "level": 1
+    "level": 1,
+    "deco": "none"
   }
 ]
