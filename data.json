@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "irises": 13,
+    "irises": 28,
     "bonus_last": 1798624618.2283175,
     "bonus_next": 1798624738.228318,
     "inventory": [
@@ -19,7 +19,8 @@
     "dodge": 0,
     "wins": 0,
     "losses": 0,
-    "deco": "none"
+    "deco": "none",
+    "daily_last": 1798629487.3712764
   },
   "_users": {
     "8907438590": {
