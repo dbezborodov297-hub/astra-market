@@ -52,7 +52,7 @@
   },
   "8851636989": {
     "name": "Bespredelщik",
-    "irises": 64,
+    "irises": 104,
     "bonus_last": 1798628920.786715,
     "bonus_next": 1798629040.7867155,
     "turnover": 0.0,
@@ -64,6 +64,7 @@
     "wins": 0,
     "losses": 0,
     "deco": "none",
-    "daily_last": 1798628926.4877608
+    "daily_last": 1798628926.4877608,
+    "wheel_last": 1798628930.4549105
   }
 }
