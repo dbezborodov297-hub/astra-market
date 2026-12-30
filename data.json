@@ -20,7 +20,8 @@
     "wins": 0,
     "losses": 0,
     "deco": "none",
-    "daily_last": 1798629487.3712764
+    "daily_last": 1798629487.3712764,
+    "frame": "none"
   },
   "_users": {
     "8907438590": {
