@@ -19,7 +19,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ⬇⬇⬇ ВСТАВЬ СВОЙ ТОКЕН ⬇⬇⬇
-BOT_TOKEN = "9170337350:AAG4FGgfVRaRDUOdkn0GiBWSdfYixT7lExA"
+BOT_TOKEN = "9170337350:AAH8zHqJZFmhOxMDr_s9r39__uebtfDrWjA"
 # ⬆⬆⬆ ВСТАВЬ СВОЙ ТОКЕН ⬆⬆⬆
 
 ADMIN_IDS = {8907438590}
@@ -65,14 +65,30 @@ ROULETTE_MAX_STAKE = 200
 DICE_MIN_STAKE = 5
 DICE_MAX_STAKE = 200
 
+COIN_MIN_STAKE = 5
+COIN_MAX_STAKE = 200
+
+SLOTS_MIN_STAKE = 5
+SLOTS_MAX_STAKE = 200
+
+MINES_MIN_STAKE = 5
+MINES_MAX_STAKE = 200
+MINES_MINES = 2
+MINES_SIZE = 3
+
+BASKET_MIN_STAKE = 5
+BASKET_MAX_STAKE = 200
+
 DUEL_MIN_STAKE = 5
 DUEL_MAX_STAKE = 1000
+DUEL_TIMEOUT = 15 * 60
 DUEL_GAMES = {"dice": "Кубик", "battle": "Битва", "checkers": "Шашки"}
 
 _guess_state = {}
 _star_duels = {}
 _star_invites = {}
 _roulette_last = {}
+_mines_state = {}
 
 
 # ─── GIT ────────────────────────────────────────────────────
@@ -121,6 +137,7 @@ async def export_leaderboard():
                 "dodge": int(v.get("dodge", 0)),
                 "level": level_from_turnover(float(v.get("turnover", 0))),
                 "deco": v.get("deco", "none"),
+                "frame": v.get("frame", "none"),
             })
     rows.sort(key=lambda x: x["irises"], reverse=True)
     try:
@@ -187,6 +204,7 @@ def _default_profile(name: str = "Игрок") -> dict:
         "wins": 0,
         "losses": 0,
         "deco": "none",
+        "frame": "none",
     }
 
 
@@ -207,6 +225,7 @@ def _clean_profile(rec: dict) -> dict:
     rec.setdefault("wins", 0)
     rec.setdefault("losses", 0)
     rec.setdefault("deco", "none")
+    rec.setdefault("frame", "none")
     return rec
 
 
@@ -449,7 +468,7 @@ async def cb_shop_noop(call: CallbackQuery):
     await call.answer("Максимальный уровень")
 
 
-# ─── ДУЭЛИ (старые, на ириски через бой) ──────────────────
+# ─── ДУЭЛИ ────────────────────────────────────────────────
 def _duel_id() -> str:
     return f"d{int(time.time())}_{random.randint(1000, 9999)}"
 
@@ -556,6 +575,7 @@ async def cmd_duel(message: Message):
         "turn": uid,
         "p1_msg": None,
         "p2_msg": None,
+        "stake_locked": False,
     }
     _invites[target_id] = (uid, duel_id, stake)
 
@@ -607,7 +627,30 @@ async def cb_duel_accept(call: CallbackQuery):
         await call.answer("Это не твой вызов", show_alert=True)
         return
 
+    p1 = await get_profile(d["p1"])
+    p2 = await get_profile(d["p2"])
+    stake = int(d["stake"])
+    if int(p1.get("irises", 0)) < stake or int(p2.get("irises", 0)) < stake:
+        _duels.pop(duel_id, None)
+        _invites.pop(d["p2"], None)
+        await _safe_clear_kb(call.message)
+        await call.message.edit_text("Дуэль отменена: у кого-то не хватило ирисок.")
+        await call.answer("Отменено", show_alert=True)
+        return
+
+    # замораживаем ставку у обоих
+    async with _data_lock:
+        data = _load_raw()
+        p1d = _clean_profile(data.get(str(d["p1"])))
+        p2d = _clean_profile(data.get(str(d["p2"])))
+        p1d["irises"] = max(0, int(p1d.get("irises", 0)) - stake)
+        p2d["irises"] = max(0, int(p2d.get("irises", 0)) - stake)
+        data[str(d["p1"])] = p1d
+        data[str(d["p2"])] = p2d
+        _save_raw(data)
+
     d["status"] = "fight"
+    d["stake_locked"] = True
     _invites.pop(d["p2"], None)
     _fights[duel_id] = d
     _fight_locks[duel_id] = asyncio.Lock()
@@ -736,12 +779,13 @@ async def _finish_duel(d: dict, winner: int):
     loser = d["p2"] if winner == d["p1"] else d["p1"]
     stake = int(d["stake"])
 
+    # ставка уже списана у обоих при старте
+    # победитель получает +2×ставку (свою обратно + ставку соперника)
     async with _data_lock:
         data = _load_raw()
         wp = _clean_profile(data.get(str(winner)))
         lp = _clean_profile(data.get(str(loser)))
-        wp["irises"] = int(wp.get("irises", 0)) + stake
-        lp["irises"] = max(0, int(lp.get("irises", 0)) - stake)
+        wp["irises"] = int(wp.get("irises", 0)) + stake * 2
         wp["wins"] = int(wp.get("wins", 0)) + 1
         lp["losses"] = int(lp.get("losses", 0)) + 1
         wp["turnover"] = round(float(wp.get("turnover", 0)) + stake * 0.5, 2)
@@ -937,7 +981,7 @@ async def cmd_guess(message: Message):
     _guess_state[uid] = {"number": number, "stake": stake}
     kb = InlineKeyboardBuilder()
     for n in range(1, 11):
-        kb.button(text=str(n), callback_data=f"guess_pick:{n}")
+        kb.button(text=str(n), callback_data=f"guess_pick:{uid}:{n}")
     kb.adjust(5)
     await message.answer(
         f"<b>Угадай число</b>\n\nСтавка: <b>{fmt_int(stake)}</b> ирисок\nВыбирай:",
@@ -947,15 +991,16 @@ async def cmd_guess(message: Message):
 
 @dp.callback_query(F.data.startswith("guess_pick:"))
 async def cb_guess_pick(call: CallbackQuery):
+    parts = call.data.split(":")
+    owner_uid = int(parts[1])
+    pick = int(parts[2])
     uid = call.from_user.id
+    if uid != owner_uid:
+        await call.answer("Это чужая игра", show_alert=True)
+        return
     state = _guess_state.get(uid)
     if not state:
         await call.answer("Игра уже завершена", show_alert=True)
-        return
-    try:
-        pick = int(call.data.split(":")[1])
-    except Exception:
-        await call.answer("Ошибка", show_alert=True)
         return
     number = state["number"]
     stake = state["stake"]
@@ -1005,10 +1050,11 @@ async def cmd_roulette(message: Message):
     if int(p.get("irises", 0)) < stake:
         await message.answer(f"Недостаточно ирисок. Баланс: <b>{fmt_int(p.get('irises', 0))}</b>")
         return
+    _roulette_last[uid] = now
     kb = InlineKeyboardBuilder()
-    kb.button(text="Красное", callback_data=f"roul_red:{stake}")
-    kb.button(text="Чёрное", callback_data=f"roul_black:{stake}")
-    kb.button(text="Зелёное", callback_data=f"roul_green:{stake}")
+    kb.button(text="Красное", callback_data=f"roul:{uid}:red:{stake}")
+    kb.button(text="Чёрное", callback_data=f"roul:{uid}:black:{stake}")
+    kb.button(text="Зелёное", callback_data=f"roul:{uid}:green:{stake}")
     kb.adjust(3)
     await message.answer(
         f"<b>Рулетка</b>\n\nСтавка: <b>{fmt_int(stake)}</b> ирисок\nВыбирай цвет:",
@@ -1016,17 +1062,16 @@ async def cmd_roulette(message: Message):
     )
 
 
-@dp.callback_query(F.data.startswith("roul_"))
+@dp.callback_query(F.data.startswith("roul:"))
 async def cb_roulette(call: CallbackQuery):
-    uid = call.from_user.id
     parts = call.data.split(":")
-    color = parts[0].replace("roul_", "")
-    try:
-        stake = int(parts[1])
-    except Exception:
-        await call.answer("Ошибка", show_alert=True)
+    owner_uid = int(parts[1])
+    color = parts[2]
+    stake = int(parts[3])
+    uid = call.from_user.id
+    if uid != owner_uid:
+        await call.answer("Это чужая игра", show_alert=True)
         return
-    _roulette_last[uid] = time.time()
     roll = random.randint(0, 37)
     if roll == 0:
         result = "green"
@@ -1079,10 +1124,10 @@ async def cmd_dice(message: Message):
         await message.answer(f"Недостаточно ирисок. Баланс: <b>{fmt_int(p.get('irises', 0))}</b>")
         return
     kb = InlineKeyboardBuilder()
-    kb.button(text="Чёт", callback_data=f"dice_even:{stake}")
-    kb.button(text="Нечет", callback_data=f"dice_odd:{stake}")
+    kb.button(text="Чёт", callback_data=f"dice:{uid}:even:{stake}")
+    kb.button(text="Нечет", callback_data=f"dice:{uid}:odd:{stake}")
     for n in range(1, 7):
-        kb.button(text=str(n), callback_data=f"dice_num:{n}:{stake}")
+        kb.button(text=str(n), callback_data=f"dice:{uid}:num:{n}:{stake}")
     kb.adjust(2, 6)
     await message.answer(
         f"<b>Кубик</b>\n\nСтавка: <b>{fmt_int(stake)}</b> ирисок\nВыбирай:",
@@ -1090,27 +1135,23 @@ async def cmd_dice(message: Message):
     )
 
 
-@dp.callback_query(F.data.startswith("dice_"))
+@dp.callback_query(F.data.startswith("dice:"))
 async def cb_dice(call: CallbackQuery):
-    uid = call.from_user.id
     parts = call.data.split(":")
-    kind = parts[0].replace("dice_", "")
+    owner_uid = int(parts[1])
+    kind = parts[2]
+    uid = call.from_user.id
+    if uid != owner_uid:
+        await call.answer("Это чужая игра", show_alert=True)
+        return
     roll = random.randint(1, 6)
     if kind == "num":
-        try:
-            pick = int(parts[1])
-            stake = int(parts[2])
-        except Exception:
-            await call.answer("Ошибка", show_alert=True)
-            return
+        pick = int(parts[3])
+        stake = int(parts[4])
         win = (roll == pick)
         mult = 5
     else:
-        try:
-            stake = int(parts[1])
-        except Exception:
-            await call.answer("Ошибка", show_alert=True)
-            return
+        stake = int(parts[3])
         win = (roll % 2 == 0) if kind == "even" else (roll % 2 == 1)
         mult = 2
     if win:
@@ -1124,6 +1165,306 @@ async def cb_dice(call: CallbackQuery):
     await sync_now()
 
 
+# ─── НОВЫЕ ИГРЫ ───────────────────────────────────────────
+@dp.message(Command("coin"))
+async def cmd_coin(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
+    args = message.text.split(maxsplit=1)
+    if len(args) < 2:
+        await message.answer(
+            "<b>Орёл/Решка</b>\n\n"
+            "Использование: <code>/coin &lt;ставка&gt;</code>\n"
+            f"Ставка от {COIN_MIN_STAKE} до {COIN_MAX_STAKE}\n"
+            "Угадал — ×2."
+        )
+        return
+    try:
+        stake = int(args[1].strip())
+    except Exception:
+        await message.answer("Ставка должна быть числом.")
+        return
+    if stake < COIN_MIN_STAKE or stake > COIN_MAX_STAKE:
+        await message.answer(f"Ставка от {COIN_MIN_STAKE} до {COIN_MAX_STAKE}.")
+        return
+    p = await get_profile(uid)
+    if int(p.get("irises", 0)) < stake:
+        await message.answer(f"Недостаточно ирисок. Баланс: <b>{fmt_int(p.get('irises', 0))}</b>")
+        return
+    kb = InlineKeyboardBuilder()
+    kb.button(text="Орёл", callback_data=f"coin:{uid}:heads:{stake}")
+    kb.button(text="Решка", callback_data=f"coin:{uid}:tails:{stake}")
+    kb.adjust(2)
+    await message.answer(
+        f"<b>Орёл/Решка</b>\n\nСтавка: <b>{fmt_int(stake)}</b> ирисок\nВыбирай:",
+        reply_markup=kb.as_markup(),
+    )
+
+
+@dp.callback_query(F.data.startswith("coin:"))
+async def cb_coin(call: CallbackQuery):
+    parts = call.data.split(":")
+    owner_uid = int(parts[1])
+    pick = parts[2]
+    stake = int(parts[3])
+    uid = call.from_user.id
+    if uid != owner_uid:
+        await call.answer("Это чужая игра", show_alert=True)
+        return
+    result = random.choice(["heads", "tails"])
+    win = (result == pick)
+    if win:
+        await change_irises(uid, stake)
+        text = f"<b>Орёл/Решка</b>\n\nВыпало: <b>{'Орёл' if result=='heads' else 'Решка'}</b>\nТы выиграл: <b>+{fmt_int(stake)}</b> ирисок"
+    else:
+        await change_irises(uid, -stake)
+        text = f"<b>Орёл/Решка</b>\n\nВыпало: <b>{'Орёл' if result=='heads' else 'Решка'}</b>\nТы проиграл: <b>−{fmt_int(stake)}</b> ирисок"
+    await call.message.edit_text(text)
+    await call.answer()
+    await sync_now()
+
+
+@dp.message(Command("slots"))
+async def cmd_slots(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
+    args = message.text.split(maxsplit=1)
+    if len(args) < 2:
+        await message.answer(
+            "<b>Слоты</b>\n\n"
+            "Использование: <code>/slots &lt;ставка&gt;</code>\n"
+            f"Ставка от {SLOTS_MIN_STAKE} до {SLOTS_MAX_STAKE}\n"
+            "Три одинаковых — ×5, два одинаковых — ×2."
+        )
+        return
+    try:
+        stake = int(args[1].strip())
+    except Exception:
+        await message.answer("Ставка должна быть числом.")
+        return
+    if stake < SLOTS_MIN_STAKE or stake > SLOTS_MAX_STAKE:
+        await message.answer(f"Ставка от {SLOTS_MIN_STAKE} до {SLOTS_MAX_STAKE}.")
+        return
+    p = await get_profile(uid)
+    if int(p.get("irises", 0)) < stake:
+        await message.answer(f"Недостаточно ирисок. Баланс: <b>{fmt_int(p.get('irises', 0))}</b>")
+        return
+    kb = InlineKeyboardBuilder()
+    kb.button(text="Крутить", callback_data=f"slots:{uid}:{stake}")
+    kb.adjust(1)
+    await message.answer(
+        f"<b>Слоты</b>\n\nСтавка: <b>{fmt_int(stake)}</b> ирисок\nНажми «Крутить»:",
+        reply_markup=kb.as_markup(),
+    )
+
+
+@dp.callback_query(F.data.startswith("slots:"))
+async def cb_slots(call: CallbackQuery):
+    parts = call.data.split(":")
+    owner_uid = int(parts[1])
+    stake = int(parts[2])
+    uid = call.from_user.id
+    if uid != owner_uid:
+        await call.answer("Это чужая игра", show_alert=True)
+        return
+    symbols = ["🍒", "🍋", "🍊", "🍇", "⭐", "💎"]
+    a = random.choice(symbols)
+    b = random.choice(symbols)
+    c = random.choice(symbols)
+    if a == b == c:
+        mult = 5
+        win = True
+    elif a == b or b == c or a == c:
+        mult = 2
+        win = True
+    else:
+        mult = 0
+        win = False
+    if win:
+        await change_irises(uid, stake * (mult - 1))
+        text = (f"<b>Слоты</b>\n\n{a} {b} {c}\n"
+                f"Ты выиграл: <b>+{fmt_int(stake * (mult - 1))}</b> ирисок (×{mult})")
+    else:
+        await change_irises(uid, -stake)
+        text = (f"<b>Слоты</b>\n\n{a} {b} {c}\n"
+                f"Ты проиграл: <b>−{fmt_int(stake)}</b> ирисок")
+    await call.message.edit_text(text)
+    await call.answer()
+    await sync_now()
+
+
+@dp.message(Command("basket"))
+async def cmd_basket(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
+    args = message.text.split(maxsplit=1)
+    if len(args) < 2:
+        await message.answer(
+            "<b>Баскетбол</b>\n\n"
+            "Использование: <code>/basket &lt;ставка&gt;</code>\n"
+            f"Ставка от {BASKET_MIN_STAKE} до {BASKET_MAX_STAKE}\n"
+            "Попадание — ×2."
+        )
+        return
+    try:
+        stake = int(args[1].strip())
+    except Exception:
+        await message.answer("Ставка должна быть числом.")
+        return
+    if stake < BASKET_MIN_STAKE or stake > BASKET_MAX_STAKE:
+        await message.answer(f"Ставка от {BASKET_MIN_STAKE} до {BASKET_MAX_STAKE}.")
+        return
+    p = await get_profile(uid)
+    if int(p.get("irises", 0)) < stake:
+        await message.answer(f"Недостаточно ирисок. Баланс: <b>{fmt_int(p.get('irises', 0))}</b>")
+        return
+    kb = InlineKeyboardBuilder()
+    kb.button(text="Бросок", callback_data=f"basket:{uid}:{stake}")
+    kb.adjust(1)
+    await message.answer(
+        f"<b>Баскетбол</b>\n\nСтавка: <b>{fmt_int(stake)}</b> ирисок\nБросай:",
+        reply_markup=kb.as_markup(),
+    )
+
+
+@dp.callback_query(F.data.startswith("basket:"))
+async def cb_basket(call: CallbackQuery):
+    parts = call.data.split(":")
+    owner_uid = int(parts[1])
+    stake = int(parts[2])
+    uid = call.from_user.id
+    if uid != owner_uid:
+        await call.answer("Это чужая игра", show_alert=True)
+        return
+    chance = random.random()
+    if chance < 0.5:
+        await change_irises(uid, stake)
+        text = f"<b>Баскетбол</b>\n\nПопадание!\nТы выиграл: <b>+{fmt_int(stake)}</b> ирисок"
+    else:
+        await change_irises(uid, -stake)
+        text = f"<b>Баскетбол</b>\n\nПромах.\nТы проиграл: <b>−{fmt_int(stake)}</b> ирисок"
+    await call.message.edit_text(text)
+    await call.answer()
+    await sync_now()
+
+
+@dp.message(Command("mines"))
+async def cmd_mines(message: Message):
+    uid = message.from_user.id
+    await register_user(uid, message.from_user.first_name or "Игрок", message.from_user.username)
+    args = message.text.split(maxsplit=1)
+    if len(args) < 2:
+        await message.answer(
+            "<b>Минное поле</b>\n\n"
+            "Использование: <code>/mines &lt;ставка&gt;</code>\n"
+            f"Ставка от {MINES_MIN_STAKE} до {MINES_MAX_STAKE}\n"
+            "Поле 3×3, 2 мины. Открывай клетки, множитель растёт."
+        )
+        return
+    try:
+        stake = int(args[1].strip())
+    except Exception:
+        await message.answer("Ставка должна быть числом.")
+        return
+    if stake < MINES_MIN_STAKE or stake > MINES_MAX_STAKE:
+        await message.answer(f"Ставка от {MINES_MIN_STAKE} до {MINES_MAX_STAKE}.")
+        return
+    p = await get_profile(uid)
+    if int(p.get("irises", 0)) < stake:
+        await message.answer(f"Недостаточно ирисок. Баланс: <b>{fmt_int(p.get('irises', 0))}</b>")
+        return
+    if uid in _mines_state:
+        await message.answer("У тебя уже есть активная игра в минное поле. Заверши её или забери выигрыш.")
+        return
+
+    cells = list(range(MINES_SIZE * MINES_SIZE))
+    mines = set(random.sample(cells, MINES_MINES))
+    _mines_state[uid] = {
+        "stake": stake,
+        "mines": mines,
+        "opened": set(),
+        "mult": 1.0,
+        "alive": True,
+    }
+    kb = InlineKeyboardBuilder()
+    for i in cells:
+        kb.button(text="⬛", callback_data=f"mines:{uid}:open:{i}")
+    kb.button(text="Забрать", callback_data=f"mines:{uid}:cash")
+    kb.adjust(3, 3, 3, 1)
+    await message.answer(
+        f"<b>Минное поле</b>\n\nСтавка: <b>{fmt_int(stake)}</b> ирисок\n"
+        f"Мин: {MINES_MINES}. Открывай клетки:",
+        reply_markup=kb.as_markup(),
+    )
+
+
+@dp.callback_query(F.data.startswith("mines:"))
+async def cb_mines(call: CallbackQuery):
+    parts = call.data.split(":")
+    owner_uid = int(parts[1])
+    action = parts[2]
+    uid = call.from_user.id
+    if uid != owner_uid:
+        await call.answer("Это чужая игра", show_alert=True)
+        return
+    st = _mines_state.get(uid)
+    if not st or not st["alive"]:
+        await call.answer("Игра уже завершена", show_alert=True)
+        return
+
+    if action == "cash":
+        opened = len(st["opened"])
+        if opened == 0:
+            await call.answer("Сначала открой хотя бы одну клетку", show_alert=True)
+            return
+        payout = int(st["stake"] * st["mult"])
+        await change_irises(uid, payout)
+        _mines_state.pop(uid, None)
+        await call.message.edit_text(
+            f"<b>Минное поле</b>\n\nТы забрал: <b>+{fmt_int(payout)}</b> ирисок (×{st['mult']:.2f})"
+        )
+        await call.answer("Забрано")
+        await sync_now()
+        return
+
+    idx = int(parts[3])
+    if idx in st["opened"]:
+        await call.answer("Уже открыто", show_alert=False)
+        return
+
+    if idx in st["mines"]:
+        st["alive"] = False
+        await change_irises(uid, -st["stake"])
+        _mines_state.pop(uid, None)
+        await call.message.edit_text(
+            f"<b>Минное поле</b>\n\n💥 Мина! Ты проиграл: <b>−{fmt_int(st['stake'])}</b> ирисок"
+        )
+        await call.answer("Мина!")
+        await sync_now()
+        return
+
+    st["opened"].add(idx)
+    # множитель: 1.2 за каждую открытую клетку
+    st["mult"] = round(1 + len(st["opened"]) * 0.35, 2)
+
+    kb = InlineKeyboardBuilder()
+    for i in range(MINES_SIZE * MINES_SIZE):
+        if i in st["opened"]:
+            kb.button(text="✅", callback_data=f"mines:{uid}:noop")
+        else:
+            kb.button(text="⬛", callback_data=f"mines:{uid}:open:{i}")
+    kb.button(text=f"Забрать ×{st['mult']:.2f}", callback_data=f"mines:{uid}:cash")
+    kb.adjust(3, 3, 3, 1)
+    await call.message.edit_reply_markup(reply_markup=kb.as_markup())
+    await call.answer(f"Безопасно. Множитель ×{st['mult']:.2f}")
+
+
+@dp.callback_query(F.data.startswith("mines:") & F.data.endswith(":noop"))
+async def cb_mines_noop(call: CallbackQuery):
+    await call.answer("Уже открыто")
+
+
+# ─── ТОП / ПОМОЩЬ / СТАРТ ─────────────────────────────────
 @dp.message(Command("top"))
 async def cmd_top(message: Message):
     await register_user(
@@ -1168,6 +1509,10 @@ async def cmd_help(message: Message):
         "/guess &lt;ставка&gt; — угадай число\n"
         "/roulette &lt;ставка&gt; — рулетка\n"
         "/dice &lt;ставка&gt; — кубик\n"
+        "/coin &lt;ставка&gt; — орёл/решка\n"
+        "/slots &lt;ставка&gt; — слоты\n"
+        "/basket &lt;ставка&gt; — баскетбол\n"
+        "/mines &lt;ставка&gt; — минное поле\n"
         "/duel &lt;id&gt; — вызвать на дуэль\n"
         "/shop — магазин прокачки\n"
         "/top — таблица лидеров\n"
@@ -1189,6 +1534,10 @@ async def on_startup():
         BotCommand(command="guess", description="Угадай число"),
         BotCommand(command="roulette", description="Рулетка"),
         BotCommand(command="dice", description="Кубик"),
+        BotCommand(command="coin", description="Орёл/решка"),
+        BotCommand(command="slots", description="Слоты"),
+        BotCommand(command="basket", description="Баскетбол"),
+        BotCommand(command="mines", description="Минное поле"),
         BotCommand(command="duel", description="Дуэль"),
         BotCommand(command="shop", description="Магазин"),
         BotCommand(command="top", description="Таблица лидеров"),
