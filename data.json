@@ -1,7 +1,7 @@
 {
   "8907438590": {
     "name": "Вarkichn",
-    "irises": 19,
+    "irises": 34,
     "bonus_last": 1798629613.787591,
     "bonus_next": 1798629733.7875912,
     "inventory": [
@@ -49,7 +49,8 @@
     "crit": 0,
     "dodge": 0,
     "wins": 0,
-    "losses": 0
+    "losses": 0,
+    "deco": "none"
   },
   "8851636989": {
     "name": "Bespredelщik",
