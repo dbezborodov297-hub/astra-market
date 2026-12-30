@@ -142,7 +142,6 @@
     display:flex;justify-content:flex-end;
   }
 
-  /* ─── СТЕКЛЯННАЯ КНОПКА ─────────────────────────── */
   .glass-btn{
     background:var(--glass-bg);
     border:1px solid var(--glass-border);
@@ -164,7 +163,6 @@
 
   .wrap{position:relative;z-index:2;width:100%;max-width:480px;margin:0 auto;padding:0 16px;}
 
-  /* ─── СТЕКЛО ─────────────────────────────────────── */
   .glass{
     position:relative;
     background:var(--glass-bg);
@@ -215,7 +213,6 @@
     opacity:.8;pointer-events:none;
   }
 
-  /* ─── РАМКИ ──────────────────────────────────────── */
   .frame-layer{
     position:absolute;inset:-6px;border-radius:50%;
     pointer-events:none;z-index:2;
@@ -360,7 +357,6 @@
 
   .pressable{position:relative;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
 
-  /* ─── ШТОРКИ ─────────────────────────────────────── */
   .modal-backdrop{
     position:fixed;inset:0;z-index:50;
     background:rgba(0,0,0,.55);
@@ -402,7 +398,6 @@
   }
   .modal-balance b{color:#e8f4ff;}
 
-  /* ─── ВКЛАДКИ ────────────────────────────────────── */
   .modal-tabs{display:flex;gap:8px;margin-bottom:14px;}
   .modal-tab{
     flex:1;
@@ -486,7 +481,6 @@
     color:#6ee7b7;
   }
 
-  /* ─── НАСТРОЙКИ ──────────────────────────────────── */
   .theme-list{display:flex;flex-direction:column;gap:10px;}
   .theme-item{
     display:flex;align-items:center;gap:12px;
@@ -594,7 +588,6 @@
 
 </div>
 
-<!-- Модалка стилей и рамок -->
 <div class="modal-backdrop" id="decoModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -615,7 +608,6 @@
   </div>
 </div>
 
-<!-- Модалка настроек -->
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -659,17 +651,6 @@
     try{ localStorage.setItem(THEME_KEY, id); }catch(e){}
   }
   applyTheme(currentTheme);
-
-  // ─── ДЕМО-ДАННЫЕ ──────────────────────────────────
-  const DEMO_ROWS = [
-    { id: 1001, name: "Gold",   username: "", irises: 1240, wins: 12, losses: 3, level: 12, deco: "purple", frame: "gold" },
-    { id: 1002, name: "Fire",   username: "", irises: 980,  wins: 9,  losses: 5, level: 10, deco: "blue",   frame: "fire" },
-    { id: 1003, name: "Ice",    username: "", irises: 760,  wins: 7,  losses: 6, level: 8,  deco: "teal",   frame: "ice"  },
-    { id: 1004, name: "Plain",  username: "", irises: 540,  wins: 5,  losses: 7, level: 6,  deco: "sunset", frame: "none" },
-    { id: 1005, name: "Noob",   username: "", irises: 320,  wins: 3,  losses: 8, level: 4,  deco: "none",   frame: "none" },
-    { id: 1006, name: "Новичок",username: "", irises: 120,  wins: 1,  losses: 2, level: 2,  deco: "none",   frame: "none" },
-  ];
-  const USE_DEMO = true;
 
   // ─── РАМКИ ────────────────────────────────────────
   const FRAMES = [
@@ -848,28 +829,6 @@
 
   let lastRowsJson="";
   async function loadLeaderboard(){
-    if(USE_DEMO){
-      const rows=DEMO_ROWS.slice().sort((a,b)=>(b.irises||0)-(a.irises||0));
-      renderLeaderboard(rows);
-      if(user && user.id){
-        const me=rows.find(r=>String(r.id)===String(user.id));
-        if(me) renderProfileRow(me);
-        else {
-          const nameNode=el("userName");
-          nameNode.textContent=user.first_name||"Игрок";
-          applyDecoTo(nameNode,currentDeco);
-          el("uidText").textContent="ID "+user.id;
-          el("statIrises").textContent=fmtInt(localBalance);
-          el("statWins").textContent="0";
-          el("statLosses").textContent="0";
-          el("levelBadge").innerHTML='<span class="lvl-txt">Ур. 1</span>';
-          applyFrameTo(el("avatar"), currentFrame);
-        }
-      } else {
-        renderProfileRow(rows[0]);
-      }
-      return;
-    }
     try{
       const url=LEADERBOARD_BASE+"?v="+Date.now();
       const res=await fetch(url,{cache:"no-store"});
@@ -914,7 +873,6 @@
     toastTimer=setTimeout(()=>t.classList.remove("show"),1600);
   }
 
-  // ─── Вкладки ──────────────────────────────────────
   let activeTab = "styles";
   function setModalTab(name){
     activeTab = name;
@@ -926,7 +884,6 @@
     });
   }
 
-  // ─── Модалка стилей и рамок ───────────────────────
   let modalBuilt=false;
   function buildDecoModal(){
     const stylesGrid=el("decoGrid");
@@ -1055,7 +1012,6 @@
   }
   function closeDecoModal(){ el("decoModal").classList.remove("open"); }
 
-  // ─── Настройки ────────────────────────────────────
   let settingsBuilt=false;
   function buildSettingsModal(){
     const list=el("themeList"); if(!list) return;
